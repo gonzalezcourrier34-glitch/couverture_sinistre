@@ -7233,6 +7233,23 @@ Fait : `clauses.SYSTEME_JUGEMENT` reprend le texte archivé de la v4 mot pour mo
 manifeste réécrit (empreinte `68f8cc01ea1e23d7`) ; l'archive des consignes la dit en service. Les v5 et v6 restent des
 candidates. En ligne : une image v25.
 
+### 7.254 La v7 : la v4 plus « une question, un seul fait »
+
+*29 novembre, 22 h 15.* Pour mesurer la règle des questions par-dessus la v4 en service, une candidate de plus,
+archivée avant toute mesure : `docs/consignes/clauses-jugement/v7.txt`, la v4 plus la seule règle de la v5. En la
+composant, son texte se trouve être celui de la v3 au caractère près (la v3 était la v2 plus les deux règles, la v4 la
+v2 plus la première). Je garde pourtant deux versions : la v3 est l'archive de ce qui a été mesuré sur « six » le
+28 novembre, la v7 celle de ce qui se mesurera par-dessus la v4 ; on ne touche pas à la v3. La v5 est remplacée par la
+v7 sans avoir été mesurée.
+
+Ce que l'on sait déjà de ce texte change de sens. Sur « six », sous le nom de v3, il faisait pire que la v2 (42 justes
+contre 46, trois couverts à tort contre un, 7.244) ; mais deux des trois couverts à tort venaient d'un « couvre » trop
+généreux sur une seconde garantie (la règle de la v6), et le refus à tort d'un jugement jeté hors du dossier, corrigé
+depuis (7.245). Et la première des deux règles, seule, vient de faire mieux que la v2 sur « sept » (7.252). Ce qui reste
+à savoir, c'est ce qu'ajoute la seconde. Critère, écrit avant, dans l'ordre du projet : la v7 remplacerait la v4 si
+elle fait pas plus de couverts à tort, pas plus de refus à tort, et moins de questions qui demandent deux faits, pour
+au plus une réponse juste de moins, sur deux passages chacune, sur un jeu neuf (`--consigne-jugement v7`).
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
@@ -7272,8 +7289,8 @@ de A changent avec lui, et les tests du moteur ne tournent pas dans l'environnem
 modification des règles d'un contrat se relit et se mesure ; la veille d'un envoi, elle ne se fait pas à la hâte.
 
 **0 quinquies. Les consignes candidates, sur un jeu neuf (7.249).** Le jeu « sept » est écrit (7.251), la v4
-mesurée (7.252) et mise en service sur les couverts à tort (7.253). La suite : la confirmer sur un jeu neuf, puis la v5
-et la v6, chacune seule. Le plan
+mesurée (7.252) et mise en service sur les couverts à tort (7.253). La suite : la confirmer sur un jeu neuf, puis la
+règle des questions par-dessus (la v7, 7.254) et la règle de la garantie particulière, chacune seule. Le plan
 d'origine, pour mémoire : mesurer la v4 contre la v2 (deux passages chacune, environ 24 $), et selon le critère
 écrit avant, la v5 puis la v6, chacune seule (environ 12 $ chacune). La double lecture se rejoue sur les mêmes
 passages, sans appel.
