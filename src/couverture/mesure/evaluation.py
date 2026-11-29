@@ -55,9 +55,9 @@ def lire_jsonl(chemin: str | Path) -> list[dict]:
 # mesurer les consignes de jugement candidates (v4 à v6).
 JEUX_FERMES = ("ferme", "aveugle", "neuf", "quatre", "cinq", "six", "sept")
 # Les jeux jamais regardés : ils ne se passent qu'une fois, pour la mesure finale (`juger --mesure-finale`). « cinq »
-# a été mesuré le 26 nov. (7.215), « six » le 27 (7.227) : ils sont vus, et se repassent librement. « sept » attend sa
-# mesure (data/sept/LISEZMOI.md).
-JEUX_JAMAIS_VUS: tuple[str, ...] = ("sept",)
+# a été mesuré le 26 nov. (7.215), « six » le 27 (7.227), « sept » le 29 (7.252) : ils sont vus, et se repassent
+# librement. Le prochain jeu neuf viendra ici.
+JEUX_JAMAIS_VUS: tuple[str, ...] = ()
 JEUX = ("mise_au_point", "validation", "redaction", "golden", *JEUX_FERMES)
 
 
@@ -77,7 +77,7 @@ def fichiers_jeu(donnees: str | Path, contrat_id: str, jeu: str = "mise_au_point
     - quatre : data/quatre/…, le quatrième (7.187) ; mesuré une fois (7.207), puis vu ;
     - cinq : data/cinq/…, le cinquième (7.215), mesuré une fois, puis vu (la stabilité, 7.220) ;
     - six : data/six/…, le sixième (7.226), mesuré une fois (7.227), puis vu ;
-    - sept : data/sept/…, le septième (7.251), réparti comme les sinistres réels ; pas encore mesuré."""
+    - sept : data/sept/…, le septième (7.251), réparti comme les sinistres réels ; mesuré une fois (7.252), puis vu."""
     if jeu not in JEUX:
         raise ValueError(f"jeu inconnu : {jeu}")
     racine = Path(donnees) / ("" if jeu == "mise_au_point" else jeu)

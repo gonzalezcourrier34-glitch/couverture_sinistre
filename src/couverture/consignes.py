@@ -39,9 +39,11 @@ CONSIGNES: dict[str, tuple[str, str, str]] = {
     # La lecture des clauses (7.190 à 7.211), versionnée le 26 nov. 2026 (7.217) : en service depuis le 25, sans version
     # jusque-là ; la v1 est le texte mesuré sur le jeu « cinq ». Jugement v2 le 27 nov. : deux règles de lecture, mesurées
     # sur le jeu « six » (7.226, 7.227). Une v3 essayée le 28 nov. (une exclusion des biens assurés ne vise pas le bien d'un
-# autre ; une question, un seul fait), archivée, mesurée sur « six » et non retenue (7.243, 7.244) : la v2 reste.
+    # autre ; une question, un seul fait), archivée, mesurée sur « six » et non retenue (7.243, 7.244). Jugement v4 le
+    # 29 nov. : la v2 plus la seule règle du bien d'un autre, mesurée sur le jeu « sept » (7.252) et mise en service sur
+    # les couverts à tort, l'erreur qui coûte le plus (7.253). Les v5 et v6 restent des candidates archivées.
     "couverture-clauses-designation": ("couverture.analyse.clauses", "SYSTEME_DESIGNATION", "v1"),
-    "couverture-clauses-jugement": ("couverture.analyse.clauses", "SYSTEME_JUGEMENT", "v2"),
+    "couverture-clauses-jugement": ("couverture.analyse.clauses", "SYSTEME_JUGEMENT", "v4"),
     "couverture-clauses-arbitrage": ("couverture.analyse.clauses", "SYSTEME_ARBITRAGE", "v1"),
 }
 

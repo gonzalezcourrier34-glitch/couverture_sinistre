@@ -106,17 +106,21 @@ déclaré « vu » ; les passes suivantes ne servent qu'à mesurer la stabilité
 | Stabilité : quatre passes complètes de « cinq » | moyenne 51 / 60 (écart-type 2,2 ; 48 à 53) ; 0 couvert à tort sur 240 ; 11 cas sur 60 changent de décision | plus stable |
 | **Un seul appel avec tout le contrat** (« cinq », 28 nov.) | 52 / 60 = 87 % [76–93] ; **7 couverts à tort** ; 27 s et 2,3 centimes par cas | |
 | Jeu « six » (27 nov.), plus difficile, consigne actuelle | 46 / 60 = 77 % [65–86] ; **1 couvert à tort** | non mesurée |
+| **Jeu « sept » (29 nov.), réparti comme les vrais sinistres**, deux passes | consigne v2 : **38,5 / 60 en moyenne = 64 %** [55–72] ; **10 couverts à tort sur 120**. Consigne v4, en service depuis : 42,5 / 60 = 71 % [62–78] ; **3 sur 120** (choisie sur ce jeu) | non mesurée |
 | Durée d'une analyse (384 analyses) | médiane 167 s ; 95e centile 305 s | 4 à 5 secondes |
 | Coût d'une analyse | médiane 8,0 centimes, moyenne 8,6, 95e centile 13 ; 69 % pour ce que le modèle écrit | non relevé ; deux modèles plus petits, des appels courts |
 
 **Ce que je lis.** La lecture des clauses fait moins d'erreurs coûteuses que la chaîne de règles, et l'écart sur
-« cinq » (treize réponses, sur les mêmes cas) dépasse le hasard. Son niveau à attendre est la moyenne des quatre
-passes, **51 sur 60 (85 %)**, plutôt que les 53 de la première, qui était la meilleure. Elle varie d'une passe à
+« cinq » (treize réponses, sur les mêmes cas) dépasse le hasard. Sur « cinq », son niveau est la moyenne des quatre
+passes, **51 sur 60 (85 %)**, plutôt que les 53 de la première, qui était la meilleure. Sur « sept », écrit pour ressembler aux
+vrais sinistres (40 % de dégâts des eaux), elle tombait à **64 %**, avec 10 couverts à tort sur 120 : c'est le niveau à
+attendre en usage courant, et ses erreurs sont surtout des « à préciser » de trop sur les dégâts des eaux. La consigne
+v4, mise en service le soir même pour ses couverts à tort (3 sur 120), y fait 71 % ; un jeu neuf doit le confirmer. Elle varie d'une passe à
 l'autre, mais vers la prudence : une réponse franche devient « à préciser » ou l'inverse ; un seul cas passe de « couvert » à « non couvert », où les deux sont admises.
 
 **Ce que la construction apporte, par rapport à un seul appel.** Pas la justesse : le modèle qui lit tout le contrat
 d'un coup répond juste aussi souvent (52 contre 51 en moyenne). Elle apporte deux choses. **Les couverts à tort** : 7
-pour le seul appel, 0 sur 240 pour la lecture des clauses ; six des huit erreurs du seul appel sont des garanties
+pour le seul appel, 0 sur 240 pour la lecture des clauses, sur « cinq » ; six des huit erreurs du seul appel sont des garanties
 optionnelles ou soumises aux conditions particulières (l'e-réputation, l'annulation de voyage, la panne
 d'électroménager) qu'il tient pour acquises ; sur ces cas, la lecture des clauses répond « à préciser » à chaque
 passe, et elle ne couvre aucun des sept : c'est la logique fixe (« seule une garantie optionnelle couvre »), pas une meilleure lecture. **La

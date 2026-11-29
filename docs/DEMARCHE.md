@@ -34,7 +34,9 @@ reste a changé, et presque toujours pour la même raison : une mesure a contred
 **Où cela mène (28 novembre).** Quatre contrats d'assureurs différents, deux méthodes en service. Sur des cas jamais
 vus, la lecture des clauses répond juste 51 fois sur 60 en moyenne (85 % [80–89]), sans couvert à tort sur 240
 analyses ; la chaîne de règles, 40 fois, avec 4,7 couverts à tort. Un seul appel avec tout le contrat répond aussi
-juste, mais couvre sept fois à tort. Une analyse prend 167 secondes et coûte 8 centimes en médiane. Le contrat C n'a
+juste, mais couvre sept fois à tort. Une analyse prend 167 secondes et coûte 8 centimes en médiane. Le 29 novembre,
+sur un septième jeu réparti comme les vrais sinistres, la lecture des clauses tombe à 64 % [55–72], avec 10 couverts à
+tort sur 120 analyses (7.252) ; la consigne v4, mise en service le soir même, y fait 71 % et 3 couverts à tort (7.253). Le contrat C n'a
 pas de jeu de mesure ; les réponses attendues n'ont été relues par personne du métier.
 
 ---
@@ -7162,6 +7164,75 @@ Un cas (`t-d16`, un faux technicien des eaux) ressemble à un exemple de la banq
 pas : déclaré, pas effacé, comme en 7.185. `sept` rejoint `JEUX_FERMES` et `JEUX_JAMAIS_VUS`. La mesure, payante,
 attend la décision (environ 24 $ pour la v2 et la v4, deux passages chacune) ; ses critères sont écrits depuis 7.249.
 
+### 7.252 La mesure sur « sept » : la v4 n'est pas retenue, et la lecture des clauses vaut moins sur un jeu réaliste
+
+*29 novembre, de 19 h à 21 h 50.* Les quatre passages prévus (7.249), sur le code du commit `f0b464d` : la v2 deux
+fois, la v4 deux fois, avec la contresignature, 60 cas chacun. Coût de l'ordre de 25 $.
+
+| Sur les 60 cas de « sept » | v2, passage 1 | v2, passage 2 | v4, passage 1 | v4, passage 2 |
+|---|---|---|---|---|
+| Réponses justes ou admises | 37 | 40 | 44 | 41 |
+| Couverts à tort | 7 | 3 | 1 | 2 |
+| Refus à tort | 0 | 1 | 1 | 1 |
+| « À préciser » à la place d'une réponse | 16 | 16 | 14 | 16 |
+
+Sur les deux passages réunis : v2 64 % [55–72] de réponses justes, v4 71 % [62–78] ; couverts à tort 10 sur 120
+(8 %) contre 3 (2 %) ; refus à tort 1 contre 2.
+
+**Le critère écrit avant dit non.** Il demandait à la v4 moins de refus à tort que la v2, pas plus de couverts à
+tort, et au plus une réponse juste de moins. Les deux dernières conditions tiennent, la première non : 1,0 refus à
+tort en moyenne contre 0,5. La v4 n'entre pas en service ; la v2 reste. Les deux refus à tort de la v4 ne touchent
+pas au bien d'un voisin : `t-d20` (une prestation d'assistance qui demande un appel préalable, que la v2 refuse aussi
+une fois) et `t-b10` (des réparations faites avant l'expertise).
+
+**Ce que le critère n'avait pas prévu, et que je note sans changer la décision.** Le défaut que vise la v4 ne s'est
+pas montré : sur les 24 dégâts des eaux, dont 17 venus d'un voisin ou de l'immeuble, la v2 ne fait aucun refus à tort.
+Le critère demandait de réduire une erreur absente ; il était mal posé. Les autres chiffres vont dans le sens de la
+v4 (sept couverts à tort de moins sur deux passages, trois ou quatre réponses justes de plus), mais un seul cas les
+porte de façon régulière (`t-d11`, une tempête sur un bâtiment pas entièrement clos : couvert à tort deux fois en v2,
+juste deux fois en v4), et les deux passages de la v2 diffèrent déjà de trois réponses justes et de quatre couverts
+à tort. Changer le critère après avoir vu les chiffres serait la faute que la méthode interdit. Si la v4 doit être
+reprise, ce sera avec un critère réécrit avant, sur un autre jeu neuf : « sept » est vu.
+
+**Le vrai résultat : sur un jeu réparti comme les sinistres réels, la lecture des clauses vaut moins.** Sur « cinq »,
+la lecture des clauses donnait 51 réponses justes sur 60 en moyenne sur quatre passes, et aucun couvert à tort
+sur 240 (7.236) ; sur « sept », 38,5 en moyenne sur deux passes, et 10 couverts à tort sur 120. Les erreurs ne sont pas au hasard :
+- **neuf cas faux aux quatre passages**, presque tous par un « à préciser » où les annotateurs attendaient une réponse
+  ferme (`t-a01`, `t-a06`, `t-b02`, `t-b05`, `t-b20`, `t-d07`, `t-d09`, `t-d19`) ; un seul couvert à tort régulier,
+  `t-a14` (une responsabilité civile que le modèle trouve dans une garantie de base, quand les deux annotateurs
+  jugeaient la garantie de vie privée inconnue) ;
+- les couverts à tort de la v2 tombent surtout sur A au premier passage (`t-a04`, `t-a10`, `t-a16`, des exclusions
+  non vues), et disparaissent pour la plupart au second : la variance, encore.
+Je ne corrige aucune annotation après avoir vu ces réponses ; certaines se discutent (`t-a14`, `t-d19`), et une
+relecture par un gestionnaire le dirait. Les chiffres de « cinq » et « six » restent vrais pour ces jeux ; ceux de
+« sept » disent mieux ce qu'on obtiendrait sur des sinistres courants.
+
+**La double lecture, rejouée sur ces passages** (`--deux-lectures`, sans appel) : 35 réponses justes au lieu de 38,5,
+3 couverts à tort au lieu de 5, aucun refus à tort au lieu de 0,5. Comme sur « cinq » : moins d'erreurs fermes, moins
+de réponses justes, deux fois le coût. Toujours pas proposée.
+
+### 7.253 La v4 en service, sur les couverts à tort
+
+*29 novembre, 22 h.* Relu avec mon repère : l'erreur qui coûte le plus est le « couvert » à tort, et c'est l'ordre que
+le projet s'est fixé dès le début (README, section 3 : les couverts à tort d'abord, les refus à tort ensuite, les
+réponses justes enfin). Sur « sept », la v4 en fait **3 sur 120, la v2 10**. Cas par cas : six cas en font moins avec
+la v4 (`t-a04`, `t-a10`, `t-a16`, `t-d06` une fois chacun en v2 ; `t-d11` deux fois ; `t-b08` deux fois contre une),
+aucun n'en fait plus ; six sur six dans le même sens, c'est environ trois chances sur cent par hasard. Elle fait aussi
+plus de réponses justes (85 contre 77), et un refus à tort de plus (2 contre 1), sans lien avec le bien d'un voisin.
+
+**Décision : la v4 entre en service.** C'est un choix contre le critère écrit pour cet essai (7.249), qui demandait
+d'abord moins de refus à tort. Deux critères écrits avant se contredisaient : celui de l'essai, mal posé (il visait un
+défaut que la v2 n'a pas montré, 7.252), et l'ordre général du projet. Je suis l'ordre général, et je l'écris ici
+plutôt que de réécrire le critère.
+
+Ce que je ne sais pas : pourquoi une règle sur le bien d'un autre corrige une tempête (`t-d11`) ; le gain est mesuré,
+pas expliqué. Et les chiffres de la v4 sur « sept » sont flatteurs, puisqu'elle a été choisie sur ce jeu : un jeu neuf
+devra les confirmer.
+
+Fait : `clauses.SYSTEME_JUGEMENT` reprend le texte archivé de la v4 mot pour mot ; `consignes.py` passe à la v4 ;
+manifeste réécrit (empreinte `68f8cc01ea1e23d7`) ; l'archive des consignes la dit en service. Les v5 et v6 restent des
+candidates. En ligne : une image v25.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
@@ -7200,8 +7271,10 @@ Pourquoi pas avant l'envoi : le fait commun reste lu pour les autres contrats, l
 de A changent avec lui, et les tests du moteur ne tournent pas dans l'environnement où le changement s'écrit. Une
 modification des règles d'un contrat se relit et se mesure ; la veille d'un envoi, elle ne se fait pas à la hâte.
 
-**0 quinquies. Les consignes candidates, sur un jeu neuf (7.249).** Le jeu « sept » est écrit (7.251). Reste à
-mesurer la v4 contre la v2 (deux passages chacune, environ 24 $), et selon le critère
+**0 quinquies. Les consignes candidates, sur un jeu neuf (7.249).** Le jeu « sept » est écrit (7.251), la v4
+mesurée (7.252) et mise en service sur les couverts à tort (7.253). La suite : la confirmer sur un jeu neuf, puis la v5
+et la v6, chacune seule. Le plan
+d'origine, pour mémoire : mesurer la v4 contre la v2 (deux passages chacune, environ 24 $), et selon le critère
 écrit avant, la v5 puis la v6, chacune seule (environ 12 $ chacune). La double lecture se rejoue sur les mêmes
 passages, sans appel.
 

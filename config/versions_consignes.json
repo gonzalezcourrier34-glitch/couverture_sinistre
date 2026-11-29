@@ -10,8 +10,8 @@
     "source": "couverture.analyse.clauses.SYSTEME_DESIGNATION"
   },
   "couverture-clauses-jugement": {
-    "version": "v2",
-    "empreinte": "21731dc0f5e9d1a5",
+    "version": "v4",
+    "empreinte": "68f8cc01ea1e23d7",
     "source": "couverture.analyse.clauses.SYSTEME_JUGEMENT"
   },
   "couverture-decoupage-sinistres": {

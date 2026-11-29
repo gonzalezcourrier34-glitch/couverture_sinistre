@@ -375,7 +375,11 @@ voyant ce jeu serait régler le système sur le jeu qui le mesure. C'est une pis
 **Et si je la repasse ?** La chaîne de règles passe chaque jeu trois fois ; la lecture des clauses, une seule. Le soir
 même, j'ai repassé dix cas par contrat deux fois de plus. Sur ces trente cas, les trois passes donnent 26, 25 et 23
 réponses justes : la première avait eu un peu de chance. Le jeu entier, repassé quatre fois, donne 51 réponses
-justes sur 60 en moyenne (85 %) : c'est le niveau à attendre.
+justes sur 60 en moyenne (85 %) : c'est le niveau sur ce jeu. Plus tard, j'ai fait écrire un septième jeu qui ressemble
+aux vrais sinistres (40 % de dégâts des eaux, souvent venus d'un voisin) : la méthode y tombe à 38,5 sur 60 (64 %), et
+promet dix fois à tort sur 120 analyses. C'est le niveau le plus proche de l'usage réel ; ses erreurs sont surtout des
+« à préciser » de trop. Une consigne corrigée, essayée sur le même jeu, ne promettait plus à tort que trois fois : je
+l'ai mise en service, parce que c'est l'erreur qui coûte le plus, en sachant qu'un jeu neuf devra le confirmer.
 Sept cas sur trente changent de réponse, bien plus que la chaîne de règles. Ce qui me rassure, c'est le sens de ces
 changements : aucun ne passe de « couvert » à « non couvert ». Chaque fois, une réponse franche devient « à préciser »,
 ou l'inverse. Sur quatre-vingt-dix analyses, toujours aucun couvert à tort. En lisant les sorties, je vois d'où vient

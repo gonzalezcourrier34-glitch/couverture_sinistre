@@ -452,12 +452,16 @@ juste près de 0 et de 1. `couverture juger` l'affiche maintenant à la fin de c
 | Jeu « cinq », lecture des clauses : 53 justes sur 60 | 88 % | 78–94 % | le niveau d'une passe heureuse |
 | Jeu « cinq », chaîne de règles : 40,3 sur 60 (moyenne de 3) | 67 % | 54–77 % | les deux intervalles se touchent à peine ; sur les mêmes cas, treize réponses d'écart, dans le même sens sur les trois contrats : l'écart est réel |
 | Stabilité, lecture des clauses : 74 justes sur 90 analyses (30 cas, 3 passes) | 82 % | 73–89 % | les passes portent sur les mêmes cas, la marge réelle est un peu plus large |
-| Stabilité, lecture des clauses : 204 justes sur 240 analyses (« cinq », 4 passes complètes) | 85 % | 80–89 % | **le niveau à attendre** ; même réserve sur la marge |
+| Stabilité, lecture des clauses : 204 justes sur 240 analyses (« cinq », 4 passes complètes) | 85 % | 80–89 % | le niveau sur « cinq » ; même réserve sur la marge |
 | Un seul appel avec tout le contrat (« cinq », 7.238) : 52 sur 60 | 87 % | 76–93 % | à égalité avec la lecture des clauses |
 | Jeu « six », lecture des clauses (consigne v2) : 46 sur 60 | 77 % | 65–86 % | un jeu plus difficile ; ne se compare pas à « cinq » au point près |
 | Couverts à tort, lecture des clauses : 0 sur 60 (« cinq ») | 0 % | 0–6 % | « aucun » veut dire « moins de 6 % », pas « jamais » |
 | Couverts à tort, lecture des clauses : 0 sur 240 (« cinq », 4 passes) | 0 % | 0–2 % | |
 | Couverts à tort, lecture des clauses : 1 sur 60 (« six ») | 2 % | 0–9 % | |
+| Jeu « sept », réparti comme les sinistres réels, lecture des clauses : 77 justes sur 120 analyses (2 passes, 7.252) | 64 % | 55–72 % | **le niveau le plus proche de l'usage réel** |
+| Couverts à tort, lecture des clauses : 10 sur 120 (« sept ») | 8 % | 5–15 % | « aucun sur 240 » ne valait que pour « cinq » |
+| Jeu « sept », consigne v4 (en service depuis le 29 nov., 7.253) : 85 justes sur 120 | 71 % | 62–78 % | choisie sur ce jeu : un chiffre flatteur, à confirmer sur un jeu neuf |
+| Couverts à tort, consigne v4 : 3 sur 120 (« sept ») | 2,5 % | 1–7 % | les intervalles de la v2 et de la v4 se touchent à peine ; 6 cas en font moins, aucun plus |
 | Couverts à tort, un seul appel : 7 sur 60 (« cinq ») | 12 % | 6–22 % | les intervalles ne se touchent pas : l'écart est réel |
 | Couverts à tort, chaîne de règles : 4,7 sur 60 (« cinq ») | 8 % | 3–17 % | |
 
@@ -489,6 +493,29 @@ par catégorie de sinistre (`data/repartition/`), comparés à la répartition p
 - Les marges par catégorie sont trop optimistes : elles comptent les passes d'un même cas comme des cas distincts.
 - **Conséquence** : le prochain jeu doit suivre la répartition réelle, avec au moins 40 % de dégâts des eaux, et viser
   les bris de glace (la catégorie la plus faible).
+
+**Vérifié sur « sept »** (29 nov., 7.252). Le jeu suivant a été écrit ainsi : 60 cas répartis comme les sinistres
+réels. Lecture des clauses, consigne v2 (celle qui était en service), deux passes (120 analyses) ; la v4, mise en service
+ensuite (7.253), y fait 85 justes et 3 couverts à tort :
+
+| Catégorie | Cas | Justes | Couverts à tort | « À préciser » de trop |
+|---|---|---|---|---|
+| Dégâts des eaux | 24 | 27 / 48 (56 % [42–69]) | 4 | 17 |
+| Dommages électriques | 6 | 8 / 12 | 1 | 3 |
+| Tempête, grêle, neige | 6 | 10 / 12 | 2 | 0 |
+| Responsabilité civile | 6 | 7 / 12 | 2 | 3 |
+| Vol et vandalisme | 6 | 9 / 12 | 1 | 2 |
+| Bris de glace | 3 | 3 / 6 | 0 | 3 |
+| Incendie, explosion | 3 | 6 / 6 | 0 | 0 |
+| Autres | 6 | 7 / 12 | 0 | 4 |
+| **Ensemble** | **60** | **77 / 120 (64 % [55–72])** | **10** | **32** |
+
+- **L'estimation pondérée était trop optimiste** : 81 % annoncés, 64 % mesurés. Elle reposait sur 13 dégâts des eaux ;
+  sur 24 nouveaux, la justesse de cette catégorie tombe à 56 %.
+- **Les erreurs sont surtout prudentes** : 32 « à préciser » là où les annotateurs attendaient une réponse ferme, contre
+  10 couverts à tort et 1 refus à tort. Par réponse attendue : 30 « à préciser » justes sur 36, mais 25 « couvert » sur
+  42 et 22 « non couvert » sur 42.
+- Les deux passes diffèrent de trois réponses justes et de quatre couverts à tort : à deux passes, la marge est large.
 
 **Que rapporte la traduction en règles ?** (28 nov., 7.236). Chaque ligne de sortie de `juger` dit ce que la lecture
 des clauses avait conclu seule, avant la contresignature des règles (son motif). Sur les 360 analyses déjà payées

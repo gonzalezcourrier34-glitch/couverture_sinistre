@@ -24,7 +24,8 @@ plutôt qu'effacé, comme en 7.185 ; la banque ne sert qu'à la lecture des fait
 | `avis_second.jsonl` | la réponse du second annotateur, sans voir la première |
 | `sinistres.jsonl`, `annotations/` | le jeu final, au format du banc, sans faits idéaux |
 
-`sept` est dans `JEUX_FERMES` et `JEUX_JAMAIS_VUS` : sans `--mesure-finale`, rien ne part.
+`sept` est dans `JEUX_FERMES`. Il a été mesuré le 29 novembre (DEMARCHE 7.252) : la v2 y donne 64 % [55–72] de réponses
+justes sur deux passages et 10 couverts à tort sur 120 ; la v4, 71 % et 3, et elle est en service depuis (7.253). Il est vu depuis, et se repasse librement.
 
 ## Pourquoi un jeu de plus
 
