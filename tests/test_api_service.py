@@ -67,9 +67,21 @@ def test_incertain_puis_reponse_du_client(base, oracle):
     assert r["decision"] == "INCERTAIN"
     fermeture = next(q for q in r["a_preciser"] if q["variable"] == "fermeture")
     assert fermeture["nature"] == "question" and "cadenas" in fermeture["valeurs"]
-    assert fermeture["libelles"]["cle"] == "clé" and set(fermeture["libelles"]) == set(fermeture["valeurs"])
+    assert fermeture["libelles"]["serrure_surete"] == "serrure de sûreté"
+    assert set(fermeture["libelles"]) == set(fermeture["valeurs"])
+    assert not any(q["variable"] == "serrure_surete" for q in r["a_preciser"]), "une seule question (7.248)"
     _, r2 = service.decider(base, CONTRAT, r["faits"] | {"fermeture": "cadenas"}, oracle)
     assert r2["decision"] == "NON_COUVERT"
+
+
+def test_fermeture_a_cle_redemande_la_serrure(base, oracle):
+    """« Fermé à clé » sans plus ne dit pas quelle serrure : seules les deux serrures sont proposées (7.248)."""
+    faits = {"evenement": ["vol"], "bien": ["velo"], "lieu": ["garage"], "fermeture": "cle", "effraction": "oui"}
+    _, r = service.decider(base, CONTRAT, faits, oracle)
+    fermeture = next(q for q in r["a_preciser"] if q["variable"] == "fermeture")
+    assert fermeture["valeurs"] == ["serrure_surete", "serrure_ordinaire"]
+    _, r2 = service.decider(base, CONTRAT, faits | {"fermeture": "serrure_surete"}, oracle)
+    assert r2["decision"] == "COUVERT"
 
 
 def test_faits_hors_vocabulaire_signales(base, oracle):

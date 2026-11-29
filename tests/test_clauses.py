@@ -184,6 +184,35 @@ def test_la_stabilite_compare_les_passes_d_un_jeu(tmp_path):
     assert "2 passes (2, 3) · 2 cas communs" in juger.stabilite(tmp_path, "cinq", "m", depuis=2)
 
 
+def test_deux_lectures_simulees_sur_les_passes(tmp_path):
+    """7.249 : « juger deux fois » rejoué sur les passes déjà faites. Deux passes qui s'accordent gardent leur réponse ;
+    qui divergent donnent « à préciser », juste seulement si les annotateurs l'admettent."""
+    from couverture.cli import juger
+
+    (tmp_path / "debug").mkdir()
+    jeu = tmp_path / "cinq"
+    (jeu / "annotations").mkdir(parents=True)
+    (jeu / "sinistres.jsonl").write_text("\n".join(json.dumps({"id": i, "sinistre": "…"}) for i in "abc"),
+                                         encoding="utf-8")
+    (jeu / "annotations" / "c1.jsonl").write_text("\n".join(json.dumps(x) for x in [
+        {"sinistre_id": "a", "attendu": "COUVERT"},
+        {"sinistre_id": "b", "attendu": "COUVERT", "acceptables": ["INCERTAIN"]},
+        {"sinistre_id": "c", "attendu": "COUVERT"}]), encoding="utf-8")
+
+    def bilan(nom, cas):
+        (tmp_path / "debug" / nom).write_text(json.dumps({"cas": [
+            {"id": i, "obtenu": o, "juste": o == "COUVERT"} for i, o in cas]}), encoding="utf-8")
+
+    bilan("juger_bilan_c1_cinq_m.json", [("a", "COUVERT"), ("b", "COUVERT"), ("c", "NON_COUVERT")])
+    bilan("juger_bilan_c1_cinq_m_p2.json", [("a", "COUVERT"), ("b", "NON_COUVERT"), ("c", "COUVERT")])
+    texte = juger.deux_lectures(tmp_path, "cinq", "m")
+    # Une lecture : 2 justes puis 2 ; un refus à tort dans chaque passe. Deux lectures : a juste, b « à préciser »
+    # admis, c « à préciser » non admis : 2 justes, aucun refus à tort.
+    assert "une lecture : justes 2.0, couverts à tort 0.0, refus à tort 1.0" in texte
+    assert "deux lectures : justes 2.0, couverts à tort 0.0, refus à tort 0.0 (1 paire ; divergences : 2)" \
+        in texte
+
+
 def test_le_message_met_en_tete_ce_qui_revient_a_chaque_sinistre(base):
     """Pour le cache : les exclusions générales d'abord, les garanties ensuite, les définitions et la déclaration
     à la fin. Deux sinistres du même contrat partagent ainsi le début de l'envoi."""

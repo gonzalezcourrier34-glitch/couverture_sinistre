@@ -12,6 +12,8 @@ version garde ici son **texte intégral**, dans `<consigne>/<version>.txt`.
 
 En service : pour la chaîne de règles, `lecture-socle` v2, `lecture-details` v3, `verification-faits` v3, `decoupage-sinistres` v1, `redaction-regles` v13 ; pour la lecture des clauses, `clauses-designation` v1, `clauses-jugement` v2, `clauses-arbitrage` v1 (voir `config/versions_consignes.json`). Les autres sont celles des méthodes retirées le 18 nov. 2026 (DEMARCHE 7.36) et le 20 nov. 2026 (`faits-regles`, `document-brut`, `legalbench` : 7.110).
 
+Archivées avant d'être mesurées, pour être rejouées par `juger --consigne-jugement` : `clauses-jugement` v4, v5 et v6, chacune la v2 plus une seule règle (DEMARCHE 7.249). Une candidate retenue devient la version en service ; le texte archivé ne change pas.
+
 Relue telle qu'archivée, sans version nouvelle : `document-brut` v1, la consigne de la référence « tout le contrat en un appel », reprise le 28 nov. 2026 par `couverture juger --brut` pour comparer (DEMARCHE 7.237, 7.238).
 
 | Consigne | Version | Date | Pourquoi |
@@ -62,4 +64,7 @@ Relue telle qu'archivée, sans version nouvelle : `document-brut` v1, la consign
 | `clauses-jugement` | v1 | 26 nov. 2026 | Lecture des clauses : juger chaque clause (couvre, exclut, limite, à vérifier, sans effet) avec une citation du contrat et une de la déclaration ; même date, même remarque |
 | `clauses-jugement` | v2 | 27 nov. 2026 | Deux règles de lecture de plus (DEMARCHE 7.226) : une cause seulement probable n'est pas établie ; une garantie qui pose une condition ne « couvre » que si la déclaration l'établit, sinon « à vérifier » |
 | `clauses-jugement` | v3 | 28 nov. 2026 | Deux règles de plus, vues à l'essai à la main (DEMARCHE 7.241 à 7.243) : une exclusion qui vise les biens assurés (usure, entretien, vice propre) ne joue pas quand le bien en cause est celui d'un autre ; une question ne porte que sur un seul fait. **Mesurée sur « six », puis départagée sur dix cas, et non retenue** (7.244 à 7.246) : la v2 reste en service |
+| `clauses-jugement` | v4 | 29 nov. 2026 | **Candidate, pas mesurée, pas en service** (DEMARCHE 7.249) : la v2 plus la seule règle du bien d'un autre de la v3 (une exclusion qui vise les biens assurés ne joue pas pour le bien d'un voisin ou de l'immeuble). À mesurer sur le jeu « sept » (`data/sept/LISEZMOI.md`) |
+| `clauses-jugement` | v5 | 29 nov. 2026 | **Candidate, pas mesurée, pas en service** (7.249) : la v2 plus la seule règle « une question, un seul fait » de la v3 |
+| `clauses-jugement` | v6 | 29 nov. 2026 | **Candidate, pas mesurée, pas en service** (7.249) : la v2 plus une règle nouvelle, une garantie générale ne « couvre » pas un dommage que le contrat range sous une garantie particulière (les dommages électriques, le bris de glace) |
 | `clauses-arbitrage` | v1 | 26 nov. 2026 | La relecture ciblée : un obstacle des règles à la fois, écarté seulement par une citation de la déclaration (7.211) |

@@ -61,9 +61,13 @@ def test_regles_sur_les_faits_ideaux(contrat, cas):
 
 
 def test_trois_valeurs_et_questions(contrat):
-    garage = Moteur(contrat, {"evenement": "vol", "bien": ["velo"], "lieu": ["garage"], "fermeture": "cle",
-                              "effraction": "oui"}).decider()
-    assert garage["decision"] == "INCERTAIN" and garage["retenues"][0]["questions"] == ["serrure_surete"]
+    garage_faits = {"evenement": "vol", "bien": ["velo"], "lieu": ["garage"], "fermeture": "cle", "effraction": "oui"}
+    garage = Moteur(contrat, garage_faits).decider()
+    assert garage["decision"] == "INCERTAIN" and garage["retenues"][0]["questions"] == ["fermeture"], \
+        "« à clé » ne dit pas quelle serrure : on redemande la fermeture"
+    surete = Moteur(contrat, {**garage_faits, "fermeture": "serrure_surete"}).decider()
+    ordinaire = Moteur(contrat, {**garage_faits, "fermeture": "serrure_ordinaire"}).decider()
+    assert surete["decision"] == "COUVERT" and ordinaire["decision"] == "NON_COUVERT", "une réponse suffit (7.248)"
     # Un lieu inconnu n'est pas un « non » : la garantie reste possible, et on demande où.
     sans_lieu = Moteur(contrat, {"evenement": "vol", "bien": ["velo"]}).decider()
     assert sans_lieu["decision"] == "INCERTAIN"
@@ -596,7 +600,8 @@ def test_un_contrat_ne_lit_que_ses_variables(tmp_path, monkeypatch):
     """Étanchéité entre assureurs (7.57) : une variable ajoutée pour Assureur B (« plainte déposée ») n'entre pas dans
     la lecture d'un vol chez Assureur A, dont les règles ne l'emploient pas."""
     contrat_a = lecture.variables_du_contrat("assureur-a-habitation-2025")
-    assert {"effraction", "cles_a_proximite", "serrure_surete"} <= contrat_a
+    assert {"effraction", "cles_a_proximite", "fermeture"} <= contrat_a
+    assert "serrure_surete" not in contrat_a, "A n'a plus qu'un fait pour la fermeture (7.248) ; B garde le sien"
     regles = tmp_path / "x.pl"
     regles.write_text("% f(commentaire, oui)\n/* f(bloc, oui) */\nperimetre(g, f(effraction, oui)).\n", encoding="utf-8")
     monkeypatch.setattr(prolog, "fichier_regles", lambda c: regles)
@@ -656,12 +661,18 @@ def test_cle_recipient_fumee_casier(contrat):
 def test_question_decisive_et_paire(contrat):
     garage = {"evenement": "vol", "bien": ["velo"], "lieu": ["garage"], "fermeture": "cle", "effraction": "oui"}
     e = Explorateur(contrat, garage).decider()["exploration"]
-    assert e["ensemble"] == ["serrure_surete"]
+    assert e["ensemble"] == ["fermeture"]
     q = e["questions"][0]
-    assert q["effet"] == "décisive" and q["issues"] == [{"decision": "COUVERT", "valeurs": ["oui"]},
-                                                        {"decision": "NON_COUVERT", "valeurs": ["non"]}]
+    assert q["effet"] == "décisive" and q["issues"] == [{"decision": "COUVERT", "valeurs": ["serrure_surete"]},
+                                                        {"decision": "NON_COUVERT", "valeurs": ["serrure_ordinaire"]}], \
+        "« à clé » est connu : seules ses précisions sont essayées"
     cave = Explorateur(contrat, {"evenement": ["vol"], "bien": ["velo"], "lieu": ["cave"]}).decider()["exploration"]
-    assert cave["ensemble"] == ["fermeture", "serrure_surete"], "aucune seule ne suffit, la paire tranche"
+    fermeture = next(q for q in cave["questions"] if q["variable"] == "fermeture")
+    issues = {i["decision"]: i["valeurs"] for i in fermeture["issues"]}
+    assert "serrure_surete" in issues.get("COUVERT", []), issues
+    assert {"serrure_ordinaire", "cadenas", "aucune"} <= set(issues.get("NON_COUVERT", [])), issues
+    # Avant 7.248, la cave demandait deux faits (fermeture et serrure_surete) et seule la paire tranchait.
+    assert all(q["variable"] != "serrure_surete" for q in cave["questions"])
 
 
 def test_questions_inutiles_retirees(contrat):
@@ -699,7 +710,7 @@ def test_arbre_de_preuve_cave_au_cadenas(contrat):
     assert lignes[0].startswith("Garantie « Vol du contenu dans le bâtiment » (art. 2.10) → non couvert")
     assert "[non] Condition non remplie — art. 2.10" in texte
     assert "serrure_de_surete (art. 12/serrure-de-surete" in texte
-    assert "[oui] fermeture = cadenas (déclaré : cadenas)" in texte
+    assert "[non] fermeture = serrure_surete (déclaré : cadenas)" in texte
     assert "sans objet ici" in texte, "la condition du garage ne s'applique pas à une cave"
     assert "l'assureur devrait les prouver" in texte, "les exclusions présumées sont comptées, pas listées"
     assert len(lignes) < len(chaine.arbre_lisible(d["preuve"], complet=True))

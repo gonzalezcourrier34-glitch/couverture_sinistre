@@ -59,6 +59,9 @@ def ajouter(sous) -> None:
                    help="Juger avec une version archivée de la consigne de jugement (docs/consignes/clauses-jugement/"
                         "<VERSION>.txt), pour comparer deux versions sur le même jeu (7.226) ; le bilan porte le suffixe "
                         "_<VERSION>")
+    p.add_argument("--deux-lectures", action="store_true",
+                   help="Avec --stabilite : ce qu'aurait donné « juger deux fois, « à préciser » si les deux lectures "
+                        "divergent », simulé sur chaque paire de passes déjà faites (7.249). Aucun appel au modèle")
     p.add_argument("--depuis", type=int, default=1, metavar="N",
                    help="Avec --stabilite : seulement les passes N et suivantes (celles d'un même état du code)")
     p.add_argument("--rejouer", action="store_true",
@@ -144,8 +147,11 @@ def executer(a, base: Base, donnees: Path) -> int:
     if getattr(a, "stabilite", False):
         if not a.jeu:
             sys.exit("--stabilite demande --jeu.")
-        print(stabilite(donnees / "debug", a.jeu, a.modele, None if a.contrat == "tous" else a.contrat,
-                        getattr(a, "depuis", 1)))
+        contrat = None if a.contrat == "tous" else a.contrat
+        if getattr(a, "deux_lectures", False):
+            print(deux_lectures(donnees, a.jeu, a.modele, contrat, getattr(a, "depuis", 1)))
+        else:
+            print(stabilite(donnees / "debug", a.jeu, a.modele, contrat, getattr(a, "depuis", 1)))
         return 0
     passage = _Passage(a, base, donnees, *_suffixe_et_mode(a))
     cas = _cas_demandes(a, donnees)
@@ -318,11 +324,9 @@ def _bilan(lignes: list[dict], envoyes: int, recus: int, secondes: float) -> str
             + (f", {secondes / n:.0f} s par cas." if n else "."))
 
 
-def stabilite(dossier: Path, jeu: str, modele: str, contrat: str | None = None, depuis: int = 1) -> str:
-    """La stabilité de la lecture des clauses sur un jeu (7.220), d'après les bilans de ses passes : la passe 1
-    (`juger_bilan_<contrat>_<jeu>_<modele>.json`), puis `_p2`, `_p3`… Sur les cas présents dans toutes les passes
-    d'un contrat : les cas dont la décision change, ceux dont la décision tient mais pas les clauses qui la fondent,
-    et la justesse de chaque passe. Comme pour le banc de la chaîne de règles, qui passe chaque jeu trois fois."""
+def _passes(dossier: Path, jeu: str, modele: str, contrat: str | None, depuis: int) -> dict[str, dict[int, dict]]:
+    """Les bilans des passes d'un jeu, par contrat puis par numéro de passe : la passe 1
+    (`juger_bilan_<contrat>_<jeu>_<modele>.json`), puis `_p2`, `_p3`… ; seulement les passes `depuis` et suivantes."""
     import re
 
     motif = re.compile(rf"juger_bilan_(.+)_{re.escape(jeu)}_{re.escape(modele)}(?:_p(\d+))?\.json$")
@@ -332,6 +336,15 @@ def stabilite(dossier: Path, jeu: str, modele: str, contrat: str | None = None, 
         if not m or (contrat and m.group(1) != contrat) or int(m.group(2) or 1) < depuis:
             continue
         passes.setdefault(m.group(1), {})[int(m.group(2) or 1)] = json.loads(f.read_text(encoding="utf-8"))
+    return passes
+
+
+def stabilite(dossier: Path, jeu: str, modele: str, contrat: str | None = None, depuis: int = 1) -> str:
+    """La stabilité de la lecture des clauses sur un jeu (7.220), d'après les bilans de ses passes : la passe 1
+    (`juger_bilan_<contrat>_<jeu>_<modele>.json`), puis `_p2`, `_p3`… Sur les cas présents dans toutes les passes
+    d'un contrat : les cas dont la décision change, ceux dont la décision tient mais pas les clauses qui la fondent,
+    et la justesse de chaque passe. Comme pour le banc de la chaîne de règles, qui passe chaque jeu trois fois."""
+    passes = _passes(dossier, jeu, modele, contrat, depuis)
     if not passes:
         return f"Aucun bilan pour le jeu « {jeu} » ({modele}) dans {dossier}."
     lignes, total = [], {"cas": 0, "instables": 0, "clauses": 0, "comparables": 0}
@@ -366,4 +379,60 @@ def stabilite(dossier: Path, jeu: str, modele: str, contrat: str | None = None, 
         lignes.append(f"Ensemble : {total['instables']} cas instables sur {total['cas']}"
                       + (f" ; même décision, autres clauses : {total['clauses']} sur {total['comparables']}"
                          if total["comparables"] else ""))
+    return "\n".join(lignes)
+
+
+def deux_lectures(donnees: Path, jeu: str, modele: str, contrat: str | None = None, depuis: int = 1) -> str:
+    """Ce qu'aurait donné « juger deux fois » (7.249), sans appel au modèle : pour chaque paire de passes déjà faites
+    d'un jeu, la décision des deux quand elles s'accordent, « à préciser » quand elles divergent. Un « à préciser »
+    ainsi produit est juste si les annotateurs l'attendaient ou l'admettaient. Les passes comparées doivent venir d'un
+    même état du code (`depuis`) ; deux passes de suite ne sont pas deux lectures tirées au même moment, mais la
+    variation entre elles est celle que la double lecture devrait rattraper."""
+    from itertools import combinations
+
+    passes = _passes(donnees / "debug", jeu, modele, contrat, depuis)
+    if not passes:
+        return f"Aucun bilan pour le jeu « {jeu} » ({modele}) dans {donnees / 'debug'}."
+    lignes, ensemble = [], {"seule": [0, 0, 0, 0], "double": [0, 0, 0, 0]}   # cas, justes, couverts à tort, refus
+
+    def compte(cas: list[dict], cle: str, poids: float) -> list[float]:
+        r = [len(cas), sum(l["juste"] for l in cas), sum(l["obtenu"] == "COUVERT" and not l["juste"] for l in cas),
+             sum(l["obtenu"] == "NON_COUVERT" and not l["juste"] for l in cas)]
+        for k in range(4):
+            ensemble[cle][k] += r[k] * poids
+        return r
+
+    for c, par_passe in sorted(passes.items()):
+        admis = {x["id"]: {x["attendu"], *x.get("acceptables", [])} for x in charger_cas(*fichiers_jeu(donnees, c, jeu))}
+        numeros = sorted(par_passe)
+        cas = {n: {l["id"]: l for l in par_passe[n]["cas"]} for n in numeros}
+        communs = [i for i in cas[numeros[0]] if all(i in cas[n] for n in numeros) and i in admis]
+        if len(numeros) < 2:
+            lignes.append(f"{c} · une seule passe : rien à comparer")
+            continue
+        paires = list(combinations(numeros, 2))
+        seules = [compte([cas[n][i] for i in communs], "seule", 1 / len(numeros)) for n in numeros]
+        doubles, divergences = [], []
+        for a, b in paires:
+            fusion = []
+            for i in communs:
+                x, y = cas[a][i], cas[b][i]
+                if x["obtenu"] == y["obtenu"]:
+                    fusion.append(x)
+                else:
+                    fusion.append({"obtenu": "INCERTAIN", "juste": "INCERTAIN" in admis[i]})
+            divergences.append(sum(cas[a][i]["obtenu"] != cas[b][i]["obtenu"] for i in communs))
+            doubles.append(compte(fusion, "double", 1 / len(paires)))
+        moy = lambda rs, k: sum(r[k] for r in rs) / len(rs)
+        lignes.append(f"{c} · passes {', '.join(map(str, numeros))} · {len(communs)} cas")
+        lignes.append(f"  une lecture : justes {moy(seules, 1):.1f}, couverts à tort {moy(seules, 2):.1f}, "
+                      f"refus à tort {moy(seules, 3):.1f} (moyenne des passes)")
+        lignes.append(f"  deux lectures : justes {moy(doubles, 1):.1f}, couverts à tort {moy(doubles, 2):.1f}, "
+                      f"refus à tort {moy(doubles, 3):.1f} ({len(paires)} paire{'s' * (len(paires) > 1)} ; divergences : "
+                      f"{', '.join(map(str, divergences))})")
+    s, d = ensemble["seule"], ensemble["double"]
+    if len(passes) > 1 and s[0]:
+        lignes.append(f"Ensemble, sur {s[0]:.0f} cas : une lecture {s[1]:.1f} justes, {s[2]:.1f} couverts à tort, "
+                      f"{s[3]:.1f} refus à tort ; deux lectures {d[1]:.1f} justes, {d[2]:.1f} couverts à tort, "
+                      f"{d[3]:.1f} refus à tort. Le coût des appels double.")
     return "\n".join(lignes)

@@ -7061,6 +7061,80 @@ Deux tests. **Laissés, avec leur raison** :
   sur un jeu neuf qui contienne les cas qu'elles visent (dégâts des eaux venus d'un voisin ou de l'immeuble, absents
   de nos jeux alors qu'ils sont fréquents), en plusieurs passages.
 
+### 7.248 Une seule question pour la serrure, chez A
+
+*29 novembre.* Le plan était écrit (section 8, 0 quater) ; il se fait sans appel au modèle. En le relisant dans le
+code, le risque que je lui prêtais (7.247 : « les règles des autres contrats ») ne tient pas : `serrure_surete` n'est
+employé que par A et B, et les règles de B n'y touchent pas.
+- **Le vocabulaire de A** : `fermeture` prend les valeurs `serrure_surete`, `serrure_ordinaire`, `cle`, `cadenas`,
+  `aucune` (la valeur `serrure`, qu'aucune règle ni aucun cas n'employait, disparaît). « Fermé à clé » sans plus
+  reste `cle`, comme le dit la consigne de lecture, qui ne change pas ; `cle` est le parent des deux serrures, comme
+  la fuite l'est du gel (7.128) : le moteur le tient pour vague, demande la fermeture, et l'écran ne propose alors
+  que les deux serrures.
+- **Les règles de A** : la définition de la serrure de sûreté (art. 12) et l'obligation de l'abri de jardin (2.11-a)
+  lisent ce seul fait, `fermeture = serrure_surete`.
+- **Le vocabulaire commun** : `serrure_surete` n'est plus employé que par B ; `couverture regles --ranger` l'a
+  déplacé, sans le changer, de `commun.json` vers le vocabulaire de B. Le vocabulaire chargé est le même pour B.
+- **Le jeu de référence** : deux cas (velo-07, g-q01) attendaient la question `serrure_surete` ; ils attendent
+  `fermeture`. Les faits et les décisions attendues ne changent pas ; le jeu passe en v15.
+
+Ce qui change à l'écran : pour un vol en cave ou au garage sans rien sur la fermeture, une question au lieu de deux ;
+une réponse suffit à trancher (serrure de sûreté → couvert ; serrure ordinaire, cadenas, rien → non couvert). L'arbre
+de preuve dit maintenant « fermeture = serrure_surete : non (déclaré : cadenas) ». Le moteur classe encore cette
+question « utile » plutôt que « décisive » quand la fermeture est inconnue : la réponse « à clé, sans savoir quelle
+serrure » laisse la décision ouverte, et le moteur l'essaie avec les autres.
+
+Les tests du moteur de référence (Python) passent ; ceux qui demandent SWI-Prolog tournent sur mon poste. **Reste
+à mesurer** (point 4 du plan) : la lecture voit un choix de plus pour la fermeture ; le banc de la chaîne de règles
+sur A, avant et après, dira si elle le lit bien (Mistral Small et Medium, quelques centimes).
+
+### 7.249 Pour après l'envoi, préparé sans appel : trois consignes candidates, un jeu à écrire, la double lecture rejouée
+
+*29 novembre, 17 h 30.* Les trois défauts laissés en 7.247 demandent une consigne mesurée, donc de l'argent et un jeu
+neuf. Tout ce qui se prépare sans appel au modèle est fait.
+
+**Les réponses qui varient, piste 1 : la température.** Rien à essayer : elle est à 0 depuis le début, avec `top_p` à
+1 et une graine fixe depuis 7.123 (`llm.py`). La variation vient de la réflexion du modèle, pas du tirage. Le seul
+réglage qui reste est le niveau de réflexion de Mistral Large (« low » aujourd'hui) ; le changer change toutes les
+réponses, et se mesurerait comme une consigne.
+
+**Piste 2 : juger deux fois, rejouée sur les passes déjà faites.** « cinq » a trois passes complètes du même état du
+code (4, 5 et 6, 7.224). `juger --stabilite --deux-lectures` (nouveau, un test) prend chaque paire de passes comme
+deux lectures : leur réponse quand elles s'accordent, « à préciser » quand elles divergent, juste si les annotateurs
+l'admettent. Aucun appel :
+
+| Sur les 60 cas de « cinq » | Une lecture (moyenne des 3 passes) | Deux lectures (moyenne des 3 paires) |
+|---|---|---|
+| Réponses justes ou admises | 50,3 | 49,7 |
+| Couverts à tort | 0 | 0 |
+| Refus à tort | 1,0 | 0,3 |
+| Divergences entre les deux lectures | | 13, 7 et 9 (A : 7, 3, 5 ; B : 4, 1, 3 ; D : 2, 3, 1) |
+
+Pour deux fois le coût : deux refus à tort sur trois évités, et une réponse juste de moins pour 60 cas. Sur les
+29 divergences, 24 opposent une réponse ferme à un « à préciser » : la double lecture garde alors le « à préciser »,
+qui n'est souvent pas la réponse attendue ; 5 opposent deux réponses fermes, et c'est là qu'elle rattrape les refus
+à tort. Sur ce jeu, la double lecture ne paie pas : je ne la propose pas pour le service. Deux limites : deux passes faites à quelques
+heures d'écart ne sont pas deux lectures du même instant, et « cinq » ne fait aucun couvert à tort à ce stade, là où
+la double lecture aurait le plus à rattraper. Elle se rejouera gratuitement sur le jeu « sept », après ses passages.
+
+**Trois consignes candidates, archivées avant d'être mesurées** (`docs/consignes/clauses-jugement/`, rejouées par
+`--consigne-jugement`) : chacune est la v2 plus une seule règle, pour qu'une mesure n'en mélange jamais deux (la leçon
+de 7.244) :
+- **v4**, la règle du bien d'un autre, telle qu'écrite en v3 (la fuite du voisin) ;
+- **v5**, la règle « une question, un seul fait », telle qu'écrite en v3 (les questions doubles) ;
+- **v6**, une règle nouvelle : une garantie générale ne « couvre » pas un dommage que le contrat range sous une
+  garantie particulière du dossier (les dommages électriques, le bris de glace) ; c'est la garantie particulière qui
+  se juge. Elle vise la foudre prise pour un incendie (`s-b18`, 7.245). Le risque : un contrat où la garantie
+  générale couvre bien ce dommage ; c'est ce que la mesure dira.
+Aucune n'est en service ; la v2 reste.
+
+**Le jeu « sept », à écrire** (`data/sept/LISEZMOI.md`) : sa composition, la façon de l'écrire, les commandes et les
+critères, tout écrit avant. 60 cas répartis comme les sinistres réels (8 dégâts des eaux sur 20 par contrat, dont au
+moins 4 venus d'un voisin ou de l'immeuble), écrits comme « six » par des agents neufs qui ne savent pas ce qu'on
+mesure. **Une correction de coût** : j'avais annoncé environ 15 $ pour la v4. Un passage de « six » coûte environ
+6 $ ; la v2 et la v4, deux passages chacune, font environ 24 $, et la v5 et la v6 environ 12 $ chacune ensuite (les
+passages de la v2 servent aux trois).
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
@@ -7076,10 +7150,11 @@ et posée en question, la raison d'une réserve, les textes coupés au milieu d'
 désignation, le motif qui se contredisait, la citation trop courte. Restent, avec leur méthode : la fuite du voisin
 et les questions doubles (deux règles de consigne, chacune seule, sur un jeu neuf qui contienne des dégâts des eaux
 venus d'un voisin, en plusieurs passages) ; la foudre lue comme un incendie (de même) ; les réponses qui varient
-(juger deux fois, « à préciser » si les lectures divergent) ; les deux questions de la serrure chez A (le vocabulaire
-commun à revoir).
+(juger deux fois, « à préciser » si les lectures divergent). Les deux questions de la serrure chez A sont devenues
+une seule (7.248).
 
-**0 quater. Une seule question pour la serrure, chez A — préparé, non fait.** Aujourd'hui, la définition de la
+**0 quater. Une seule question pour la serrure, chez A — fait le 29 novembre (7.248), reste la mesure.** Le plan
+tel qu'il était écrit avant ; le point 4 reste à faire. Avant, la définition de la
 serrure de sûreté (`regles/assureur-a-habitation-2025.pl`, `definition(serrure_de_surete, …)`) combine deux faits :
 `serrure_surete = oui` (vocabulaire commun à tous les contrats) et `fermeture` ni `cadenas` ni `aucune` (vocabulaire
 de A). Elle sert au vol en cave, grenier, garage et annexe (2.10), et l'obligation de l'abri de jardin (2.11-a) lit
@@ -7097,6 +7172,11 @@ paire tranche », `test_prolog.py`). Le plan :
 Pourquoi pas avant l'envoi : le fait commun reste lu pour les autres contrats, le jeu de référence et les exemples
 de A changent avec lui, et les tests du moteur ne tournent pas dans l'environnement où le changement s'écrit. Une
 modification des règles d'un contrat se relit et se mesure ; la veille d'un envoi, elle ne se fait pas à la hâte.
+
+**0 quinquies. Les consignes candidates, sur un jeu neuf (7.249).** Écrire le jeu « sept » comme le dit
+`data/sept/LISEZMOI.md`, puis mesurer la v4 contre la v2 (deux passages chacune, environ 24 $), et selon le critère
+écrit avant, la v5 puis la v6, chacune seule (environ 12 $ chacune). La double lecture se rejoue sur les mêmes
+passages, sans appel.
 
 **0 bis. La lecture des clauses, après sa mesure sur le jeu « cinq » (7.215).** Ce jeu a servi lui aussi : chaque point
 demande un jeu neuf.
