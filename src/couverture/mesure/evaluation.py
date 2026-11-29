@@ -51,12 +51,13 @@ def lire_jsonl(chemin: str | Path) -> list[dict]:
 # « neuf » est le troisième (7.186) : le second a montré de vrais défauts, corrigés d'après lui ; il est donc « vu ».
 # « quatre » est le quatrième (7.187), après les corrections tirées du troisième ; « cinq », le cinquième (7.215),
 # écrit après la mesure du quatrième et les corrections de justesse ; « six », le sixième (7.226), écrit pour mesurer
-# les deux règles de lecture du 27 nov.
-JEUX_FERMES = ("ferme", "aveugle", "neuf", "quatre", "cinq", "six")
+# les deux règles de lecture du 27 nov. ; « sept », le septième (7.251), réparti comme les sinistres réels, écrit pour
+# mesurer les consignes de jugement candidates (v4 à v6).
+JEUX_FERMES = ("ferme", "aveugle", "neuf", "quatre", "cinq", "six", "sept")
 # Les jeux jamais regardés : ils ne se passent qu'une fois, pour la mesure finale (`juger --mesure-finale`). « cinq »
-# a été mesuré le 26 nov. (7.215), « six » le 27 (7.227) : ils sont vus, et se repassent librement. Le prochain jeu
-# neuf viendra ici.
-JEUX_JAMAIS_VUS: tuple[str, ...] = ()
+# a été mesuré le 26 nov. (7.215), « six » le 27 (7.227) : ils sont vus, et se repassent librement. « sept » attend sa
+# mesure (data/sept/LISEZMOI.md).
+JEUX_JAMAIS_VUS: tuple[str, ...] = ("sept",)
 JEUX = ("mise_au_point", "validation", "redaction", "golden", *JEUX_FERMES)
 
 
@@ -75,7 +76,8 @@ def fichiers_jeu(donnees: str | Path, contrat_id: str, jeu: str = "mise_au_point
     - neuf : data/neuf/…, le troisième, écrit après les corrections tirées du second ; mesuré une fois, puis vu ;
     - quatre : data/quatre/…, le quatrième (7.187) ; mesuré une fois (7.207), puis vu ;
     - cinq : data/cinq/…, le cinquième (7.215), mesuré une fois, puis vu (la stabilité, 7.220) ;
-    - six : data/six/…, le sixième (7.226), mesuré une fois (7.227), puis vu."""
+    - six : data/six/…, le sixième (7.226), mesuré une fois (7.227), puis vu ;
+    - sept : data/sept/…, le septième (7.251), réparti comme les sinistres réels ; pas encore mesuré."""
     if jeu not in JEUX:
         raise ValueError(f"jeu inconnu : {jeu}")
     racine = Path(donnees) / ("" if jeu == "mise_au_point" else jeu)

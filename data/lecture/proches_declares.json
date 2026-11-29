@@ -4,5 +4,11 @@
   "cas": "av-d13",
   "proximite": 0.4,
   "raison": "L'exemple (des tags sur un mur, plainte déposée) date d'avant le jeu aveugle du 25 novembre 2026 ; l'annotateur, qui ne l'a pas vu, a écrit une déclaration voisine. Le cas reste dans le jeu et l'exemple dans la banque ; la ressemblance est signalée à côté des chiffres de D (README, DEMARCHE 7.185)."
+ },
+ {
+  "exemple": "ex-d01",
+  "cas": "t-d16",
+  "proximite": 0.34,
+  "raison": "L'exemple (un faux agent des eaux qui vole des bijoux) est dans la banque depuis avant le jeu « sept » du 29 novembre 2026 ; l'agent qui a écrit le jeu ne voyait pas la banque, seulement les déclarations des jeux précédents. Le cas reste dans le jeu et l'exemple dans la banque ; la banque ne sert qu'à la lecture des faits de la chaîne de règles, et la ressemblance est signalée (DEMARCHE 7.251)."
  }
 ]

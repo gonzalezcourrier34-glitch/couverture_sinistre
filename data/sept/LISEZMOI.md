@@ -1,7 +1,30 @@
-# Jeu « sept » : à écrire (DEMARCHE 7.249)
+# Jeu « sept » : le septième jeu écrit sans voir les règles (DEMARCHE 7.249, 7.251)
 
-**Pas encore écrit.** Ce fichier dit comment l'écrire, avant de le faire, pour qu'il mesure les consignes de jugement
-candidates (`docs/consignes/clauses-jugement/v4.txt`, `v5.txt`, `v6.txt`) sans avoir été taillé pour elles.
+Écrit pour mesurer les consignes de jugement candidates (`docs/consignes/clauses-jugement/v4.txt`, `v5.txt`, `v6.txt`)
+sans avoir été taillé pour elles. Le plan ci-dessous a été écrit avant les cas (7.249) ; le jeu a été écrit ensuite,
+le 29 novembre 2026 vers 18 h, comme le plan le dit.
+
+**Ce qui a été fait.** 60 déclarations (20 pour A, 20 pour B, 20 pour D), écrites par trois agents Claude neufs, un
+par contrat, qui n'ont lu que le texte des conditions générales et les 516 déclarations des jeux précédents. Par
+contrat : 7 couverts, 7 non couverts, 6 incertains, et la répartition par catégorie du tableau ci-dessous ; 17 des
+24 dégâts des eaux viennent d'un voisin ou de l'immeuble (A : 6, B : 5, D : 6). Second avis par trois autres agents
+neufs, sans voir le premier : 52 accords stricts, 7 accords souples (même réponse, pas les mêmes réponses
+« acceptables » : seules celles que les deux proposaient sont gardées), 1 désaccord (`t-a08`, un tuyau gelé dans un
+cellier : « incertain » contre « non couvert »), arbitré par un agent neuf : « incertain » (la déclaration ne dit pas
+si le tuyau était isolé, l'une des trois précautions qui suffisent), « non couvert » acceptable. Chaque citation des
+deux avis retrouvée mot pour mot dans le texte. Je n'ai lu que les deux cas que ces contrôles ont signalés (`t-a08` et `t-d16`, ci-dessous).
+
+**Un cas proche d'un exemple de lecture** : `t-d16` (un faux technicien des eaux qui vole des bijoux) ressemble à
+l'exemple `ex-d01` de la banque (0,34), que l'agent ne voyait pas. Déclaré dans `data/lecture/proches_declares.json`
+plutôt qu'effacé, comme en 7.185 ; la banque ne sert qu'à la lecture des faits de la chaîne de règles.
+
+| Fichier | Contenu |
+|---|---|
+| `cas_agent.jsonl` | les 60 déclarations, leur catégorie et la réponse du premier annotateur, avec l'article et la citation |
+| `avis_second.jsonl` | la réponse du second annotateur, sans voir la première |
+| `sinistres.jsonl`, `annotations/` | le jeu final, au format du banc, sans faits idéaux |
+
+`sept` est dans `JEUX_FERMES` et `JEUX_JAMAIS_VUS` : sans `--mesure-finale`, rien ne part.
 
 ## Pourquoi un jeu de plus
 
@@ -9,7 +32,7 @@ candidates (`docs/consignes/clauses-jugement/v4.txt`, `v5.txt`, `v6.txt`) sans a
 six jeux ne suivent pas les sinistres réels : les dégâts des eaux y font 13 % des cas, contre 40 % dans la réalité
 (`data/repartition/`) ; ceux qui viennent d'un voisin ou de l'immeuble, que vise la v4, y sont presque absents.
 
-## Composition, écrite avant
+## Composition, écrite avant les cas
 
 60 déclarations, 20 par contrat (A, B, D), réparties comme les sinistres réels, arrondies sur 20 :
 
@@ -29,7 +52,7 @@ Par contrat : 7 couverts, 7 non couverts, 6 incertains, comme « six ». Au moin
 détail fin, dit ou non dit dans la déclaration : à qui appartient ce qui a causé le dommage, son état, une condition
 de la garantie, une cause établie ou seulement probable.
 
-## Comment, comme « six » (7.226)
+## Comment, comme « six » (7.226), écrit avant les cas
 
 - **Trois agents Claude neufs**, un par contrat, avec le seul texte des conditions générales et la liste des
   516 déclarations des jeux précédents (pour ne pas y retomber). Ni les règles, ni le code, ni les consignes, et sans
@@ -39,6 +62,7 @@ de la garantie, une cause établie ou seulement probable.
 - Chaque citation des deux avis retrouvée mot pour mot dans le texte.
 - Les fichiers : `cas_agent.jsonl`, `avis_second.jsonl`, `sinistres.jsonl`, `annotations/<contrat>.jsonl`, au format
   de « six ». Puis `sept` rejoint `JEUX_FERMES` et `JEUX_JAMAIS_VUS` (`mesure/evaluation.py`) et `fichiers_jeu`.
+  Fait.
 
 **Règle : ce jeu ne sert qu'à mesurer.** Aucun de ses cas ne sert à régler le vocabulaire, les règles, les consignes
 ou les exemples de lecture. Un cas n'est pas corrigé après avoir vu la réponse du système. Je ne lis pas les cas

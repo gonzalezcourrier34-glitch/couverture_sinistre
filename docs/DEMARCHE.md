@@ -7135,6 +7135,19 @@ mesure. **Une correction de coût** : j'avais annoncé environ 15 $ pour la v4. 
 6 $ ; la v2 et la v4, deux passages chacune, font environ 24 $, et la v5 et la v6 environ 12 $ chacune ensuite (les
 passages de la v2 servent aux trois).
 
+### 7.251 Le jeu « sept », écrit avant toute mesure
+
+*29 novembre, 18 h.* Le jeu prévu en 7.249, écrit comme le dit `data/sept/LISEZMOI.md` : trois agents Claude neufs,
+un par contrat, avec le seul texte des conditions générales et les 516 déclarations des jeux précédents ; 20 cas
+chacun, 7 couverts, 7 non couverts, 6 incertains, répartis comme les sinistres réels (8 dégâts des eaux sur 20, dont
+17 sur 24 venus d'un voisin ou de l'immeuble). Second avis par trois autres agents neufs, sans voir le premier :
+52 accords stricts, 7 souples, 1 désaccord (`t-a08`), arbitré par un agent neuf. Toutes les citations retrouvées mot
+pour mot. Aucun appel à Mistral.
+
+Un cas (`t-d16`, un faux technicien des eaux) ressemble à un exemple de la banque de lecture que l'agent ne voyait
+pas : déclaré, pas effacé, comme en 7.185. `sept` rejoint `JEUX_FERMES` et `JEUX_JAMAIS_VUS`. La mesure, payante,
+attend la décision (environ 24 $ pour la v2 et la v4, deux passages chacune) ; ses critères sont écrits depuis 7.249.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
@@ -7173,8 +7186,8 @@ Pourquoi pas avant l'envoi : le fait commun reste lu pour les autres contrats, l
 de A changent avec lui, et les tests du moteur ne tournent pas dans l'environnement où le changement s'écrit. Une
 modification des règles d'un contrat se relit et se mesure ; la veille d'un envoi, elle ne se fait pas à la hâte.
 
-**0 quinquies. Les consignes candidates, sur un jeu neuf (7.249).** Écrire le jeu « sept » comme le dit
-`data/sept/LISEZMOI.md`, puis mesurer la v4 contre la v2 (deux passages chacune, environ 24 $), et selon le critère
+**0 quinquies. Les consignes candidates, sur un jeu neuf (7.249).** Le jeu « sept » est écrit (7.251). Reste à
+mesurer la v4 contre la v2 (deux passages chacune, environ 24 $), et selon le critère
 écrit avant, la v5 puis la v6, chacune seule (environ 12 $ chacune). La double lecture se rejoue sur les mêmes
 passages, sans appel.
 
