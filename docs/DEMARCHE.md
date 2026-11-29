@@ -7036,6 +7036,31 @@ a retenu les bons chapitres) ; elle reste couverte par son test.
 Le refus à tort de la fuite (7.243) reste donc possible en ligne, et écrit dans les limites. Pour trancher vraiment
 entre deux consignes, il faudrait plusieurs passages sur un jeu neuf, pas un passage sur des cas choisis.
 
+### 7.247 Ce qui se corrige sans le modèle : l'ordre du motif, la phrase entière d'une citation
+
+*29 novembre.* Des défauts vus aux essais (7.241), deux tiennent à l'affichage et se corrigent sans appel au modèle,
+sans changer aucune décision :
+- **le motif qui se contredit** : « À préciser. La garantie qui s'applique : … couvert par la garantie vol », la
+  raison du « à préciser » venant ensuite. Quand la contresignature ramène un « couvert » à « à préciser », la phrase
+  commence maintenant par ce qui retient la réponse (« Les règles traduites du contrat ne contresignent pas : … »),
+  puis dit ce que la lecture avait trouvé (« La lecture des clauses avait trouvé la garantie : … ») ;
+- **la citation trop courte pour se comprendre seule** : l'écran montre la phrase du contrat qui contient l'extrait
+  (l'extrait est retrouvé mot à mot ; une puce « • » termine la phrase, sauf après un « : » qui annonce une liste,
+  montrée jusqu'au point ; au-delà de 450 caractères, l'extrait reste tel quel). Chez A, l'article 2.11 s'affiche avec
+  ses trois exceptions au lieu de s'arrêter sur « sauf les dégâts causés : ». La citation contrôlée et le raisonnement
+  gardent l'extrait du modèle.
+
+Deux tests. **Laissés, avec leur raison** :
+- les deux questions de la serrure chez A : la définition de la serrure de sûreté combine deux faits, dont l'un
+  (`serrure_surete`) est du vocabulaire commun à tous les contrats ; les fondre change le vocabulaire partagé et les
+  règles des autres contrats, ce qui n'est pas une correction d'affichage ;
+- les réponses qui varient : la température du modèle est déjà à 0 (le décodage le plus déterministe que Mistral
+  accepte) ; la variation vient de sa réflexion. La piste est de juger deux fois et de répondre « à préciser » quand
+  les deux lectures divergent : deux fois le coût, à mesurer ;
+- la fuite du voisin, les questions doubles, la foudre lue comme un incendie : des règles de consigne, chacune seule,
+  sur un jeu neuf qui contienne les cas qu'elles visent (dégâts des eaux venus d'un voisin ou de l'immeuble, absents
+  de nos jeux alors qu'ils sont fréquents), en plusieurs passages.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
@@ -7046,9 +7071,32 @@ que la lecture des clauses ; il lui manque la logique fixe (une option ne couvre
 citations. À mesurer sur un jeu neuf : un appel qui juge les garanties trouvées dans tout le contrat, puis cette
 logique et ce contrôle, sans désignation ni dossier. Si elle tient, elle remplace l'actuelle.
 
-**0 ter. Les défauts vus à l'essai du 28 novembre (7.241).** Corrigés : l'exclusion des règles citée et posée en
-question, la raison d'une réserve, les textes coupés au milieu d'un mot. Restent : deux questions des règles qui
-portent sur le même point (la serrure de la cave chez A), et une citation exacte mais trop courte pour se suffire.
+**0 ter. Les défauts vus aux essais des 28 et 29 novembre (7.241 à 7.247).** Corrigés : l'exclusion des règles citée
+et posée en question, la raison d'une réserve, les textes coupés au milieu d'un mot, une garantie oubliée par la
+désignation, le motif qui se contredisait, la citation trop courte. Restent, avec leur méthode : la fuite du voisin
+et les questions doubles (deux règles de consigne, chacune seule, sur un jeu neuf qui contienne des dégâts des eaux
+venus d'un voisin, en plusieurs passages) ; la foudre lue comme un incendie (de même) ; les réponses qui varient
+(juger deux fois, « à préciser » si les lectures divergent) ; les deux questions de la serrure chez A (le vocabulaire
+commun à revoir).
+
+**0 quater. Une seule question pour la serrure, chez A — préparé, non fait.** Aujourd'hui, la définition de la
+serrure de sûreté (`regles/assureur-a-habitation-2025.pl`, `definition(serrure_de_surete, …)`) combine deux faits :
+`serrure_surete = oui` (vocabulaire commun à tous les contrats) et `fermeture` ni `cadenas` ni `aucune` (vocabulaire
+de A). Elle sert au vol en cave, grenier, garage et annexe (2.10), et l'obligation de l'abri de jardin (2.11-a) lit
+`serrure_surete` seul. Le moteur pose les deux questions ensemble, à dessein : aucune seule ne tranche (le test « la
+paire tranche », `test_prolog.py`). Le plan :
+1. ajouter à `fermeture` (vocabulaire de A) la valeur `serrure_surete`, avec son aide (« serrure à double tour à
+   cylindre ou à pompe ») ; la question devient « Comment le local était-il fermé ? » : serrure de sûreté, autre
+   serrure, clé, cadenas, aucune ;
+2. écrire la définition sur ce seul fait (`f(fermeture, serrure_surete)`), et l'obligation de l'abri de jardin aussi ;
+3. revoir ce qui nomme `serrure_surete` pour A : les annotations du jeu de référence
+   (`data/golden/annotations/assureur-a-habitation-2025.jsonl`), la banque d'exemples de lecture, les tests du moteur
+   (`test_prolog.py`, la paire devient une question) ;
+4. passer les tests du moteur (SWI-Prolog), puis le banc de la chaîne de règles sur A (Mistral Small et Medium,
+   quelques centimes), avant et après.
+Pourquoi pas avant l'envoi : le fait commun reste lu pour les autres contrats, le jeu de référence et les exemples
+de A changent avec lui, et les tests du moteur ne tournent pas dans l'environnement où le changement s'écrit. Une
+modification des règles d'un contrat se relit et se mesure ; la veille d'un envoi, elle ne se fait pas à la hâte.
 
 **0 bis. La lecture des clauses, après sa mesure sur le jeu « cinq » (7.215).** Ce jeu a servi lui aussi : chaque point
 demande un jeu neuf.

@@ -8,6 +8,8 @@ et celles des règles quand elles retiennent la réponse), les rappels du règle
 
 from __future__ import annotations
 
+import re
+
 import secrets
 import threading
 import time
@@ -340,9 +342,14 @@ def phrase_des_clauses(e, decision, desaccord: str, r_regles: Resultat | None, t
         """Un point final, sauf après un point d'interrogation (vu à l'essai : « …voisins ?. Les règles »)."""
         return texte if texte.rstrip().endswith(("?", "!", ".")) else texte + "."
 
+    # La lecture couvrait, la contresignature ramène à « à préciser » : la phrase commence par ce qui retient la
+    # réponse, puis dit ce que la lecture avait trouvé. Avant, « À préciser. La garantie qui s'applique : … couvert
+    # par la garantie vol » se contredisait à la première lecture (7.247).
+    retenue = decision == D.INCERTAIN and e.decision == D.COUVERT and bool(desaccord)
     morceaux = []
     if e.couvrent:
-        morceaux.append("La garantie qui s'applique : " + " ; ".join(ref(j) + motif(j) for j in e.couvrent[:2]) + ".")
+        tete = "La lecture des clauses avait trouvé la garantie : " if retenue else "La garantie qui s'applique : "
+        morceaux.append(tete + " ; ".join(ref(j) + motif(j) for j in e.couvrent[:2]) + ".")
     if e.excluent:
         morceaux.append("Ce qui l'exclut : " + " ; ".join(ref(j) + motif(j) for j in e.excluent[:2]) + ".")
     if e.a_verifier:
@@ -357,10 +364,40 @@ def phrase_des_clauses(e, decision, desaccord: str, r_regles: Resultat | None, t
             dit = dit.removeprefix(prefixe).strip()
         if decision == D.INCERTAIN and e.decision != D.INCERTAIN and len(dit.strip(" .")) > 10:
             # Leur phrase dit laquelle de leurs garanties hésite, et sur quoi : plus parlant que « à examiner ».
-            morceaux.append("Les règles traduites du contrat ne contresignent pas : " + dit)
+            raison = fin("Les règles traduites du contrat ne contresignent pas : " + dit)
         else:
-            morceaux.append(desaccord[:1].upper() + desaccord[1:] + ".")
+            raison = desaccord[:1].upper() + desaccord[1:] + "."
+        morceaux = [raison, *morceaux] if retenue else [*morceaux, raison]
     return chaine.LIBELLES_DECISION[decision] + ". " + " ".join(morceaux)
+
+
+# Au-delà, la phrase entière noierait la citation : on garde l'extrait du modèle.
+PHRASE_MAX = 450
+
+
+def phrase_entiere(extrait: str, texte: str) -> str:
+    """L'extrait cité, étendu à la phrase du contrat qui le contient, pour l'affichage (7.247). La citation contrôlée
+    reste celle du modèle ; l'écran montre la phrase entière, qui dit encore la même chose et se comprend seule. Vu à
+    l'essai : « Nous couvrons les dégradations immobilières sauf les dégâts causés : », coupé avant son objet.
+    L'extrait est retrouvé mot à mot (la ponctuation et les espaces peuvent différer) ; introuvable, ou la phrase
+    trop longue, il reste tel quel."""
+    mots = re.findall(r"\w+", extrait)
+    if not mots or not texte:
+        return extrait
+    trouve = re.search(r"\W+".join(map(re.escape, mots)), texte, flags=re.IGNORECASE)
+    if trouve is None:
+        return extrait
+    debut = max((texte.rfind(s, 0, trouve.start()) for s in (". ", "; ", "! ", "? ", "\n", "•")), default=-1)
+    debut = 0 if debut < 0 else debut + 1
+    # Un extrait qui finit sur « : » annonce une liste : on la montre jusqu'au point. Sinon une puce « • » termine,
+    # comme un point : c'est un autre élément de la liste.
+    liste = texte[trouve.end():].lstrip().startswith(":") or extrait.rstrip().endswith(":")
+    bornes = (".", ";", "\n") if liste else (".", ";", "\n", "•")
+    fins = [i for i in (texte.find(s, trouve.end()) for s in bornes) if i != -1]
+    fin = min(fins) if fins else len(texte)
+    fin += texte[fin:fin + 1] in (".", ";")                # le point ou le point-virgule fait partie de la phrase
+    phrase = texte[debut:fin].strip(" •\n")
+    return phrase if len(extrait) < len(phrase) <= PHRASE_MAX else extrait
 
 
 def rappel(j) -> str:
@@ -388,7 +425,8 @@ def resultat_clauses(base: Base, contrat_id: str, sinistre: str, lu, decision, d
     # une garantie qui écarte le sinistre ne s'affiche pas « exclusion » (vu à l'essai, 7.222). L'effet est dit par
     # la phrase (« Ce qui l'exclut : … »).
     types = {c.id: ("clause" if c.type.value == "autre" else c.type.value) for c in du_contrat}
-    citations = [Citation(clause_id=j.clause_id, extrait=j.extrait_contrat,
+    textes = {c.id: c.texte for c in du_contrat}
+    citations = [Citation(clause_id=j.clause_id, extrait=phrase_entiere(j.extrait_contrat, textes.get(j.clause_id, "")),
                           role=types.get(j.clause_id) or ROLE_DE_L_EFFET[j.effet],
                           pages=pages.get(j.clause_id, []))
                  for j in [*e.couvrent, *e.excluent, *e.a_verifier] if j.extrait_contrat]

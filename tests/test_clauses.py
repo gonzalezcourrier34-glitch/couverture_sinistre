@@ -580,9 +580,11 @@ def test_la_phrase_dit_quelle_clause_et_pourquoi_et_ce_que_disent_les_regles(bas
     _, sortie = lecture_clauses.analyser_clauses(base, ReglesQuiHesitent(Decision.INCERTAIN), "c1", DECLARATION,
                                          Modele({"chapitres": ["3.1.2"], "motif": ""}, rendus))
     phrase = sortie["justification"]
-    assert phrase.startswith("À préciser. La garantie qui s'applique : art. 3.1.2.1")
+    # 7.247 : la raison du « à préciser » d'abord, ce que la lecture avait trouvé ensuite.
+    assert phrase.startswith("À préciser. Les règles traduites du contrat ne contresignent pas : « Tempête » (3.1.2) : "
+                             "s'applique, selon des faits non précisés. La lecture des clauses avait trouvé la garantie : "
+                             "art. 3.1.2.1")
     assert "la tempête a emporté les chaises de jardin" in phrase
-    assert "ne contresignent pas : « Tempête » (3.1.2) : s'applique, selon des faits non précisés." in phrase
 
 
 def test_la_ligne_d_un_sinistre_ne_repete_pas_sa_decision():
@@ -791,3 +793,17 @@ def test_une_garantie_oubliee_par_la_designation_mais_jugee_entre_au_dossier(bas
     assert lu.appelees == ["§4"] and "§4" in lu.garanties
     assert lu.etat.decision == Decision.INCERTAIN and lu.etat.questions == ["Y a-t-il eu effraction ?"]
     assert "[3.1.6.2] (à juger)" in modele.recus[2][1], "la relance demande ce qui manque à la garantie ajoutée"
+
+
+def test_une_citation_s_affiche_dans_sa_phrase_entiere():
+    """7.247 : « Nous couvrons les dégradations immobilières sauf les dégâts causés : » ne se comprenait pas seule ;
+    l'écran montre la phrase du contrat qui contient l'extrait, et garde l'extrait s'il est introuvable ou si la
+    phrase est trop longue."""
+    from couverture.api.lecture_clauses import phrase_entiere
+
+    texte = ("Préambule. Nous couvrons les dégradations immobilières sauf les dégâts causés : par un locataire ; "
+             "par un occupant. Autre phrase.")
+    assert phrase_entiere("les dégradations immobilières sauf les dégâts causés :", texte) == \
+        "Nous couvrons les dégradations immobilières sauf les dégâts causés : par un locataire ;"
+    assert phrase_entiere("une phrase absente", texte) == "une phrase absente"
+    assert phrase_entiere("Préambule", "Préambule " + "x " * 400 + ".") == "Préambule"
