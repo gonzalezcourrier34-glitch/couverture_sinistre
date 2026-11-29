@@ -142,9 +142,23 @@ DEMARCHE**, avec la raison (le seul changement à ce jour, en 7.23, était un ch
 
 ## 5. Dernières mesures
 
-Les plus récentes d'abord. Les deux premières sont les mesures qui comptent : les deux méthodes, sur des jeux jamais vus,
+Les plus récentes d'abord. Les premières sont les mesures qui comptent : les deux méthodes, sur des jeux jamais vus,
 code figé, une seule fois. Dessous, l'historique complet de la chaîne de règles depuis le 17 novembre : il n'est pas à
 lire d'un trait, il sert à retrouver ce qu'une modification a déplacé.
+
+**29 nov. 2026, 22 h 15 à 23 h 50, jeu « sept » : la consigne v7 (la v4 plus « une question, un seul fait »)**
+(deux passes, avec les règles, DEMARCHE 7.254 et 7.255) : 39 puis 37 réponses justes, 4 puis 6 couverts à tort, 0 puis
+1 refus à tort ; sur 120 analyses, **63 % [54–71] et 10 couverts à tort, contre 71 % et 3 pour la v4**. Non retenue.
+Elle contient la règle de la v4 et retombe pourtant au niveau de la v2, sur les mêmes cas : le gain de la v4 est à
+confirmer sur un jeu neuf.
+
+**29 nov. 2026, soir, jeu « sept » : la consigne de jugement v4 contre la v2** (60 cas jamais vus, répartis comme les
+sinistres réels, code figé au commit `f0b464d`, deux passes chacune avec la contresignature, DEMARCHE 7.251 à 7.253).
+v2 : 37 puis 40 réponses justes, 7 puis 3 couverts à tort, 0 puis 1 refus à tort. v4 (la v2 plus la règle du bien
+d'un autre) : 44 puis 41, 1 puis 2, 1 puis 1. Sur 120 analyses : **64 % [55–72] contre 71 % [62–78], 10 couverts à
+tort contre 3**. Le critère écrit pour l'essai refusait la v4 (un refus à tort de plus) ; elle est en service depuis,
+retenue sur les couverts à tort, l'erreur que le projet place en premier. Chiffres flatteurs pour la v4, choisie sur
+ce jeu. La double lecture rejouée sur les passes de la v2 : 35 justes, 3 couverts à tort, aucun refus à tort.
 
 **27 nov. 2026, soir, jeu « six » : la consigne de jugement v2 contre la v1** (60 cas jamais vus, code figé et
 commité avant, DEMARCHE 7.226 et 7.227). La v2 (deux règles de lecture : cause seulement probable, condition de la

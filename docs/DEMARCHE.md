@@ -7250,6 +7250,31 @@ depuis (7.245). Et la première des deux règles, seule, vient de faire mieux qu
 elle fait pas plus de couverts à tort, pas plus de refus à tort, et moins de questions qui demandent deux faits, pour
 au plus une réponse juste de moins, sur deux passages chacune, sur un jeu neuf (`--consigne-jugement v7`).
 
+### 7.255 La v7 mesurée : elle n'est pas retenue, et elle met en doute le gain de la v4
+
+*29 novembre, de 22 h 15 à 23 h 50.* La v7 (la v4 plus « une question, un seul fait ») sur « sept », deux passages,
+avec les règles, comme la v4 ; environ 12 $. Un cas (`t-b16`, premier passage) sans réponse après 600 secondes, compté
+faux.
+
+| Sur 120 analyses de « sept » | v2 | v4 (en service) | v7 |
+|---|---|---|---|
+| Réponses justes | 77 (37, 40) | 85 (44, 41) | 76 (39, 37) |
+| Couverts à tort | 10 (7, 3) | **3** (1, 2) | 10 (4, 6) |
+| Refus à tort | 1 | 2 | 1 |
+
+**Le critère écrit avant (7.254) dit non** dès sa première condition : dix couverts à tort contre trois. La v4 reste en
+service. Je n'ai pas eu besoin de compter les questions doubles.
+
+**Ce que la mesure dit de plus, et qui me gêne.** La v7 contient la règle de la v4 ; elle retombe pourtant au niveau de
+la v2, et sur les mêmes cas : `t-d11` et `t-d06` (deux fois chacun), `t-b08` (deux fois), `t-a14` (deux fois),
+`t-a10`, plus `t-d05`. Deux lectures sont possibles, et deux passages ne les séparent pas :
+- la seconde règle défait le gain de la première (le modèle, poussé à ne poser qu'une question, tranche plus vite) ;
+  c'est cohérent avec la v3 sur « six », qui faisait aussi plus de couverts à tort (7.244) ;
+- ou le gain de la v4 tenait en partie au hasard : sur ces cas instables, deux passages heureux suffisent.
+La v4 reste en service parce que, mesurée, elle ne fait pas pire que la v2 et peut-être mieux ; mais ses 3 couverts à
+tort sont un chiffre à confirmer, plus fragile que je ne l'ai écrit en 7.253. La règle « une question, un seul fait »
+est écartée sous cette forme : deux fois mesurée, deux fois plus de couverts à tort.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
@@ -7289,8 +7314,9 @@ de A changent avec lui, et les tests du moteur ne tournent pas dans l'environnem
 modification des règles d'un contrat se relit et se mesure ; la veille d'un envoi, elle ne se fait pas à la hâte.
 
 **0 quinquies. Les consignes candidates, sur un jeu neuf (7.249).** Le jeu « sept » est écrit (7.251), la v4
-mesurée (7.252) et mise en service sur les couverts à tort (7.253). La suite : la confirmer sur un jeu neuf, puis la
-règle des questions par-dessus (la v7, 7.254) et la règle de la garantie particulière, chacune seule. Le plan
+mesurée (7.252) et mise en service sur les couverts à tort (7.253). La v7 (la règle des questions par-dessus) n'est pas
+retenue, et met en doute le gain de la v4 (7.255). La suite : confirmer la v4 sur un jeu neuf, plusieurs passages ;
+puis la règle de la garantie particulière, seule. Le plan
 d'origine, pour mémoire : mesurer la v4 contre la v2 (deux passages chacune, environ 24 $), et selon le critère
 écrit avant, la v5 puis la v6, chacune seule (environ 12 $ chacune). La double lecture se rejoue sur les mêmes
 passages, sans appel.
