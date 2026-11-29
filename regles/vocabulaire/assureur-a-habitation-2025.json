@@ -124,15 +124,33 @@
     "fermeture": {
       "libelle": "Fermeture du local",
       "valeurs": [
-        "serrure",
+        "serrure_surete",
+        "serrure_ordinaire",
         "cle",
         "cadenas",
         "aucune"
       ],
+      "parents": {
+        "serrure_surete": [
+          "cle"
+        ],
+        "serrure_ordinaire": [
+          "cle"
+        ]
+      },
       "libelles": {
-        "cle": "clé"
+        "serrure_surete": "serrure de sûreté",
+        "serrure_ordinaire": "serrure ordinaire",
+        "cle": "à clé, sans savoir quelle serrure"
       },
       "question": "Comment le local était-il fermé ?",
+      "aide": {
+        "serrure_surete": "serrure à double tour à cylindre ou à pompe, verrou de sûreté (pas un cadenas)",
+        "serrure_ordinaire": "serrure à clé simple, sans cylindre ni pompe",
+        "cle": "« fermé à clé » sans rien dire de la serrure",
+        "cadenas": "un cadenas, même fermé à clé",
+        "aucune": "porte non fermée à clé, simple loquet"
+      },
       "pour": [
         "vol",
         "vandalisme"

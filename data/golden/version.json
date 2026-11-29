@@ -1,8 +1,8 @@
 {
-  "version": 14,
-  "date": "2026-11-25",
+  "version": 15,
+  "date": "2026-11-29",
   "empreintes": {
-    "assureur-a-habitation-2025": "eae57de51468c0ab",
+    "assureur-a-habitation-2025": "c5424a63b7d09a8d",
     "assureur-b-habitation-2017": "b2148e39ad12cab0"
   },
   "historique": [
@@ -20,6 +20,7 @@
     "v11 (2026-11-19) : v11 : g2-i07 INCERTAIN (pack multimédia 6.1 traduit)",
     "v12 (2026-11-19) : v12 : b-v12 heures_service = oui (exclusion du personnel corrigée)",
     "v13 (2026-11-22) : « absence » retirée des faits idéaux de 6 cas hors vol : la variable ne vaut que pour le vol et le vandalisme (7.138)",
-    "v14 (2026-11-25) : b-v07 : couvert, le multimédia est une garantie de base (7.186)"
+    "v14 (2026-11-25) : b-v07 : couvert, le multimédia est une garantie de base (7.186)",
+    "v15 (2026-11-29) : la question de la serrure de A devient « fermeture » (7.248)"
   ]
 }

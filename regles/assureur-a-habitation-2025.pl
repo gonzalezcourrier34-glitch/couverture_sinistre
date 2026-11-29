@@ -14,7 +14,8 @@
 
     Deux formes du contrat que les fiches ne savaient pas représenter (voir docs/DEMARCHE.md) :
       - une condition cachée dans le tableau des limites : la cave n'est couverte que « si ces
-        locaux sont fermés avec une serrure de sûreté », et la serrure de sûreté exclut le cadenas ;
+        locaux sont fermés avec une serrure de sûreté », et la serrure de sûreté exclut le cadenas (un seul
+        fait, fermeture, dont la serrure de sûreté est l'un des choix) ;
       - une exclusion cachée dans une définition : le contenu « ne comprend pas … le contenu du jardin ».
 */
 
@@ -65,8 +66,11 @@ definition(batiment,
 precision(batiment, '12/batiment', "les garages ou carports").
 precision(batiment, '12/batiment', "les terrasses contigües").
 
+%  Une seule question pour la fermeture (DEMARCHE 7.248) : « Comment le local était-il fermé ? », dont l'un des
+%  choix est la serrure de sûreté. Avant, deux faits (serrure_surete et fermeture) se demandaient ensemble pour
+%  la cave et le garage. « Fermé à clé » sans plus (cle) reste vague : on demande alors quelle serrure.
 definition(serrure_de_surete,
-    et([f(serrure_surete, oui), non(f(fermeture, cadenas)), non(f(fermeture, aucune))]),
+    f(fermeture, serrure_surete),
     '12/serrure-de-surete',
     "une serrure à double tour comportant un mécanisme à cylindre ou à pompe, sauf cadenas").
 
@@ -341,7 +345,7 @@ obligation(degradations_vol_vandalisme, si(f(absence, oui), et([f(portes_fermees
     "en cas d’absence, fermer à clé ou au moyen d'un dispositif électronique toutes les portes extérieures du bâtiment. Si seulement une partie du bâtiment est occupée par l’assuré, les portes donnant sur les parties communes doivent être fermées de la même manière. Vous devez de même fermer correctement les fenêtres, oscillo-battants, soupiraux et autres ouvertures du bâtiment facilement accessibles").
 obligation(degradations_vol_vandalisme, non(f(cles_a_proximite, oui)), f(effraction, oui), oui, '2.11-a',
     "ne pas laisser les clés d'accès aux locaux à proximité de ceux-ci").
-obligation(degradations_vol_vandalisme, si(f(lieu, abri_jardin), f(serrure_surete, oui)), f(effraction, oui), oui, '2.11-a',
+obligation(degradations_vol_vandalisme, si(f(lieu, abri_jardin), f(fermeture, serrure_surete)), f(effraction, oui), oui, '2.11-a',
     "fermer l’abri de jardin à l’aide d’une serrure de sûreté").
 obligation(degradations_vol_vandalisme, si(f(bien, mobilier_jardin), f(materiel_jardin_range, oui)), f(effraction, oui), oui, '2.11-a',
     "ranger le matériel de jardin dans un local fermé à clé lorsqu’il n’est pas utilisé").

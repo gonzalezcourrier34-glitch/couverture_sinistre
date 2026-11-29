@@ -1,6 +1,22 @@
 {
   "_description": "Variables que seules les règles de ce contrat emploient (regles/assureur-b-habitation-2017.pl). Même format que commun.json. Rangé par `couverture regles --ranger` : une variable qu'un autre contrat se met à employer passe dans commun.json.",
   "variables": {
+    "serrure_surete": {
+      "libelle": "Serrure de sûreté",
+      "valeurs": [
+        "oui",
+        "non"
+      ],
+      "question": "Le local était-il fermé par une serrure de sûreté (serrure à double tour à cylindre ou à pompe, pas un cadenas) ?",
+      "pour": [
+        "vol",
+        "vandalisme"
+      ],
+      "aide": {
+        "oui": "serrure à cylindre ou à pompe, verrou de sûreté, fermée à clé",
+        "non": "cadenas, simple loquet, porte non fermée à clé"
+      }
+    },
     "sinistre_a_l_etranger": {
       "libelle": "Sinistre survenu à l'étranger",
       "valeurs": [
