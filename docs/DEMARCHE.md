@@ -7011,6 +7011,31 @@ l'autre (`--passage 3`, et `--consigne-jugement v3`), environ 2 $. Critère écr
 sur ces dix cas, elle ne fait pas plus de « couvert » à tort que la v2 et au moins autant de réponses justes ; sinon
 la v2 reste. Dix cas, une passe chacune : un indice, pas une preuve, et dit comme tel.
 
+### 7.246 La v2 et la v3 départagées sur dix cas : la v2 reste
+
+*29 novembre.* Le code de 7.245 commité (`bd1701b`, 353 tests), les dix cas qui avaient changé entre la v2 et la v3,
+repassés avec l'une et l'autre (`--passage 3`), environ 2 $ :
+
+| Sur les dix cas | v2 | v3 |
+|---|---|---|
+| Réponses justes (A / B / D) | **6** (1 / 0 / 5) | **4** (1 / 0 / 3) |
+| Couverts à tort | 1 (`s-b18`) | 1 (`s-b18`) |
+| Refus à tort | 1 (`s-b04`) | 0 |
+
+Le critère écrit avant (pas plus de couverts à tort, au moins autant de justes) : **la v2 reste**. La v3 perd `s-d10`
+(une citation inexacte, déjà vue) et `s-d16` (une question de protection juridique en plus) ; elle évite le refus
+à tort de `s-b04`.
+
+Ce que ces dix cas apprennent surtout : **`s-b18`, le couvert à tort reproché à la v3 en 7.244, la v2 le fait aussi**
+cette fois (la foudre lue comme un incendie, 7.245). Ce n'était pas la v3. D'un passage à l'autre, les mêmes cas
+changent de réponse avec la même consigne : sur dix cas, deux versions se séparent de deux réponses, à peu près ce
+que la variation seule produit. Aucune des deux n'est démontrée meilleure ; la v2 reste parce que c'est la règle
+écrite avant, et parce qu'elle est en service. La correction du code de 7.245 n'a pas eu à jouer ici (la désignation
+a retenu les bons chapitres) ; elle reste couverte par son test.
+
+Le refus à tort de la fuite (7.243) reste donc possible en ligne, et écrit dans les limites. Pour trancher vraiment
+entre deux consignes, il faudrait plusieurs passages sur un jeu neuf, pas un passage sur des cas choisis.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
@@ -7315,3 +7340,4 @@ sur les jeux écrits sans voir les règles, d'à peu près la moitié, l'autre v
 229. Une déclaration difficile tapée à la main montre ce que les jeux ne montrent pas : deux erreurs des règles sur trois sinistres, l'une arrêtée par la lecture des clauses, l'autre qui coûte une réponse juste, et un client laissé sans question.
 230. Deux règles ajoutées ensemble se mesurent ensemble : celle qui corrigeait le cas vu est venue avec une autre, le jeu a reculé, et l'on ne sait pas laquelle a coûté. Une correction à la fois.
 231. Avant de conclure qu'une consigne fait pire, lire les réponses brutes : ici, elle posait les bonnes questions, et c'était le code qui les perdait.
+232. Le défaut reproché à une version, vérifier que l'autre ne le fait pas aussi : ici, le « couvert » à tort imputé à la v3 revenait avec la v2 au passage suivant.
