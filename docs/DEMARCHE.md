@@ -7135,6 +7135,20 @@ mesure. **Une correction de coût** : j'avais annoncé environ 15 $ pour la v4. 
 6 $ ; la v2 et la v4, deux passages chacune, font environ 24 $, et la v5 et la v6 environ 12 $ chacune ensuite (les
 passages de la v2 servent aux trois).
 
+### 7.250 En ligne : la v23, puis la v24
+
+*29 novembre, 18 h 25.* Deux images construites et déployées sur Azure, chacune depuis un commit poussé :
+- **v23** (`36432cc`) : ce qui se corrige sans le modèle (7.247), le motif qui commence par ce qui retient la réponse,
+  la citation montrée dans sa phrase entière, et le bouton « Répondez pour décider » ou « Répondez pour relire » tant
+  qu'aucune question n'a de réponse ;
+- **v24** (`6455785`) : la question unique de la serrure chez A (7.248) ; le reste du commit (les consignes candidates,
+  le jeu « sept ») ne change rien en service.
+Vérifié sur le site avec « On m'a volé mon vélo dans ma cave », chez A, par la lecture des clauses : « à préciser »,
+un motif qui commence par « Les règles traduites du contrat ne contresignent pas », et **une seule question**,
+« Comment le local était-il fermé ? », avec ses cinq choix (serrure de sûreté, serrure ordinaire, à clé sans savoir
+quelle serrure, cadenas, aucune) et le bouton « Répondez pour décider ». C'est la dernière version avant l'envoi : le
+site, le dépôt et les documents correspondent au même code.
+
 ### 7.251 Le jeu « sept », écrit avant toute mesure
 
 *29 novembre, 18 h.* Le jeu prévu en 7.249, écrit comme le dit `data/sept/LISEZMOI.md` : trois agents Claude neufs,
