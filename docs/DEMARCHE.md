@@ -7275,6 +7275,18 @@ La v4 reste en service parce que, mesurée, elle ne fait pas pire que la v2 et p
 tort sont un chiffre à confirmer, plus fragile que je ne l'ai écrit en 7.253. La règle « une question, un seul fait »
 est écartée sous cette forme : deux fois mesurée, deux fois plus de couverts à tort.
 
+### 7.256 Le jeu « huit », pour confirmer la v4
+
+*30 novembre, 0 h 30.* La question laissée par 7.255 : le gain de la v4 sur les couverts à tort est-il réel, ou deux
+passages heureux ? « sept » ne peut pas répondre, la v4 a été choisie dessus. Un jeu neuf, écrit exactement comme
+« sept » (7.251) : 60 cas répartis comme les sinistres réels, trois agents neufs, un second avis à l'aveugle (50 accords
+stricts, 7 souples, 3 désaccords chez A, arbitrés). Détail dans `data/huit/LISEZMOI.md`.
+
+**Critère, écrit avant** : la v4 et la v2, trois passages chacune, 180 analyses par version. Gain confirmé si la v4 fait
+moins de couverts à tort au total et que les cas qui diffèrent penchent de son côté ; v4 gardée sans gain confirmé à
+égalité ; retour à la v2 si la v4 en fait plus. Les refus à tort, puis les réponses justes, ne départagent qu'à
+couverts à tort égaux. Coût prévu : environ 36 $.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
