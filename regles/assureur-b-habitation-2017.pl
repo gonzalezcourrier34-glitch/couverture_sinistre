@@ -66,7 +66,7 @@ perimetre(degats_electriques, f(evenement, electricite)).
 perimetre(degats_electriques, concept(batiment_designe)).
 exclusion(degats_electriques, et([f(bien, appareil_informatique), f(usage_professionnel, oui)]), bien(appareil_informatique), non, '3.1.3.2',
     "les équipements informatiques et bureautiques à usage professionnel").
-exclusion(degats_electriques, f(proprietaire, hote), tout, oui, '3.1.3.2',
+exclusion(degats_electriques, ou([f(proprietaire, hote), f(proprietaire, tiers)]), tout, oui, '3.1.3.2',
     "les équipements dont l'Assuré n'est pas propriétaire").
 exclusion(degats_electriques, f(support_donnees_ou_logiciel, oui), tout, non, '3.1.3.2',
     "les dégâts à tous supports de données et aux logiciels de traitement des données").
@@ -164,6 +164,9 @@ exclusion(degats_eaux_3_1_4, f(bien, toiture), bien(toiture), non, '3.1.4.2',
     "à la toiture du bâtiment ainsi qu’aux revêtements qui en assurent l’étanchéité").
 exclusion(degats_eaux_3_1_4, f(bien, canalisation), bien(canalisation), non, '3.1.4.2',
     "a ux conduites, aux installations et appareils hydrauliques, aux tuyaux d’évacuation, aux boilers, chaudières, citernes, aquariums et matelas d’eau à l’origine du sinistre ; toutefois, les dommages aux conduites encastrées sont pris en charge par la Compagnie").
+%  L'appareil hydraulique à l'origine du sinistre (un lave-vaisselle qui fuit) est exclu comme la conduite (7.266).
+exclusion(degats_eaux_3_1_4, et([f(bien, appareil_electromenager), f(bien_a_l_origine_sinistre, oui)]), bien(appareil_electromenager), non, '3.1.4.2',
+    "a ux conduites, aux installations et appareils hydrauliques, aux tuyaux d’évacuation, aux boilers, chaudières, citernes, aquariums et matelas d’eau à l’origine du sinistre ; toutefois, les dommages aux conduites encastrées sont pris en charge par la Compagnie").
 exclusion(degats_eaux_3_1_4, f(cause_eau, condensation), tout, non, '3.1.4.2',
     "par la condensation").
 exclusion(degats_eaux_3_1_4, et([f(cause_eau, infiltration_exterieure), non(ou([f(lieu, autre_batiment), f(installation_hydraulique_exterieure, oui)]))]), tout, oui, '3.1.4.2',
@@ -176,7 +179,8 @@ exclusion(degats_eaux_3_1_4, f(cause_eau, eau_souterraine), tout, oui, '3.1.4.2'
     "par les infiltrations d’eaux souterraines").
 exclusion(degats_eaux_3_1_4, f(cause_eau, debordement_recipient), tout, oui, '3.1.4.2',
     "par les dommages causés par un objet non relié à l’installation hydraulique du bâtiment à l’exception des aquariums et matelas d’eau").
-exclusion(degats_eaux_3_1_4, f(corrosion_visible, oui), tout, non, '3.1.4.2',
+%  La corrosion : demandée dès que l'installation en cause est dite apparente (DEMARCHE 7.266).
+exclusion(degats_eaux_3_1_4, ou([f(corrosion_visible, oui), et([f(canalisation_encastree, non), f(corrosion_visible, oui)])]), tout, oui, '3.1.4.2',
     "par des conduites, installations et appareils apparents présentant des points de corrosion visibles et non traités").
 exclusion(degats_eaux_3_1_4, et([f(travaux_construction, oui), non(f(lien_causal_travaux, non))]), tout, oui, '3.1.4.2',
     "lorsque le bâtiment désigné est en cours de construction, de transformation ou de rénovation, à moins que l’Assuré ne démontre que cette circonstance n’a pas contribué à la survenance ou à l’aggravation des conséquences du sinistre").
@@ -333,7 +337,7 @@ exclusion(dommages_biens_vol, et([f(lieu, vehicule), f(vehicule_ferme_cle, non)]
     "La garantie est acquise dans ce second cas si : n la caravane ou la remorque est entièrement close et construite en bois, métal ou plastique rigide et vitrage").
 exclusion(dommages_biens_vol, et([f(lieu, vehicule), f(vehicule_toit_souple, oui)]), tout, non, '3.3.1.5',
     "Par contre, la garantie n’est pas acquise si les objets assurés se trouvent dans l’habitacle d’un véhicule équipé d’un toit non rigide").
-exclusion([dommages_biens_bris, dommages_biens_vol], f(proprietaire, hote), tout, oui, '3.3.1.3',
+exclusion([dommages_biens_bris, dommages_biens_vol], ou([f(proprietaire, hote), f(proprietaire, tiers)]), tout, oui, '3.3.1.3',
     "les objets et matériels dont l’Assuré n’est pas propriétaire").
 exclusion([dommages_biens_bris, dommages_biens_vol], f(usage_professionnel, oui), tout, non, '3.3.1.3',
     "les objets et matériels utilisés à des fins professionnelles").
@@ -478,7 +482,7 @@ exclusion(bagages_vol, et([f(surveillance_directe, non), f(lieu, voie_publique)]
     "les bagages laissés sans surveillance dans un lieu public").
 exclusion(bagages_vol, f(bien, valeurs), bien(valeurs), non, '4.2.2.1',
     "Les valeurs ne sont pas assimilées à des bagages").
-exclusion(bagages_vol, f(proprietaire, hote), tout, non, '4.2.2.4',
+exclusion(bagages_vol, ou([f(proprietaire, hote), f(proprietaire, tiers)]), tout, non, '4.2.2.4',
     "les bagages dont l’Assuré n’est pas propriétaire").
 limite(bagages_vol, '4.2.2.1', "à concurrence de 5.000 € par sinistre", "5000").
 garantie(bagages_valeurs_agression, "Valeurs emportées en voyage : vol par agression (option)", '4.2.2.1',
@@ -494,7 +498,7 @@ circonstance(bagages_valeurs_agression, et([f(plainte_deposee, oui), f(violence,
     "Pour autant qu’une plainte ait été déposée auprès des autorités judiciaires ou de police compétentes, la Compagnie garantit toutefois à l’Assuré le vol par agression des valeurs emportées en voyage").
 exclusion(bagages_valeurs_agression, ou([f(auteur, assure), f(auteur, famille)]), tout, non, '4.2.2.4',
     "les vols commis par ou avec la complicité de ou du : n Preneur d’assurance, son conjoint, leurs ascendants ou descendants ainsi que les conjoints de ces personnes ; n l’Assuré").
-exclusion(bagages_valeurs_agression, f(proprietaire, hote), tout, non, '4.2.2.4',
+exclusion(bagages_valeurs_agression, ou([f(proprietaire, hote), f(proprietaire, tiers)]), tout, non, '4.2.2.4',
     "les bagages dont l’Assuré n’est pas propriétaire").
 limite(bagages_valeurs_agression, '4.2.2.1', "à concurrence de 5.000 € par sinistre", "5000").
 garantie(bagages_bris, "Bagages en voyage : casse accidentelle (option)", '4.2.2.1',
@@ -515,7 +519,7 @@ exclusion(bagages_bris, f(cause_intemperie, oui), tout, non, '4.2.2.4',
     "de la pluie, de la grêle et de toute autre manifestation atmosphérique").
 exclusion(bagages_bris, f(bien, valeurs), bien(valeurs), non, '4.2.2.1',
     "Les valeurs ne sont pas assimilées à des bagages").
-exclusion(bagages_bris, f(proprietaire, hote), tout, non, '4.2.2.4',
+exclusion(bagages_bris, ou([f(proprietaire, hote), f(proprietaire, tiers)]), tout, non, '4.2.2.4',
     "les bagages dont l’Assuré n’est pas propriétaire").
 limite(bagages_bris, '4.2.2.1', "à concurrence de 5.000 € par sinistre", "5000").
 garantie(bagages_sinistre, "Bagages en voyage : incendie, explosion, dégât des eaux (option)", '4.2.2.1',
@@ -691,7 +695,7 @@ exclusion(materiel_multimedia_vol, ou([f(auteur, assure), f(auteur, famille), et
     "les vols commis par ou avec la complicité de ou du : n Preneur d’assurance, son conjoint, leurs ascendants ou descendants ainsi que les conjoints de ces personnes ; n l’Assuré ; n toute personne au service de l’Assuré pendant les heures de service et, si ces vols ont été commis en dehors de celles-ci, autrement que par effraction ou avec violence. En ce qui concerne les pièces mentionnées aux points").
 exclusion([materiel_multimedia_bris, materiel_multimedia_vol], f(option_materiel_multimedia, non), tout, oui, '3.1.7',
     "Les présentes conditions spéciales sont applicables si les conditions particulières mentionnent que la garantie “matériel multimédia” est accordée.").
-exclusion([materiel_multimedia_bris, materiel_multimedia_vol], f(proprietaire, hote), tout, oui, '3.1.7.2',
+exclusion([materiel_multimedia_bris, materiel_multimedia_vol], ou([f(proprietaire, hote), f(proprietaire, tiers)]), tout, oui, '3.1.7.2',
     "le matériel dont l'Assuré n'est pas propriétaire").
 exclusion([materiel_multimedia_bris, materiel_multimedia_vol], f(cause_dommage, virus), tout, non, '3.1.7.2',
     "les pertes liées à l'action d'un virus et tous préjudices consécutifs").
@@ -958,7 +962,7 @@ exclusion([vol_batiment, vandalisme_vol, vol_annexes, remplacement_cles, vol_mon
     "le vol des animaux").
 exclusion([vol_batiment, vandalisme_vol, vol_annexes, remplacement_cles, vol_monde_sejour, vol_privilege_concierge, vol_privilege_jardin, vol_agression], et([f(travaux_construction, oui), non(f(lien_causal_travaux, non))]), tout, oui, '3.1.6.2',
     "les vols commis lorsque le bâtiment désigné est en cours de construction, de transformation ou de rénovation à moins que l'Assuré ne démontre que cette circonstance n'a pas contribué à la survenance ou à l'aggravation des conséquences du sinistre").
-exclusion([vol_batiment, vandalisme_vol, vol_annexes, remplacement_cles, vol_monde_sejour, vol_privilege_concierge, vol_privilege_jardin, vol_agression], f(proprietaire, hote), tout, oui, '3.1.6.2',
+exclusion([vol_batiment, vandalisme_vol, vol_annexes, remplacement_cles, vol_monde_sejour, vol_privilege_concierge, vol_privilege_jardin, vol_agression], ou([ou([f(proprietaire, hote), f(proprietaire, tiers)]), f(proprietaire, tiers)]), tout, oui, '3.1.6.2',
     "le vol des biens dont l'Assuré n'est pas propriétaire").
 exclusion([vol_batiment, vandalisme_vol, vol_annexes, remplacement_cles, vol_monde_sejour, vol_privilege_concierge, vol_privilege_jardin, vol_agression], f(abus_confiance, oui), tout, oui, '3.1.6.2',
     "l'abus de confiance").
@@ -991,3 +995,8 @@ perimetre(rc_local_fete, ou([f(pays, luxembourg), f(pays, allemagne), f(pays, be
 accessoire(rc_sejour_temporaire).
 accessoire(rc_logement_etudiant).
 accessoire(rc_local_fete).
+
+% --- Art. 3.1.7.4 : le délai de déclaration du matériel multimédia (DEMARCHE 7.266) ---------------------------------
+exclusion([materiel_multimedia_bris, materiel_multimedia_vol],
+    ou([f(delai_declaration, de_16_a_30_jours), f(delai_declaration, plus_de_30_jours)]), tout, oui, '3.1.7.4',
+    "En aucun cas, la Compagnie ne répondra des dommages ou pertes qui n’auront pas été portés à sa connaissance dans les quinze jours suivant leur survenance").

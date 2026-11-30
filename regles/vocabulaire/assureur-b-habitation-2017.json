@@ -2038,6 +2038,32 @@
       "pour": [
         "responsabilite"
       ]
+    },
+    "delai_declaration": {
+      "libelle": "Délai avant la déclaration à l'assureur",
+      "valeurs": [
+        "jusqu_a_24h",
+        "de_2_a_8_jours",
+        "de_9_a_15_jours",
+        "de_16_a_30_jours",
+        "plus_de_30_jours"
+      ],
+      "libelles": {
+        "jusqu_a_24h": "dans les 24 heures",
+        "de_2_a_8_jours": "de 2 à 8 jours",
+        "de_9_a_15_jours": "de 9 à 15 jours",
+        "de_16_a_30_jours": "de 16 à 30 jours",
+        "plus_de_30_jours": "plus de 30 jours"
+      },
+      "question": "Combien de temps s'est-il écoulé entre le sinistre et sa déclaration à l'assureur ?",
+      "aide": {
+        "de_16_a_30_jours": "par exemple « il y a trois semaines », déclaré aujourd'hui"
+      },
+      "pour": [
+        "bris",
+        "vol",
+        "accident"
+      ]
     }
   }
 }

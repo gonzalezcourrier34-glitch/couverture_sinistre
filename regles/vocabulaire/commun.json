@@ -433,7 +433,7 @@
       },
       "question": "Où se trouvaient les biens ?",
       "aide": {
-        "logement": "l'intérieur de votre logement (pièces, entrée)",
+        "logement": "l'intérieur de votre logement assuré, à l'adresse du contrat (pièces, entrée) ; un autre logement (chez des proches, location de vacances, hôtel) est « autre_batiment »",
         "parties_communes": "locaux partagés de l'immeuble : local à vélos ou à poubelles commun, cave ou couloir communs, hall, escalier",
         "annexe": "dépendance privée sans communication avec le logement : remise, cabanon, garage séparé de la maison",
         "garage": "garage ou box privatif, attenant à la maison ou dans l'immeuble",
@@ -441,7 +441,7 @@
         "terrasse": "un bien laissé sur la terrasse ou le balcon ; un vol dans le logement où l'on est entré par la porte-fenêtre de la terrasse, c'est « logement » ; les murs, portes, fenêtres et baies de la maison sont « logement », même côté terrasse",
         "jardin": "en plein air, dans le jardin ; une remise, un cabanon ou un abri fermés au fond du jardin, c'est « annexe »",
         "voie_publique": "rue, transports, magasin, tout lieu public, quand le bien n'était pas dans un véhicule",
-        "autre_batiment": "un autre bâtiment (club, bureau, chez quelqu'un)",
+        "autre_batiment": "un autre bâtiment que votre logement assuré : chez des proches, location de vacances, hôtel, club, bureau",
         "casier": "casier d'un club de sport ou d'une association",
         "vehicule": "dans une voiture ou un autre véhicule, même garé dans la rue ou sur un parking : un objet volé dans la voiture, c'est « vehicule »",
         "chambre_etudiant": "chambre ou studio d'étudiant loué pour les études",
@@ -530,11 +530,13 @@
       "libelle": "Propriétaire des biens",
       "valeurs": [
         "assure",
-        "hote"
+        "hote",
+        "tiers"
       ],
       "libelles": {
         "assure": "l'assuré",
-        "hote": "un hôte"
+        "hote": "un hôte",
+        "tiers": "un tiers"
       },
       "question": "À qui appartiennent les biens ?",
       "pour": [
@@ -544,7 +546,8 @@
       ],
       "aide": {
         "assure": "les biens vous appartiennent (à vous ou à votre ménage), même emportés en voyage ou à l'hôtel",
-        "hote": "les biens appartiennent à un invité que vous hébergez (un hôte, pas un hôtel)"
+        "hote": "les biens appartiennent à un invité que vous hébergez (un hôte, pas un hôtel)",
+        "tiers": "les biens appartiennent à quelqu'un d'autre qui vous les a confiés : prêtés, laissés en garde"
       }
     },
     "flammes": {
@@ -1105,7 +1108,8 @@
         "incendie",
         "explosion",
         "fumee",
-        "foudre"
+        "foudre",
+        "degat_eaux"
       ]
     },
     "demenagement": {
@@ -1145,7 +1149,17 @@
       "pour": [
         "vandalisme",
         "bris",
-        "responsabilite"
+        "responsabilite",
+        "degat_eaux",
+        "incendie",
+        "explosion",
+        "foudre",
+        "fumee",
+        "tempete",
+        "electricite",
+        "mazout",
+        "catastrophe_naturelle",
+        "merule"
       ]
     },
     "canalisation_encastree": {

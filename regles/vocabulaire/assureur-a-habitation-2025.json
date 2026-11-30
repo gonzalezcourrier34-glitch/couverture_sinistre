@@ -638,6 +638,32 @@
         "litige",
         "voyage"
       ]
+    },
+    "type_habitation": {
+      "libelle": "Appartement ou maison",
+      "valeurs": [
+        "appartement",
+        "maison"
+      ],
+      "question": "Le logement assuré est-il un appartement ou une maison ?",
+      "aide": {
+        "appartement": "un logement dans un immeuble à plusieurs logements (copropriété)",
+        "maison": "une maison individuelle"
+      },
+      "pour": [
+        "degat_eaux",
+        "incendie",
+        "explosion",
+        "foudre",
+        "fumee",
+        "tempete",
+        "electricite",
+        "mazout",
+        "catastrophe_naturelle",
+        "merule",
+        "bris",
+        "vandalisme"
+      ]
     }
   }
 }

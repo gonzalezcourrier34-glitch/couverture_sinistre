@@ -7636,6 +7636,63 @@ pas un défaut : la garder, ou faire de ces exclusions des questions.
 deux articles manquants, et trancher le choix de conception ; puis mesurer, sur « huit » seulement, les règles et la
 cascade, puisque ces huit cas ont servi à trouver les causes.
 
+### 7.266 Les règles corrigées : vocabulaire, deux articles, et la question plutôt que le couvert (30 nov. 2026)
+
+**La décision** (30 nov., 13 h 09). Pour une exclusion que l'assureur doit prouver, le moteur couvrait sous réserve
+quand le fait était inconnu (règle 7 de `moteur.pl`). Choix retenu : **la question se pose dès que la déclaration
+évoque la situation**. Le couvert à tort coûte plus cher qu'une question. Si rien ne l'évoque, la réserve reste :
+on ne demande pas à chaque client s'il y avait de la rouille (la leçon de 7.258).
+
+**Ce qui change** (toutes les citations sont mot pour mot dans la clause citée, vérifiées sur la base) :
+
+| Cas de 7.265 | Correction |
+|---|---|
+| `t-b08`, `t-a14` | La corrosion (A 2.7-b, B 3.1.4.2) se demande quand la canalisation est dite apparente (`canalisation_encastree = non`) ; le contrôle de la citerne (A 2.5-a, 2.8-b) quand le mazout ou une citerne est en cause. La condition reste la même (A ou (B et A) = A) : la seconde branche ne dit que quand la question s'engage. |
+| `t-a10`, `t-a16` | Le vocabulaire du lieu : « logement » est le logement assuré, à l'adresse du contrat ; chez des proches, une location de vacances ou un hôtel, c'est « autre_batiment ». |
+| `t-b15` | Une valeur de plus pour le propriétaire des biens : « tiers » (biens prêtés, laissés en garde). Les sept exclusions de B qui disent « dont l'Assuré n'est pas propriétaire » visent l'hôte et le tiers ; celle de A, qui dit « appartenant à des hôtes », reste à l'hôte. |
+| `t-a04` | A, art. 1.1 : pour un propriétaire d'appartement, les éléments du bâtiment sont exclus des garanties de dommages, le bâtiment relevant de la copropriété ; le contenu reste couvert. Nouvelle variable `type_habitation` ; `statut_logement` se lit désormais aussi pour les dégâts (eau, feu, tempête…). |
+| `t-b19` | B, art. 3.1.7.4 : le multimédia déclaré après quinze jours n'est pas couvert. Nouvelle variable `delai_declaration`, en tranches. |
+| `t-b07` | B, art. 3.1.4.2 : l'appareil hydraulique à l'origine de la fuite (un lave-vaisselle) est exclu comme la conduite. 7.265 l'avait rangé parmi les faits mal lus ; c'était aussi une règle trop étroite, qui ne visait que les canalisations. `bien_a_l_origine_sinistre` se lit désormais pour les dégâts des eaux. |
+
+**Vérifié ici, sans modèle** : sur le moteur de référence (`tests/moteur_reference.py`), sept tests nouveaux
+(`test_regles_7266.py`). Les faits idéaux du golden set et du jeu de validation, passés dans les anciennes et les
+nouvelles règles : **un seul cas change**, `g-h03` (fioul dans la cave), de « couvert » à « à préciser », avec la
+question du contrôle de la citerne ; « à préciser » y est une réponse admise. Restent à faire sur le poste, avec
+SWI-Prolog : `couverture regles` (citations et vocabulaire), les tests Prolog, et le banc golden, couche règles.
+
+**Ce que cela ne dit pas encore.** Ces corrections ont été trouvées sur huit cas de « sept » : elles ne se mesurent
+pas sur ce jeu. Sur ces cas, avec des faits écrits à la main, elles donnent la réponse attendue ou une question ; avec
+les faits lus par Mistral Medium, rien n'est garanti. Un point reste ouvert : sur `t-a14`, avec les faits écrits à la main, la
+responsabilité civile vie privée couvre aussi, ce qui garde le « couvert » d'ensemble ; c'est une question sur le partage des deux
+responsabilités civiles, à regarder à part. La mesure se fera sur « huit », une seule fois, pour les règles seules, la
+cascade et la v4 ensemble.
+
+### 7.267 La mesure sur « huit » : ce qu'elle compare, et les critères écrits avant (30 nov. 2026)
+
+**Vérifié sur le poste** (30 nov., 13 h 31) : 383 tests passés (un sauté), `couverture regles` sans citation
+introuvable ni valeur hors vocabulaire pour A et B, banc golden couche règles : A 100 % justes (90 % exactes), B 100 %
+(93 %), aucun couvert ni refus à tort, portes passées.
+
+**Ce qui sera mesuré, en une passe, sur « huit »** (60 cas jamais vus, `--mesure-finale`) : Mistral Medium et
+Mistral Large, chacun avec la chaîne de règles corrigée (7.266). Trois résultats en sortent : les **règles seules**
+(leur décision, gardée dans chaque bilan), la **v4** (Large, contresignée par les règles corrigées : ce n'est donc
+plus tout à fait la v4 du site, dont les règles sont celles d'avant 7.266) et la **cascade** (`couverture cascade`,
+sans appel de plus).
+
+**Les critères, écrits avant la mesure.**
+
+- Les règles corrigées, seules : la mesure dit ce qu'elles valent sur des cas qu'elles n'ont pas vus ; elles ne
+  décident rien seules. On regarde d'abord leurs couverts à tort, puis la part de réponses fermes.
+- La cascade face à la v4 : le critère de 7.262, inchangé (pas plus de couverts ni de refus à tort, au plus 3 justes
+  de moins sur 60, temps médian de 60 s au plus). Le temps n'a pas tenu sur A de « sept » (7.263) ; on le mesure
+  quand même, pour savoir si le résultat tient sur un autre jeu.
+- La v4 avec les règles corrigées face à la v4 de « sept » : à titre indicatif seulement, les jeux n'étant pas les
+  mêmes.
+
+**Le prix**, d'après les bilans de « sept » : Large environ 5 $ (1,36 à 2,06 $ par contrat et par passage), Medium
+environ 2 à 2,5 $ (0,59 $ pour A ; B et D ont de plus gros dossiers). Environ 7 à 8 $ en tout. Medium d'abord, en
+entier ; on lit son coût réel avant de lancer Large.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de

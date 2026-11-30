@@ -178,8 +178,10 @@ exclusion(degats_eaux, f(cause_eau, eau_souterraine), tout, oui, '2.7-b',
     "par une infiltration d’eau souterraine").
 exclusion(degats_eaux, f(cause_eau, piscine_exterieure), tout, oui, '2.7-b',
     "par l'écoulement d'eau des piscines et des bains à bulles extérieurs").
-%  Inconnue, la corrosion n'est pas une question à poser : c'est à l'assureur de la prouver.
-exclusion(degats_eaux, f(corrosion_visible, oui), tout, non, '2.7-b',
+%  La corrosion : c'est à l'assureur de la prouver, mais la question se pose dès que la canalisation en cause est dite
+%  apparente (DEMARCHE 7.266 : le couvert à tort coûte plus cher qu'une question). Sinon, une réserve. La condition
+%  vaut « corrosion visible » (A ou (B et A) = A) ; la seconde branche ne sert qu'à dire quand la question s'engage.
+exclusion(degats_eaux, ou([f(corrosion_visible, oui), et([f(canalisation_encastree, non), f(corrosion_visible, oui)])]), tout, oui, '2.7-b',
     "par les canalisations apparentes présentant plusieurs points de corrosion visibles et non traités").
 exclusion(degats_eaux, f(cause_eau, inondation), tout, oui, '2.7-b',
     "par une inondation ou un débordement ou refoulement d'égouts publics").
@@ -328,7 +330,7 @@ exclusion(degats_mazout, et([f(bien, canalisation), f(bien_a_l_origine_sinistre,
     "les dégâts causés aux citernes ou canalisations qui sont à l'origine du sinistre").
 exclusion(degats_mazout, et([f(bien, citerne), f(bien_a_l_origine_sinistre, oui)]), bien(citerne), oui, '2.8-b',
     "les dégâts causés aux citernes ou canalisations qui sont à l'origine du sinistre").
-exclusion(degats_mazout, f(controle_citerne_conforme, non), tout, oui, '2.8-b',
+exclusion(degats_mazout, ou([f(controle_citerne_conforme, non), et([f(evenement, mazout), f(controle_citerne_conforme, non)])]), tout, oui, '2.8-b',
     "les dégâts causés en cas de non-respect de la réglementation applicable au contrôle des citernes").
 exclusion(degats_mazout, f(bien, mazout), bien(mazout), oui, '2.8-b',
     "la pertes de combustible liquide de chauffage subie à l’occasion d’un sinistre").
@@ -463,7 +465,9 @@ exclusion(rc_immeuble, f(bien_confie, oui), tout, non, '2.5-a',
     "à des biens dont vous avez la garde").
 exclusion(rc_immeuble, f(cause_amiante, oui), tout, non, '2.5-a',
     "par l’amiante sous toutes ses formes").
-exclusion(rc_immeuble, f(controle_citerne_respecte, non), tout, non, '2.5-a',
+%  Le contrôle de la citerne : demandé dès que le sinistre met en cause le mazout ou une citerne (7.266) ; la condition
+%  vaut « contrôle non respecté », la seconde branche dit quand la question s'engage.
+exclusion(rc_immeuble, ou([f(controle_citerne_respecte, non), et([ou([f(evenement, mazout), f(bien, citerne), f(bien, mazout)]), f(controle_citerne_respecte, non)])]), tout, oui, '2.5-a',
     "en cas de non-respect de la réglementation applicable au contrôle des citernes").
 exclusion(rc_immeuble, f(ascenseur_non_conforme, oui), tout, non, '2.5',
     "des ascenseurs et monte-charge pour autant qu’ils soient déclarés conformes à la réglementation en vigueur par un organisme de contrôle entretenus annuellement par une entreprise agréée").
@@ -556,3 +560,12 @@ exclusion(recours, f(adversaire_assure, oui), tout, non, '2.14~2',
 exclusion(recours, f(enjeu_moins_250, oui), tout, non, '2.14~2',
     "ainsi que pour les dommages inférieurs à 250 EUR").
 limite(recours, '2.14~2', "Défense et recours 6.500 EUR", "6500").
+
+% --- Art. 1.1 : le propriétaire d'un appartement n'assure que son contenu (DEMARCHE 7.266) ---------------------------
+%  Le bâtiment d'un appartement en copropriété est couvert par le syndicat : pour un propriétaire d'appartement, les
+%  éléments du bâtiment (murs, sols, plafonds) sont exclus des garanties de dommages ; le contenu reste couvert. Si le
+%  propriétaire est établi et le type de logement inconnu, la question se pose.
+exclusion([incendie, degats_eaux, bris_vitrages, degats_merule, tempete, catastrophes_naturelles,
+           attentat_conflit_travail, degats_mazout, degradations_vol_vandalisme, action_electricite],
+    et([f(statut_logement, proprietaire), f(type_habitation, appartement)]), bien(element_batiment), oui, '1.1',
+    "Si vous êtes propriétaire d’un appartement : les dégâts causés à votre contenu, le bâtiment étant couvert par le syndicat de la copropriété").
