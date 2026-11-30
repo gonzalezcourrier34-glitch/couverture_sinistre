@@ -102,6 +102,7 @@ def test_analyser_les_cas_d_un_jeu_vu_et_pas_d_un_jeu_jamais_vu(base, monkeypatc
     monkeypatch.setattr(analyser, "chaine", lambda base, contrat: SimpleNamespace(
         analyser=lambda texte: resultat_des_regles(Decision.INCERTAIN)))
     monkeypatch.setattr(analyser, "afficher", lambda r: f"réponse : {r.verdict.decision.value}")
+    monkeypatch.setattr(evaluation, "JEUX_JAMAIS_VUS", ("huit",))
     a = argparse.Namespace(contrat="c1", sinistre=None, jeu="sept", cas=["x1"], json=False, detail=True)
     assert analyser.executer(a, base, tmp_path) == 0
     sortie = capsys.readouterr().out

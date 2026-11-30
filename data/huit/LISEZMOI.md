@@ -18,7 +18,11 @@ pour mot. Je n'ai lu aucun cas au-delà de ces contrôles. Aucun cas ne ressembl
 | `avis_second.jsonl` | la réponse du second annotateur, sans voir la première |
 | `sinistres.jsonl`, `annotations/` | le jeu final, au format du banc |
 
-`huit` est dans `JEUX_FERMES` et `JEUX_JAMAIS_VUS` : sans `--mesure-finale`, rien ne part.
+**Ce jeu a été passé le 30 nov. 2026, sur la branche `hybride`, pour une autre mesure que celle prévue ci-dessous :**
+la cascade Mistral Medium puis Large, avec les règles corrigées, un passage chacun (DEMARCHE 7.267, 7.268). Il est
+donc vu, et sorti de `JEUX_JAMAIS_VUS`. La confirmation v4 contre v2 décrite plus bas demandera un jeu neuf.
+
+`huit` est dans `JEUX_FERMES`.
 
 ## La mesure et son critère, écrits avant
 

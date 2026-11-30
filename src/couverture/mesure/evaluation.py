@@ -57,8 +57,9 @@ def lire_jsonl(chemin: str | Path) -> list[dict]:
 JEUX_FERMES = ("ferme", "aveugle", "neuf", "quatre", "cinq", "six", "sept", "huit")
 # Les jeux jamais regardés : ils ne se passent qu'une fois, pour la mesure finale (`juger --mesure-finale`). « cinq »
 # a été mesuré le 26 nov. (7.215), « six » le 27 (7.227), « sept » le 29 (7.252) : ils sont vus, et se repassent
-# librement. « huit » attend sa mesure (data/huit/LISEZMOI.md).
-JEUX_JAMAIS_VUS: tuple[str, ...] = ("huit",)
+# librement. « huit » l'a été le 30 (7.268), sur la branche « hybride ». Aucun jeu n'attend : le prochain s'écrit avant
+# la prochaine mesure finale.
+JEUX_JAMAIS_VUS: tuple[str, ...] = ()
 JEUX = ("mise_au_point", "validation", "redaction", "golden", *JEUX_FERMES)
 
 

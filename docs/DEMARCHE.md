@@ -7693,6 +7693,46 @@ sans appel de plus).
 environ 2 à 2,5 $ (0,59 $ pour A ; B et D ont de plus gros dossiers). Environ 7 à 8 $ en tout. Medium d'abord, en
 entier ; on lit son coût réel avant de lancer Large.
 
+### 7.268 La mesure sur « huit » : la cascade égale la v4, ne la dépasse pas (30 nov. 2026)
+
+**Le fait.** « huit », 60 cas jamais vus, une passe avec `--mesure-finale` (30 nov., de 13 h 50 à 15 h 15 environ) :
+Mistral Medium puis Mistral Large, chacun avec la chaîne de règles corrigée (7.266). Coût réel : 1,75 $ pour Medium,
+4,89 $ pour Large, soit 6,64 $, dans l'estimation de 7.267.
+
+| « huit », 60 cas | Justes ou admises | Couverts à tort | Refus à tort | Temps médian | Sous la minute |
+|---|---|---|---|---|---|
+| Règles corrigées seules | 33 exactes | 8 | 1 | 3 à 4 s | 60 |
+| v4 (Large + règles corrigées) | **46** (77 % [65–86]) | **5** | **1** | 4 min 26 | 0 |
+| Cascade, lancés ensemble | **46** (77 % [65–86]) | **5** | **2** | 3 min 39 | 18 |
+
+**Le critère de 7.262, écrit avant :** couverts à tort pas plus que la v4 (5 et 5 : tenu) ; refus à tort pas plus que
+la v4 (2 contre 1 : **pas tenu**) ; justes au plus 3 de moins (46 et 46 : tenu) ; temps médian de 60 s au plus (3 min 39 :
+**pas tenu**). **La cascade n'est pas retenue.** Elle a gardé 18 réponses de Medium, dont 16 justes ; par rapport à la
+v4, elle gagne `h-d19` (Medium et les règles couvrent juste, Large demandait une précision) et perd `h-b10` (Medium et
+les règles refusent, il fallait une question). Ses cinq couverts à tort sont ceux de la v4 : quatre viennent de Large,
+un (`h-a20`) de Medium et des règles d'accord entre eux, que Large faisait aussi.
+
+**Ce que la mesure dit d'autre.**
+
+- **La v4 tient sur un jeu jamais vu** : 77 % de réponses justes ou admises, contre 71 % sur « sept ». Mais **cinq
+  couverts à tort sur 60**, contre trois sur 120 pour « sept » : l'erreur que le projet surveille d'abord vient, ici
+  aussi, d'une lecture sûre d'elle que les règles signent (le constat de 7.257).
+- **Les règles corrigées, seules**, ne valent pas mieux sur « huit » que les règles d'avant sur « sept » (33 réponses
+  exactes sur 60, huit couverts à tort) ; faute d'avoir mesuré les anciennes règles sur « huit », on ne peut pas dire
+  ce que les corrections de 7.266 ont apporté sur des cas nouveaux. Elles restent un garde-fou, pas un moteur.
+- **Le temps de Large varie d'un jour à l'autre** : 4 min 26 de médiane ici, 2 min 42 sur « sept » pour la même
+  version. La charge du fournisseur pèse autant que le moteur ; une comparaison de temps ne vaut qu'entre deux passes
+  lancées dans les mêmes conditions.
+- **L'accord de Medium et des règles est un bon signal, pas une garantie** : 16 justes sur 18 (89 %), avec un couvert
+  à tort. Assez pour afficher une première réponse en 20 s, présentée comme provisoire, en attendant la lecture
+  complète ; pas assez pour s'en passer.
+
+**Ce que la journée décide.** Trois moteurs hybrides essayés (7.257, 7.260, 7.262), le dernier mesuré sur un jeu jamais
+vu : aucun ne fait mieux que la v4 en justesse, aucun n'atteint la minute. La v4 reste en service, avec les règles
+d'avant 7.266 sur le site ; les règles corrigées restent sur la branche `hybride`, à mesurer seules sur un jeu neuf
+avant d'aller sur `main`. « huit » est désormais un jeu vu : il devait confirmer la v4 face à la v2 en trois passages
+(7.256, environ 36 $, refusé comme trop cher) ; cette confirmation demandera un jeu neuf.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
