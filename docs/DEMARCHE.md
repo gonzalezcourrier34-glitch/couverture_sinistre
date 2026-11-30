@@ -7324,6 +7324,39 @@ justifie, la mesure sur « huit », jamais vu : l'hybride contre la v4, deux pas
 lecture des clauses s'il fait moins de couverts à tort, sans plus de refus à tort, et au plus trois réponses justes de
 moins sur les 120 analyses (le prix de la prudence est accepté, dans la limite de trois).
 
+### 7.258 L'essai de l'hybride sur « sept » : non retenu (30 nov. 2026)
+
+Un passage sur les dix-neuf cas annoncés en 7.257, environ 1,6 $ (242 000 tokens envoyés, 181 000 reçus). On compare
+au même cas jugé deux fois par la v4.
+
+**Les sept cas que la v2 couvrait à tort.** L'hybride en couvre encore un à tort : `t-a04`, que la v4 refusait
+justement aux deux passages ; la désignation par les règles l'a fait lire autrement, et l'avocat n'y a rien trouvé.
+Il rattrape en revanche les deux couverts à tort de la v4 sur ces cas : `t-a14` (la lecture elle-même pose la question
+du contrôle de la citerne) et `t-b08` (l'avocat demande si le radiateur était rouillé). Il trouve juste `t-a16`, que
+la v4 laissait « à préciser ». Il rend « à préciser » `t-d11`, que la v4 refusait justement : sans l'avocat, la lecture
+l'aurait couvert. Au total, quatre réponses justes sur sept, contre trois et demie par passage pour la v4 : pas de
+gain net.
+
+**Les douze « couvert » justes de la v4.** Six seulement restent « couvert ». Les six autres tombent en « à préciser » :
+
+- par l'avocat du diable, trois fois : `t-a15` (la porte était-elle fermée à clé ?), `t-d18` (la suie dans le
+  conduit, que la déclaration n'évoque pas), et `t-b18`, où la question n'en est pas une : elle demande à l'assuré
+  ce que le contrat impose ;
+- par le reste de la chaîne, trois fois : `t-a09` (les règles désignent un chapitre où la lecture ne trouve rien qui
+  couvre), `t-b06` (une question d'entretien posée par la lecture), `t-d17` (deux citations écartées au contrôle).
+
+**Le critère de 7.257 n'est pas tenu** : il permettait trois réponses justes perdues sur 120, l'essai en perd six sur
+douze. Les deux idées ont un coût. L'avocat trouve de vraies questions (`t-b08`, `t-d06`, `t-d11`) mais aussi des
+soupçons que rien dans la déclaration n'appelle, malgré la consigne qui le lui interdit ; et la désignation par les
+règles, plus étroite, fait perdre des garanties que le modèle trouvait. On ne mesure donc pas l'hybride sur « huit » :
+ce serait payer pour confirmer un recul. La branche `hybride` est gardée telle quelle, non fusionnée ; la v4 reste
+en service et le site ne change pas.
+
+Ce qu'on retient : une seconde lecture « contre » attrape les couverts à tort, mais au prix de la moitié des
+« couvert » justes. Pour qu'elle serve, il faudrait qu'une raison ne tienne que si elle cite un fait de la
+déclaration (pas une question ouverte), ce qui retirerait `t-a15`, `t-b18` et `t-d18` mais aussi `t-b08` et
+`t-d06`. C'est une hypothèse à écrire et à mesurer sur un jeu jamais vu, pas une retouche à faire sur « sept ».
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
