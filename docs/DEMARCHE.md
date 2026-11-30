@@ -7519,6 +7519,34 @@ sur « huit », le jeu jamais vu : Large (la v4, qui sert aussi de référence) 
 d'être écrite que si la mesure la retient. À noter aussi : `mistral-medium-2604` est déprécié par Mistral, retiré le
 30 avril 2027 (7.145) ; une mise en service demanderait de rejouer la mesure avec son remplaçant.
 
+### 7.263 La cascade sur A : aussi juste, presque pas plus rapide (30 nov. 2026)
+
+**Le fait.** Mistral Medium sur les vingt cas de A de « sept » (30 nov., 12 h 40), puis `couverture cascade` avec le
+premier passage de la v4. Coût réel de Medium : environ 0,60 $ (391 000 tokens envoyés, 24 000 reçus), dans
+l'estimation de 7.262.
+
+| A, 20 cas | Justes | Couverts à tort | Refus à tort | Temps médian | Coût |
+|---|---|---|---|---|---|
+| Medium seul | 8 | 0 | **5** | 17 s | 0,60 $ |
+| v4 (Large), 1er passage | 13 | 1 (`t-a14`) | 0 | 2 min 06 | 1,36 $ |
+| Cascade, lancés ensemble | **15** | 1 (`t-a14`, venu de Large) | 0 | 1 min 57 | 1,94 $ |
+| Cascade, l'un après l'autre | 15 | 1 | 0 | 2 min 15 | 1,58 $ |
+
+**Ce qui marche : la règle d'acceptation.** Medium seul est mauvais (cinq refus à tort), mais aucune de ses erreurs
+n'a passé : les règles ne disaient la même chose que sur six cas, et ces six réponses sont justes. Deux moteurs qui ne
+partagent rien et qui concordent : sur ce petit nombre, un bon signe de confiance. La cascade gagne même deux réponses
+justes sur la v4, sans erreur de plus.
+
+**Ce qui ne marche pas : le temps.** Six cas sur vingt seulement répondent en 15 à 20 s ; les quatorze autres attendent
+Large. La médiane reste celle de Large : 1 min 57, loin des 60 s du critère, qu'il faudrait plus de la moitié des cas
+acceptés pour approcher. **Le critère de 7.262 n'est pas tenu sur A.** B, où Medium était le plus faible (7.198), ne
+ferait pas mieux : on ne lance ni B ni D.
+
+**Ce que la journée a appris.** Trois façons de gagner du temps sur la v4 (7.257 à 7.263) : aucune n'atteint la
+minute, parce que tout ce qui est juste passe par la réflexion de Large. Ce qui reste utilisable : pour un cas sur
+trois environ, une réponse ferme en 20 s quand Medium et les règles concordent, à afficher en attendant Large, ce qui
+demanderait un déploiement et une mesure sur un jeu jamais vu. La v4 reste en service.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
