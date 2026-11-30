@@ -10,8 +10,10 @@ choisis. La chaîne de règles n'est pas appelée ici (`--regles` pour la contre
 La référence (7.237) : `--brut` pose la même question à un seul appel, avec tout le contrat dans le message.
   couverture juger --contrat assureur-a-habitation-2025 --jeu cinq --brut
 
-Le moteur hybride (7.257) : `--hybride` fait choisir les garanties par les règles et relire chaque « couvert » par
-l'avocat du diable. Il demande les règles.
+Le moteur hybride (7.259) : `--hybride` prend à chaque moteur ce qu'il fait vite et bien. Les règles tournent
+pendant qu'un modèle rapide choisit les chapitres sur le sommaire ; le grand modèle ne fait que le jugement, en un
+appel ; le modèle rapide relit les obstacles des règles ; rien n'est redemandé. Il demande les règles. `--avocat`
+y ajoute l'avocat du diable de 7.257, non retenu en 7.258.
   couverture juger --contrat assureur-a-habitation-2025 --jeu sept --regles --hybride
 
 La stabilité (7.220) : repasser un jeu avec `--passage 2`, `--passage 3` (chaque passe garde son bilan et ses réponses
@@ -57,9 +59,13 @@ def ajouter(sous) -> None:
                    help="La référence « chatbot » (7.237) : tout le contrat dans le message, un seul appel, le modèle "
                         "conclut ; pour comparer à la lecture des clauses sur les mêmes cas. Bilan au suffixe _brut")
     p.add_argument("--hybride", action="store_true",
-                   help="Le moteur hybride (7.257) : les garanties choisies par les règles (le modèle seulement si elles "
-                        "n'en trouvent aucune), puis l'avocat du diable sur chaque « couvert ». Avec --regles ; bilan au "
-                        "suffixe _hybride")
+                   help="Le moteur hybride (7.259) : règles et choix des chapitres en même temps, le choix et la relecture "
+                        "des obstacles par un modèle rapide, un seul appel au grand modèle pour juger, pas de relance. "
+                        "Avec --regles ; bilan au suffixe _hybride2")
+    p.add_argument("--modele-rapide", default="mistral-small-latest",
+                   help="Avec --hybride : le modèle des tâches courtes (choix des chapitres, relecture des obstacles)")
+    p.add_argument("--avocat", action="store_true",
+                   help="Avec --hybride : l'avocat du diable sur chaque « couvert » (7.257, non retenu en 7.258)")
     p.add_argument("--stabilite", action="store_true",
                    help="Comparer les passes déjà faites d'un jeu (`--contrat tous` pour tous les contrats) : cas dont la "
                         "réponse change, justesse moyenne, minimale, maximale. Aucun appel au modèle")
@@ -214,10 +220,15 @@ def _suffixe_et_mode(a) -> tuple[str, bool]:
             sys.exit("--brut est la référence sans règles ni consigne de jugement : ne pas l'associer à --regles "
                      "ou --consigne-jugement.")
         passe = "_brut" + passe
+    if getattr(a, "avocat", False) and not getattr(a, "hybride", False):
+        sys.exit("--avocat s'ajoute au moteur hybride : avec --hybride.")
     if getattr(a, "hybride", False):
         if brut or not a.regles:
             sys.exit("--hybride demande les règles (--regles), et ne s'associe pas à --brut.")
-        passe = "_hybride" + passe
+        if getattr(a, "rejouer", False):
+            sys.exit("--rejouer ne s'associe pas à --hybride : deux modèles, deux suites de réponses.")
+        # « _hybride » est l'essai de 7.258 (règles seules pour choisir, avocat du diable) : on ne l'écrase pas.
+        passe = ("_hybride2_avocat" if getattr(a, "avocat", False) else "_hybride2") + passe
     return passe, brut
 
 
@@ -251,6 +262,7 @@ def _un_cas(p: _Passage, c: dict) -> tuple[list[str], dict]:
             return [f"{c['id']} : rien à rejouer ({gardees} absent)"], _ligne_en_erreur(c)
         rejouees = gardees.read_text(encoding="utf-8").split(SEPARATEUR)
     llm = _Temoin(modele, rejouees)
+    temps: dict = {}
     try:
         if p.brut:
             from ..analyse import brut
@@ -258,11 +270,12 @@ def _un_cas(p: _Passage, c: dict) -> tuple[list[str], dict]:
         else:
             # Le résultat entier des règles, pas seulement leur décision : la relecture ciblée part de leurs
             # obstacles (7.211). Les chapitres des garanties qu'elles ont trouvées s'ajoutent à la désignation (13.2).
-            regles = p.chaine.analyser(c["sinistre"]) if p.chaine else None
-            hybride = getattr(p.a, "hybride", False)
-            lecture = clauses.lire(p.base, p.a.contrat, llm, c["sinistre"], regles=regles, garder=True,
-                                   renfort=clauses.chapitres_des_regles(regles) if regles else None,
-                                   designation="regles" if hybride else "modele", avocat_du_diable=hybride)
+            if getattr(p.a, "hybride", False):
+                lecture = _hybride(p, c, llm, temps)
+            else:
+                regles = p.chaine.analyser(c["sinistre"]) if p.chaine else None
+                lecture = clauses.lire(p.base, p.a.contrat, llm, c["sinistre"], regles=regles, garder=True,
+                                       renfort=clauses.chapitres_des_regles(regles) if regles else None)
     except (ValueError, ErreurLLM) as e:  # réponse coupée ou illisible, ou panne du fournisseur (une erreur 520
         # a arrêté tout un passage du jeu « quatre », 7.207) : on le dit et on passe au cas suivant
         if isinstance(e, CleRefusee):  # une clé refusée vaut pour tous les cas : on s'arrête
@@ -274,7 +287,36 @@ def _un_cas(p: _Passage, c: dict) -> tuple[list[str], dict]:
     llm.garder(p.donnees / "debug", p.nom(c))
     if p.brut:
         return _resultat_brut(p, c, avis, llm, debut)
-    return _resultat_clauses(p, c, lecture, llm, modele, debut)
+    return _resultat_clauses(p, c, lecture, llm, modele, debut, temps)
+
+
+def _hybride(p: _Passage, c: dict, llm: _Temoin, temps: dict):
+    """Le moteur hybride (7.259). La chaîne de règles tourne dans son propre fil pendant que le modèle rapide choisit
+    les chapitres : la lecture n'attend les règles qu'au moment de joindre leurs chapitres. Le modèle rapide relit
+    aussi les obstacles des règles ; le grand modèle ne juge qu'une fois. `temps` reçoit la durée des règles, leur
+    décision et leurs chapitres, et le compte du modèle rapide, pour le bilan."""
+    from ..analyse import clauses
+    from ..llm import MistralLLM
+
+    rapide = _Temoin(MistralLLM(modele=p.a.modele_rapide, timeout=120, max_tokens=8000))
+    temps["rapide"] = rapide
+
+    def regles_du_cas():
+        debut = time.perf_counter()
+        resultat = p.chaine.analyser(c["sinistre"])
+        temps["secondes_regles"] = round(time.perf_counter() - debut, 1)
+        return resultat
+
+    with ThreadPoolExecutor(max_workers=1) as fil:
+        futur = fil.submit(regles_du_cas)
+        lecture = clauses.lire(p.base, p.a.contrat, llm, c["sinistre"], regles=futur.result, garder=True,
+                               renfort=lambda: clauses.chapitres_des_regles(futur.result()),
+                               llm_designation=rapide, llm_arbitrage=rapide, relancer=False,
+                               avocat_du_diable=getattr(p.a, "avocat", False))
+    resultat = futur.result()
+    temps["regles"] = {"decision": resultat.verdict.decision.value,
+                       "chapitres": clauses.chapitres_des_regles(resultat)}
+    return lecture
 
 
 def _ligne_en_erreur(c: dict, llm: _Temoin | None = None) -> dict:
@@ -293,13 +335,20 @@ def _entete(c: dict, obtenu: str, motif: str, debut: float) -> tuple[str, bool]:
             f"[{time.perf_counter() - debut:.0f} s]"), juste
 
 
-def _resultat_clauses(p: _Passage, c: dict, lecture, llm: _Temoin, modele, debut: float) -> tuple[list[str], dict]:
+def _resultat_clauses(p: _Passage, c: dict, lecture, llm: _Temoin, modele, debut: float,
+                      temps: dict | None = None) -> tuple[list[str], dict]:
     """Le texte et la ligne de bilan d'une lecture des clauses."""
+    temps = temps or {}
     obtenu = lecture.decision.value
     premiere, juste = _entete(c, obtenu, lecture.etat.motif, debut)
     texte = [premiere, *_afficher(lecture, p.a.detail),
              f"  tokens : {llm.envoyes} envoyés (dont {llm.cache} repris du cache), {llm.recus} reçus, en "
              f"{len(llm.reponses)} appels (réflexion du dernier : {getattr(modele, 'derniere_reflexion', 0)} caractères)"]
+    rapide = temps.get("rapide")
+    if rapide is not None:
+        texte.append(f"  hybride : règles {temps.get('secondes_regles', '?')} s ({temps['regles']['decision']}, "
+                     f"chapitres {', '.join(temps['regles']['chapitres']) or 'aucun'}) ; modèle rapide "
+                     f"{len(rapide.reponses)} appels, {rapide.envoyes} tokens envoyés, {rapide.recus} reçus")
     return texte, {"id": c["id"], "attendu": c.get("attendu"), "obtenu": obtenu, "juste": juste,
                    "motif": lecture.etat.motif, "secondes": round(time.perf_counter() - debut, 1),
                    "envoyes": llm.envoyes, "cache": llm.cache, "recus": llm.recus, "appels": len(llm.reponses),
@@ -311,6 +360,10 @@ def _resultat_clauses(p: _Passage, c: dict, lecture, llm: _Temoin, modele, debut
                    # Le moteur hybride (7.257) : qui a choisi les garanties, et les clauses que l'avocat du diable a
                    # opposées à un « couvert » (absent : il n'a pas plaidé ; vide : rien ne tenait).
                    **({"designation": lecture.designation} if getattr(lecture, "designation", "modele") != "modele" else {}),
+                   # Le moteur hybride (7.259) : le temps et la réponse des règles, et ce qu'a coûté le modèle rapide.
+                   **({"secondes_regles": temps.get("secondes_regles"), "regles": temps.get("regles"),
+                       "rapide": {"appels": len(rapide.reponses), "envoyes": rapide.envoyes, "recus": rapide.recus}}
+                      if rapide is not None else {}),
                    **({"avocat": [r.clause_id for r in lecture.plaidoirie.raisons]}
                       if getattr(lecture, "plaidoirie", None) is not None else {})}
 

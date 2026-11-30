@@ -1,5 +1,6 @@
-"""Le moteur hybride (7.257), avec un modèle factice : les garanties choisies par les règles, et l'avocat du diable
-qui relit chaque « couvert » pour y chercher une raison de refuser."""
+"""Le moteur hybride, avec un modèle factice. 7.257 : les garanties choisies par les règles, et l'avocat du diable
+qui relit chaque « couvert » pour y chercher une raison de refuser. 7.259 : un modèle rapide pour choisir les
+chapitres et relire les obstacles des règles, un seul jugement par le grand modèle, pas de relance."""
 
 from test_clauses import DECLARATION, Modele, base, jugements  # noqa: F401  (base : la fixture)
 
@@ -85,4 +86,74 @@ def test_la_commande_hybride_demande_les_regles_et_garde_son_bilan_a_part():
         juger._suffixe_et_mode(sans)
     assert "--regles" in str(arret.value)
     avec = argparse.Namespace(passage=2, consigne_jugement=None, brut=False, regles=True, hybride=True)
-    assert juger._suffixe_et_mode(avec) == ("_hybride_p2", False)
+    assert juger._suffixe_et_mode(avec) == ("_hybride2_p2", False), "« _hybride » reste l'essai de 7.258"
+    avocat_ = argparse.Namespace(passage=1, consigne_jugement=None, brut=False, regles=True, hybride=True, avocat=True)
+    assert juger._suffixe_et_mode(avocat_) == ("_hybride2_avocat", False)
+    seul = argparse.Namespace(passage=1, consigne_jugement=None, brut=False, regles=True, hybride=False, avocat=True)
+    with pytest.raises(SystemExit):
+        juger._suffixe_et_mode(seul)
+    rejeu = argparse.Namespace(passage=1, consigne_jugement=None, brut=False, regles=True, hybride=True, rejouer=True)
+    with pytest.raises(SystemExit):
+        juger._suffixe_et_mode(rejeu)
+
+
+def test_le_modele_rapide_choisit_les_chapitres_le_grand_ne_fait_que_juger(base):
+    """7.259 : la désignation part au modèle rapide, les chapitres des règles s'y ajoutent ; le grand modèle reçoit
+    un seul appel, le jugement."""
+    rapide, grand = Modele({"chapitres": ["3.1.2"], "motif": ""}), Modele(COUVRE)
+    lu = clauses.lire(base, "c1", grand, DECLARATION, regles=lambda: Decision.COUVERT, renfort=lambda: ["3.1.2.1"],
+                      llm_designation=rapide, llm_arbitrage=rapide, relancer=False)
+    assert rapide.recus[0][0] == clauses.SYSTEME_DESIGNATION and len(rapide.recus) == 1
+    assert len(grand.recus) == 1 and grand.recus[0][0] == clauses.SYSTEME_JUGEMENT
+    assert lu.decision == Decision.COUVERT
+
+
+def test_sans_relance_une_clause_oubliee_laisse_a_preciser(base):
+    """7.259 : l'exclusion oubliée n'est pas redemandée ; la réponse reste à préciser, sans un appel de plus."""
+    premiere = jugements(**{"3_1_2_1": "couvre"})
+    premiere["jugements"] = [j for j in premiere["jugements"] if j["clause"] != "3.1.2.2"]
+    rapide, grand = Modele({"chapitres": ["3.1.2"], "motif": ""}), Modele(premiere)
+    lu = clauses.lire(base, "c1", grand, DECLARATION, llm_designation=rapide, relancer=False)
+    assert len(grand.recus) == 1 and lu.relancees == [] and "3.1.2.2" in lu.etat.manquants
+    assert lu.decision == Decision.INCERTAIN
+
+
+def test_le_modele_rapide_relit_les_obstacles_des_regles(base):
+    """7.259 : la relecture ciblée part au modèle rapide ; le « couvert » tient sur la même citation exacte."""
+    from test_clauses import condition, resultat_des_regles
+
+    from couverture.models import EtatCondition as E
+
+    regles = resultat_des_regles(Decision.INCERTAIN,
+                                 condition("exclusion", "3.1.2.2", E.INCONNUE, "Les objets étaient-ils non fixés ?"))
+    revue = {"obstacles": [{"numero": 1, "avis": "ecarte",
+                            "extrait_declaration": "La tempête de samedi a emporté mes chaises de jardin"}]}
+    rapide, grand = Modele({"chapitres": ["3.1.2"], "motif": ""}, revue), Modele(COUVRE)
+    lu = clauses.lire(base, "c1", grand, DECLARATION, regles=regles, llm_designation=rapide, llm_arbitrage=rapide,
+                      relancer=False)
+    assert lu.decision == Decision.COUVERT and len(grand.recus) == 1
+    assert rapide.recus[1][0] == clauses.SYSTEME_ARBITRAGE
+
+
+def test_la_commande_hybride_fait_tourner_les_regles_et_compte_le_modele_rapide(base, monkeypatch, capsys, tmp_path):
+    """`juger --hybride` : les règles dans leur fil, le modèle rapide pour la désignation, le grand pour le jugement ;
+    la sortie dit le temps des règles et ce qu'a coûté le modèle rapide."""
+    import argparse
+    from types import SimpleNamespace
+
+    from test_clauses import resultat_des_regles
+
+    from couverture import llm
+    from couverture.cli import commun, juger
+
+    rapide, grand = Modele({"chapitres": ["3.1.2"], "motif": ""}), Modele(COUVRE)
+    monkeypatch.setattr(llm, "MistralLLM", lambda modele, **_: rapide if modele == "petit" else grand)
+    chaine = SimpleNamespace(analyser=lambda sinistre: resultat_des_regles(Decision.COUVERT))
+    monkeypatch.setattr(commun, "chaine", lambda base, contrat: chaine)
+    a = argparse.Namespace(contrat="c1", sinistre=DECLARATION, jeu=None, cas=[], modele="grand", regles=True,
+                           detail=False, echantillon=0, mesure_finale=False, paralleles=1, rejouer=False, hybride=True,
+                           modele_rapide="petit", avocat=False)
+    assert juger.executer(a, base, tmp_path) == 0
+    sortie = capsys.readouterr().out
+    assert sortie.startswith("COUVERT") and "hybride : règles" in sortie and "modèle rapide 1 appels" in sortie
+    assert len(grand.recus) == 1 and grand.recus[0][0] == clauses.SYSTEME_JUGEMENT

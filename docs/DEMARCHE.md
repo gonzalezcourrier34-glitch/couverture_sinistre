@@ -7326,7 +7326,8 @@ moins sur les 120 analyses (le prix de la prudence est accepté, dans la limite 
 
 ### 7.258 L'essai de l'hybride sur « sept » : non retenu (30 nov. 2026)
 
-Un passage sur les dix-neuf cas annoncés en 7.257, environ 1,6 $ (242 000 tokens envoyés, 181 000 reçus). On compare
+Un passage sur les dix-neuf cas annoncés en 7.257, environ 1,1 $ au tarif de Mistral Large (242 000 tokens
+envoyés, en partie repris du cache, 181 000 reçus). On compare
 au même cas jugé deux fois par la v4.
 
 **Les sept cas que la v2 couvrait à tort.** L'hybride en couvre encore un à tort : `t-a04`, que la v4 refusait
@@ -7356,6 +7357,55 @@ Ce qu'on retient : une seconde lecture « contre » attrape les couverts à tort
 « couvert » justes. Pour qu'elle serve, il faudrait qu'une raison ne tienne que si elle cite un fait de la
 déclaration (pas une question ouverte), ce qui retirerait `t-a15`, `t-b18` et `t-d18` mais aussi `t-b08` et
 `t-d06`. C'est une hypothèse à écrire et à mesurer sur un jeu jamais vu, pas une retouche à faire sur « sept ».
+
+### 7.259 Le moteur hybride, refait pour aller vite : une minute par cas (30 nov. 2026)
+
+**Le but change.** Le moteur hybride ne doit pas d'abord attraper des couverts à tort : il doit répondre en une
+minute, sans perdre en justesse. La v4 en est loin : sur les 120 analyses de « sept », **2 min 42 par cas en
+médiane** (premier quart 2 min 13, dernier quart 3 min 19), aucune sous la minute, jusqu'à 6 min 15.
+
+**Où passe le temps.** Le temps suit les tokens que le modèle écrit (corrélation 0,83), à 80 par seconde environ, et
+ces tokens sont surtout sa réflexion. Le dossier envoyé compte peu. Ce qui coûte, c'est le nombre d'appels au grand
+modèle, chacun avec sa réflexion : 2 appels (choisir, juger) donnent 2 min 27 en médiane (83 cas), 3 appels (une
+relance de plus) 3 min 19 (36 cas). La chaîne de règles, elle, répond en 3 à 4 s (sa lecture des faits par Mistral
+Medium, puis Prolog en moins de 10 ms). Dans l'essai de 7.258, les cas jugés en un seul appel au grand modèle ont pris
+33 s, 42 s, 54 s, 85 s et 138 s : la minute est à portée, ce sont les appels ajoutés qui l'éloignent.
+
+**Ce que le moteur hybride prend à chacun.**
+
+1. **Aux règles** : la vitesse et la stabilité. Elles tournent dans leur propre fil, en même temps que le choix des
+   chapitres, et leurs garanties s'ajoutent à ce choix comme dans la v4 (13.2). Leur décision contresigne le
+   « couvert », comme dans la v4.
+2. **À un modèle rapide** (Mistral Small, sans réflexion) : les deux tâches courtes. Choisir les chapitres sur le
+   sommaire, et relire les obstacles des règles quand la lecture couvre et les règles non (7.211), avec la même
+   exigence d'une phrase de la déclaration retrouvée mot pour mot.
+3. **Au grand modèle** : le jugement clause par clause, avec ses citations contrôlées, **en un seul appel**.
+4. **Rien n'est redemandé.** Une clause restée sans jugement laisse la réponse « à préciser » au lieu d'une relance,
+   qui coûtait une minute. L'avocat du diable n'en fait pas partie (7.258) ; `--avocat` le remet, pour comparer.
+
+Ce qui change par rapport à 7.257 : les règles ne choisissent plus seules (c'est ce qui avait perdu `t-a09`, où elles
+ont désigné les dégâts des eaux au lieu de l'action de l'électricité) ; le modèle rapide choisit avec elles. Le
+bilan garde désormais, pour chaque cas, la durée et la réponse des règles, et leurs chapitres : on verra où elles se
+trompent de garantie. **Le vocabulaire Prolog ne sera réécrit que là où ces bilans montrent une erreur des règles**,
+et la réécriture se mesure sur un jeu qu'elle n'a pas vu.
+
+**Le prix attendu, dit avant de mesurer.** Sans relance, plus de « à préciser » (36 des 120 analyses de la v4 ont été
+relancées) ; Small peut oublier un chapitre que Large trouvait, les règles en rattrapant une partie.
+
+**Le critère, écrit avant toute mesure.** Sur un même jeu, l'hybride face à la v4 :
+
+- **temps médian par cas : 60 s au plus**, quatre cas à la fois comme la v4 ;
+- **couverts à tort : pas plus que la v4** ; refus à tort : pas plus que la v4 ;
+- **réponses justes : au plus 3 de moins sur 60**.
+
+**L'ordre.** D'abord un passage complet de « sept » (environ 2 $) : le temps s'y mesure sans biais, puisque la vitesse
+ne dépend pas d'avoir vu le jeu, et la justesse se compare aux deux passages de la v4, à titre indicatif seulement
+(« sept » a servi à régler). Si le temps passe et que la justesse ne s'effondre pas, la mesure qui compte : « huit »,
+le jeu jamais vu, l'hybride et la v4 un passage chacun (environ 7 $).
+
+Code sur la branche `hybride`, sans déploiement : le site reste en v25, avec la v4. Commande :
+`couverture juger --contrat … --jeu sept --regles --hybride` (bilan au suffixe `_hybride2`, pour ne pas écraser
+l'essai de 7.258).
 
 ## 8. Ce qui reste à faire
 

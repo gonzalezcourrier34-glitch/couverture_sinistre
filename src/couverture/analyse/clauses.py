@@ -281,7 +281,7 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
          llm_designation: LLM | None = None, garder: bool = False, suivi: Callable | None = None,
          chapitres: list[str] | None = None, renfort: Callable | list | None = None,
          precedents: list[jugement.Jugement] | None = None, designation: str = "modele",
-         avocat_du_diable: bool = False) -> Lecture:
+         avocat_du_diable: bool = False, llm_arbitrage: LLM | None = None, relancer: bool = True) -> Lecture:
     """L'analyse d'une déclaration par la lecture des clauses. `regles` : la réponse de la chaîne de règles sur
     la même déclaration, pour la contresignature (rien : la lecture tient seule) ; ou une fonction qui la rend,
     appelée au moment de contresigner, pour que la chaîne tourne pendant la lecture. Une simple décision suffit à
@@ -298,7 +298,12 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     Le moteur hybride (7.257) : `designation="regles"` prend les garanties que les règles ont trouvées (`renfort`) au
     lieu de demander la désignation au modèle, et ne la lui demande que si les règles n'en ont trouvé aucune ;
     `avocat_du_diable=True` fait relire, sur une réponse « couvert », les clauses des garanties qui couvrent par une
-    passe qui ne cherche qu'une raison de refuser (`avocat.plaider`) : une raison qui tient rend « à préciser »."""
+    passe qui ne cherche qu'une raison de refuser (`avocat.plaider`) : une raison qui tient rend « à préciser ».
+
+    Le moteur hybride rapide (7.259) : `llm_designation` et `llm_arbitrage`, un modèle rapide pour les deux tâches
+    courtes (choisir les chapitres sur le sommaire, dire si la déclaration écarte un obstacle des règles), le grand
+    modèle ne gardant que le jugement ; `relancer=False` ne redemande pas les clauses restées sans jugement : elles
+    laissent la réponse « à préciser », sans un appel de plus."""
     suivre = suivi or (lambda etape, detail=None: None)
     clauses = base.clauses(contrat_id)
     garanties = attendu.garanties(base, contrat_id)
@@ -362,7 +367,7 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     # quatre-vingts clauses, ou une citation inexacte, ne doit pas coûter la réponse entière.
     oubliees = a_juger - {j.clause_id for j in gardes}
     relancees: list[str] = []
-    if oubliees:
+    if oubliees and relancer:
         relancees = sorted(oubliees)
         seconde = [c for c in pieces if c.id in oubliees or c.id in lexique]
         rendus = jugement.depuis_reponse(extraire_json(completer_avec_schema(
@@ -408,7 +413,7 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
         # La lecture couvre, les règles non, et elles disent pourquoi : on relit ces seuls obstacles (7.211). Le
         # « couvert » ne tient que si la déclaration écarte chacun d'eux, citation exacte à l'appui.
         par_tout = {c.id: c for c in clauses}
-        tient, revue = arbitrage_cible(llm, obstacles, par_tout, regles, declaration)
+        tient, revue = arbitrage_cible(llm_arbitrage or llm, obstacles, par_tout, regles, declaration)
         if tient:
             decision = Decision.COUVERT
             desaccord = (f"les règles traduites répondaient « {jugement.DITE[regles]} » ; relus un à un, leurs obstacles sont "

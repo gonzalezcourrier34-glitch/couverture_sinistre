@@ -483,7 +483,7 @@ La lecture des clauses se mesure avec `juger`, une passe par jeu (elle coûte 8 
 uv run couverture juger --contrat assureur-a-habitation-2025 --jeu quatre --regles   # contresignée par les règles
 uv run couverture juger --contrat assureur-a-habitation-2025 --jeu quatre --rejouer  # rejoue les réponses gardées : seuls les appels nouveaux sont payés
 uv run couverture juger --contrat assureur-a-habitation-2025 --jeu cinq --brut --paralleles 1   # la référence : un appel, tout le contrat
-uv run couverture juger --contrat assureur-a-habitation-2025 --jeu sept --regles --hybride      # le moteur hybride (branche « hybride », 7.257)
+uv run couverture juger --contrat assureur-a-habitation-2025 --jeu sept --regles --hybride      # le moteur hybride : un appel au grand modèle (branche « hybride », 7.259)
 uv run couverture journal --jours 30                                                  # le journal des analyses, par jour
 ```
 
