@@ -7604,6 +7604,38 @@ avec des humains à la décision.
 - PYMNTS, *Insurance Claims Lose the Paper Chase as AI Gets to Work*, 2026 :
   https://www.pymnts.com/insurance/2026/insurance-claims-lose-the-paper-chase-as-ai-gets-to-work/
 
+### 7.265 Pourquoi les règles seules couvrent à tort : le diagnostic des huit cas (30 nov. 2026)
+
+**Le fait.** Les huit couverts à tort des règles seules sur A et B de « sept » (7.264), repassés par la chaîne de
+règles avec le détail des faits lus (`couverture analyser --jeu sept --cas …`, environ 0,10 $ de Mistral Medium).
+Un cas, `t-a16`, rend cette fois « à préciser » au lieu de « couvert » : la lecture des faits varie d'une fois à
+l'autre.
+
+| Cas | Ce qui se passe | Cause |
+|---|---|---|
+| `t-a14` (mazout chez le voisin) | l'exclusion du contrôle des citernes (2.5-a) est écrite, mais marquée « non demandée » | choix de conception |
+| `t-b08` (vieux radiateur) | l'exclusion de la corrosion visible (3.1.4.2) est écrite, mais marquée « non demandée » | choix de conception |
+| `t-a10` (ordinateur chez les parents) | le salon des parents est lu `lieu = logement`, comme le logement assuré | vocabulaire trop étroit |
+| `t-a16` (vol dans un gîte loué) | le gîte est lu comme le logement ; « appareil photo » n'est pas une valeur de `bien` | vocabulaire trop étroit |
+| `t-b15` (disques confiés par le frère) | l'exclusion des biens d'autrui (3.1.6.2) est écrite avec `proprietaire = hote`, et le vocabulaire ne connaît que l'assuré et l'hôte | vocabulaire trop étroit |
+| `t-a04` (parquet d'un propriétaire d'appartement) | rien ne dit qu'un propriétaire d'appartement n'assure que son contenu (1.1) | règle absente |
+| `t-b19` (ordinateur, déclaré après trois semaines) | le délai de déclaration du matériel multimédia (3.1.7.4) n'est pas traduit ; le modèle a inventé une variable | règle absente |
+| `t-b07` (pompe du lave-vaisselle) | l'exclusion de l'appareil à l'origine du sinistre est écrite, mais le fait n'a pas été lu | fait mal lu |
+
+**Ce que cela dit.** Une seule erreur sur huit vient de la lecture des faits. Les autres viennent des règles : deux
+d'un choix de conception, trois d'un vocabulaire qui ne sait pas dire « ailleurs qu'à l'adresse assurée » ni
+« un bien confié par un tiers », deux d'articles non traduits. Ce sont des notions générales (le lieu, la propriété
+du bien, le délai), pas des retouches propres à un cas : elles toucheraient d'autres sinistres que ceux-ci.
+
+**Le choix de conception.** Le moteur ne pose pas la question d'une exclusion « à prouver par l'assureur » quand le
+fait est inconnu : il couvre, sous réserve (règle 7 de `moteur.pl`, la charge de la preuve). Les annotateurs, eux,
+attendent « à préciser » sur ces deux cas, et la lecture par Large pose la question. C'est une décision de métier,
+pas un défaut : la garder, ou faire de ces exclusions des questions.
+
+**La suite, à décider.** Élargir le vocabulaire (le lieu hors de l'adresse assurée, le bien confié), traduire les
+deux articles manquants, et trancher le choix de conception ; puis mesurer, sur « huit » seulement, les règles et la
+cascade, puisque ces huit cas ont servi à trouver les causes.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
