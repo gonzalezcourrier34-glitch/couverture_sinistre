@@ -7448,6 +7448,77 @@ paquet mais repris en partie du cache), comparé aux deux passages de la v4, le 
 indicatif. Puis « huit », le jeu jamais vu, l'hybride et la v4 un passage chacun (environ 8 $). `--sans-avocat` mesure,
 si besoin, ce que l'avocat apporte.
 
+### 7.261 La version hybride sur « sept » : deux fois plus lente que la v4, et cinq fois le prix annoncé (30 nov. 2026)
+
+**Le fait.** « sept » avec la version de 7.260 (30 nov., en fin de matinée) : A et B en entier, D arrêté
+à la main après 16 cas sur 20, plus rien n'avançant. Ce sont des cas déjà vus : un essai.
+
+| | Hybride (56 cas) | v4 (120 analyses, 7.259) |
+|---|---|---|
+| Temps médian par cas | **5 min 13** (A 4 min 49, B 3 min 42, D 9 min 20) | 2 min 42 |
+| Sous la minute | 2 sur 56 | 0 |
+| Justes | A 14/20, B 13/20, D 7/16 | environ 14/20 par contrat et par passage |
+| Couverts à tort | 2 (`t-b08`, `t-d06`) | 3 en deux passages |
+| Refus à tort | 0 | 2 en deux passages |
+
+**Le critère de 7.259 n'est pas tenu** : le temps, qui était le but, a doublé. La justesse reste celle de la v4, les
+couverts à tort aussi rares.
+
+**Le coût : environ 14 $, pour 3 $ annoncés** (9,1 millions de tokens envoyés, dont 2,7 repris du cache, 1,2 million
+reçus, au tarif de Mistral Large). L'estimation partait d'un dossier de la taille de la v4 ; elle n'a pas été
+vérifiée sur un premier cas avant de lancer le reste. C'est la leçon pratique : un réglage qui change le nombre
+d'appels se lance sur un contrat, on lit le coût réel, puis on décide des autres.
+
+**Pourquoi.**
+
+1. **Mistral Small choisit trop large.** 93 clauses au dossier en médiane, contre environ 55 avec la v4 ; sur D
+   jusqu'à 256 clauses et 67 garanties (`t-d02`). Le choix de Large était précis, et c'est lui qui gardait le
+   dossier petit.
+2. **Chaque paquet renvoie tout le dossier**, et un gros dossier fait beaucoup de paquets : jusqu'à 18 appels pour un
+   cas, plus d'un million de tokens envoyés pour `t-d02` et `t-d14`.
+3. **Les appels se font la queue chez le fournisseur.** Quatre cas à la fois, chacun avec ses paquets : des dizaines
+   de requêtes ensemble sur une seule clé. Les règles, 3 à 4 s quand elles sont seules, ont attendu 71 s en médiane
+   et jusqu'à 7 min 12. Le parallélisme ne raccourcit rien quand le goulot est le fournisseur.
+4. **La réflexion de Large ne raccourcit pas avec la liste** : 11 000 à 56 000 tokens reçus par cas, plus que la v4.
+
+**Ce que cela décide.** La version de 7.260 n'est pas retenue. La vitesse viendra de moins d'appels au grand modèle
+et d'un dossier plus petit, pas de plus d'appels ensemble. Le code reste sur la branche, non fusionné.
+
+### 7.262 La cascade : Mistral Medium d'abord, Mistral Large seulement quand il le faut (30 nov. 2026)
+
+**L'idée.** Mistral Medium juge une déclaration en 13 à 29 s (7.198) ; il a raté trois cas de B parce qu'il
+n'appliquait pas les définitions du lexique, que Large applique (7.199). La cascade garde la réponse de Medium quand
+on peut s'y fier, et appelle Large pour le reste. Elle avait été écartée en 7.201 parce qu'il fallait une mesure de
+plus, non parce qu'elle avait échoué.
+
+**La règle d'acceptation, écrite avant toute mesure** (`mesure.cascade.accepter`) : la réponse de Medium est gardée
+si elle est ferme (« couvert » ou « non couvert ») **et** que la chaîne de règles, qui ne partage rien avec la
+lecture, répond la même chose. Un « à préciser », un désaccord, ou pas de réponse des règles : Large. Le risque
+connu : un couvert à tort que Medium et les règles signent ensemble passe, comme il passe dans la v4 quand Large et les
+règles se trompent ensemble ; et un refus à tort signé par les deux aussi (le trampoline de 7.199 en était un).
+
+**Mesurer sans rien rejouer.** Les deux passages de la v4 (Large) sur « sept » sont déjà là, avec leur temps. Il
+suffit de faire juger « sept » par Medium (`couverture juger --modele mistral-medium-2604 --regles`), puis
+`couverture cascade` calcule, sans appel, ce que la cascade aurait répondu : la réponse de Medium où la règle
+l'accepte, celle de Large ailleurs. Deux temps : lancés ensemble (on n'attend Large que si Medium est refusé), ou
+l'un après l'autre (Large n'est appelé qu'après le refus, et coûte moins). Le bilan de `juger` garde désormais la
+décision des règles (`decision_regles`), dont la règle a besoin.
+
+**Le critère, écrit avant toute mesure**, la cascade face à la v4 (premier passage) sur le même jeu :
+
+- couverts à tort : pas plus que la v4 ; refus à tort : pas plus que la v4 ;
+- justes : au plus 3 de moins sur 60 ;
+- temps médian par cas, lancés ensemble : 60 s au plus.
+
+**Le prix.** Sur les cinq cas que Medium a jugés en novembre, 3,6 centimes par cas en moyenne : « sept » entier,
+environ 2,5 $ avec la lecture des faits par les règles. **On lance A seul d'abord**, on lit les tokens réels, et
+on ne fait B et D que si le coût par cas reste de cet ordre (7.261). Si « sept » passe, la mesure qui compte se fait
+sur « huit », le jeu jamais vu : Large (la v4, qui sert aussi de référence) et Medium, un passage chacun.
+
+**Ce qui n'est pas encore écrit** : la cascade « en vrai », pour le site, qui lance Medium puis Large. Elle ne vaut
+d'être écrite que si la mesure la retient. À noter aussi : `mistral-medium-2604` est déprécié par Mistral, retiré le
+30 avril 2027 (7.145) ; une mise en service demanderait de rejouer la mesure avec son remplaçant.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de

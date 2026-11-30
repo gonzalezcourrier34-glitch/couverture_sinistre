@@ -291,6 +291,8 @@ def _un_cas(p: _Passage, c: dict) -> tuple[list[str], dict]:
                 lecture = _hybride(p, c, llm, temps)
             else:
                 regles = p.chaine.analyser(c["sinistre"]) if p.chaine else None
+                if regles is not None:
+                    temps["decision_regles"] = regles.verdict.decision.value
                 lecture = clauses.lire(p.base, p.a.contrat, llm, c["sinistre"], regles=regles, garder=True,
                                        renfort=clauses.chapitres_des_regles(regles) if regles else None)
     except (ValueError, ErreurLLM) as e:  # réponse coupée ou illisible, ou panne du fournisseur (une erreur 520
@@ -370,6 +372,10 @@ def _resultat_clauses(p: _Passage, c: dict, lecture, llm: _Temoin, modele, debut
                    "motif": lecture.etat.motif, "secondes": round(time.perf_counter() - debut, 1),
                    "envoyes": llm.envoyes, "cache": llm.cache, "recus": llm.recus, "appels": len(llm.reponses),
                    "relancees": lecture.relancees,
+                   # La réponse des règles seules, pour la cascade (7.262) : sa règle d'acceptation la compare à celle de
+                   # la lecture.
+                   **({"decision_regles": temps.get("decision_regles") or (temps.get("regles") or {}).get("decision")}
+                      if temps.get("decision_regles") or temps.get("regles") else {}),
                    # Les clauses qui fondent la réponse : pour voir, d'une passe à l'autre, si la même décision
                    # s'appuie sur les mêmes clauses (7.220).
                    "clauses": sorted({j.clause_id for j in [*lecture.etat.couvrent, *lecture.etat.excluent,
