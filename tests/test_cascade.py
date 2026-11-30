@@ -82,3 +82,30 @@ def test_le_bilan_de_juger_garde_la_decision_des_regles(base, monkeypatch, capsy
     assert bilans, "le bilan est écrit"
     cas = json.loads(bilans[0].read_text(encoding="utf-8"))["cas"]
     assert cas[0]["decision_regles"] == "INCERTAIN"
+
+
+def test_analyser_les_cas_d_un_jeu_vu_et_pas_d_un_jeu_jamais_vu(base, monkeypatch, capsys, tmp_path):
+    """`couverture analyser --jeu --cas` : l'attendu et l'analyse des règles pour chaque cas ; un jeu jamais vu est
+    refusé (7.265)."""
+    import pytest
+    from types import SimpleNamespace
+
+    from test_clauses import DECLARATION, resultat_des_regles
+
+    from couverture.cli import analyser
+    from couverture.mesure import evaluation
+    from couverture.models import Decision
+
+    monkeypatch.setattr(evaluation, "fichiers_jeu", lambda donnees, contrat, jeu: ("s", "a"))
+    monkeypatch.setattr(evaluation, "charger_cas",
+                        lambda s, a: [{"id": "x1", "sinistre": DECLARATION, "attendu": "COUVERT"}])
+    monkeypatch.setattr(analyser, "chaine", lambda base, contrat: SimpleNamespace(
+        analyser=lambda texte: resultat_des_regles(Decision.INCERTAIN)))
+    monkeypatch.setattr(analyser, "afficher", lambda r: f"réponse : {r.verdict.decision.value}")
+    a = argparse.Namespace(contrat="c1", sinistre=None, jeu="sept", cas=["x1"], json=False, detail=True)
+    assert analyser.executer(a, base, tmp_path) == 0
+    sortie = capsys.readouterr().out
+    assert "=== x1 (attendu COUVERT)" in sortie and "réponse : INCERTAIN" in sortie
+    with pytest.raises(SystemExit):
+        analyser.executer(argparse.Namespace(contrat="c1", sinistre=None, jeu="huit", cas=["x1"], json=False,
+                                             detail=True), base, tmp_path)

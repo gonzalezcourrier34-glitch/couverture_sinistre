@@ -7547,6 +7547,63 @@ minute, parce que tout ce qui est juste passe par la réflexion de Large. Ce qui
 trois environ, une réponse ferme en 20 s quand Medium et les règles concordent, à afficher en attendant Large, ce qui
 demanderait un déploiement et une mesure sur un jeu jamais vu. La v4 reste en service.
 
+### 7.264 Ce que font les autres : la recherche et les assureurs (30 nov. 2026)
+
+Après trois essais pour accélérer la v4 (7.257 à 7.263), une recherche sur ce que font les autres, pour situer le
+résultat. Les sources sont en fin de section ; les chiffres sont les leurs, pas des mesures du projet.
+
+**La recherche va vers des règles qui couvrent tout le contrat.** Une équipe liée à Stanford traduit des contrats
+d'assurance en Prolog avec un modèle, puis fait répondre la logique aux questions de couverture : les modèles seuls,
+écrivent-ils, n'ont pas encore la justesse ni la constance qu'il faut sur des contrats complexes. Un article de 2026
+va plus loin : le modèle ne sert qu'une fois, pour compiler le contrat en graphe logique ; à chaque question, un petit
+modèle choisit les clauses et un moteur déterministe calcule la réponse, avec sa trace. Sur leurs contrats (des
+contrats commerciaux et un contrat santé, pas d'assurance habitation), 99,5 % de réponses justes contre 58 à 83 % pour
+de grands modèles seuls, environ 27 s par cas contre environ 164 s pour les modèles qui réfléchissent, et dix fois
+moins de tokens. C'est l'architecture de la chaîne de règles du projet. Nos règles traduisent déjà presque tous les événements des
+contrats A, B et D ; elles ne font pourtant, seules, qu'environ 10 réponses justes sur 20 sur « sept », avec 3 à 4
+couverts à tort par contrat (leur décision, gardée dans les bilans de 7.261 et 7.263). L'écart ne vient donc pas des
+événements non traduits, mais de la profondeur : des exclusions et des conditions qui demandent un jugement (un défaut
+d'entretien, une infiltration par un mur extérieur) et des faits mal lus dans la déclaration. Les contrats de
+l'article, eux, sont faits de seuils, de procédures et de formules, plus faciles à rendre en logique.
+
+**Les cascades : l'accord de modèles différents comme signal.** Les travaux sur les cascades (un petit modèle d'abord,
+le grand quand il le faut) trouvent que l'accord entre des modèles différents est un meilleur signal de fiabilité
+que la confiance d'un seul modèle, dont les scores sont mal calibrés et dont le seuil se règle domaine par domaine.
+C'est ce que 7.263 a observé à petite échelle : Medium et les règles d'accord, six réponses justes sur six.
+
+**Chez les assureurs, le tri, et des humains pour décider.** Une analyse manuelle d'un sinistre dommages, de la
+déclaration à la décision, prend de l'ordre de 70 minutes selon un éditeur du secteur ; le traitement entièrement
+automatique reste sous les 10 % des sinistres en moyenne. Le schéma courant est un tri à la déclaration : les cas
+simples, à la couverture claire, passent sans intervention ; les autres vont à un gestionnaire. Les plus avancés
+annoncent 40 % de sinistres réglés aussitôt (Lemonade) ou des délais passés de jours à minutes (Allianz Partners),
+avec des humains à la décision.
+
+**Ce que cela dit du projet.**
+
+- Deux minutes pour une analyse argumentée, clause citée, n'est pas lent au regard de la pratique ; le chiffre à
+  montrer est celui-là, à côté des 70 minutes d'une analyse manuelle.
+- La cascade de 7.263 est un tri : un cas sur trois environ tranché en 20 s quand deux moteurs indépendants
+  concordent, le reste lu en entier. C'est la forme que le métier connaît.
+- La piste de fond pour la vitesse et la justesse ensemble n'est pas un modèle plus rapide, mais des règles plus
+  profondes : les exclusions et conditions qui manquent, et une lecture des faits plus sûre. Le premier pas est un
+  diagnostic des couverts à tort des règles seules : règle manquante, ou fait mal lu ? Ce serait un chantier en soi,
+  à mesurer sur un jeu jamais vu.
+
+**Sources.**
+
+- Kant et al., *Towards Robust Legal Reasoning: Harnessing Logical LLMs in Law*, 2025 : https://arxiv.org/abs/2502.17638
+- *Accurate Legal Reasoning at Scale: Neuro-Symbolic Offloading and Structural Auditability for Robust Legal
+  Adjudication*, 2026 : https://arxiv.org/abs/2605.02472
+- *Semantic Agreement Enables Efficient Open-Ended LLM Cascades*, 2025 : https://arxiv.org/abs/2509.21837
+- *Conformal Cascade: Distribution-Free Accuracy Guarantees for Multi-Tier LLM Inference*, 2026 :
+  https://arxiv.org/abs/2607.25018
+- Decerto, *AI Claims Processing: The Complete 2026 Guide for US Carriers* :
+  https://decerto.com/eu/post/ai-claims-processing-the-complete-2026-guide-for-us-carriers
+- LlamaIndex, *Claims triage automation* : https://www.llamaindex.ai/glossary/claims-triage-automation
+- Insurance.com, *What is AI claims processing?* : https://www.insurance.com/auto-insurance/ai-insurance-claims/
+- PYMNTS, *Insurance Claims Lose the Paper Chase as AI Gets to Work*, 2026 :
+  https://www.pymnts.com/insurance/2026/insurance-claims-lose-the-paper-chase-as-ai-gets-to-work/
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
