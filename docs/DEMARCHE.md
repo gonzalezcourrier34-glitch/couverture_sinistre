@@ -7407,6 +7407,47 @@ Code sur la branche `hybride`, sans déploiement : le site reste en v25, avec la
 `couverture juger --contrat … --jeu sept --regles --hybride` (bilan au suffixe `_hybride2`, pour ne pas écraser
 l'essai de 7.258).
 
+### 7.260 La version hybride retenue : chaque moteur à sa place, du début à la fin (30 nov. 2026)
+
+Avant toute mesure de 7.259, on va plus loin, en partant de trois constats : le temps suit ce que le modèle **écrit**,
+pas ce qu'on lui envoie (7.259) ; les règles répondent en 3 à 4 s et toujours de même ; l'avocat du diable a échoué
+parce qu'il pouvait soupçonner sans fait (7.258). La version hybride devient celle-ci :
+
+| Quand | Ce qui se passe | Moteur |
+|---|---|---|
+| 0 → ~5 s | Les règles lisent les faits et décident ; Mistral Small choisit les chapitres ; les deux à la fois | règles + modèle rapide |
+| ensuite | Le jugement clause par clause, **partagé en appels d'au plus 15 clauses lancés ensemble** ; chacun voit tout le dossier, ne juge que sa part | Mistral Large |
+| en même temps | **L'avocat du diable discipliné** relit les clauses à juger | Mistral Large |
+| ensuite | Logique fixe, contrôle des citations ; « couvert » seulement si les règles le disent aussi ; obstacles des règles relus par Small ; **relance des seules clauses oubliées** | code, règles, modèle rapide |
+| plus tard (site) | Réponse provisoire des règles affichée en 5 s ; réponses du client changées en faits pour les règles, décision recalculée en 3 s | règles |
+
+**Le jugement partagé.** Une réponse est longue parce qu'elle juge des dizaines de clauses d'un coup, et c'est sa
+longueur qui fait attendre. Trois appels qui en jugent chacun un tiers, lancés ensemble : on attend le plus lent, pas
+la somme. Une liste courte devrait aussi faire moins d'oublis, donc moins de relances. Un appel ne compte que pour sa
+part : une clause d'un autre paquet qu'il juge au passage est ignorée. L'hypothèse à vérifier : que la réflexion de
+Large raccourcisse avec la liste ; si elle ne raccourcit pas, le gain de temps sera faible.
+
+**L'avocat discipliné.** Il part avec le jugement, donc sans coût en temps (un appel de plus en tokens). Une exclusion
+qu'il **établit par une phrase de la déclaration retrouvée mot pour mot** (le contrôle des jugements) retire le
+« couvert », qui devient « à préciser » ; une simple question devient un **point à confirmer**, affiché à côté du
+« couvert », qui ne change pas la décision. Sur l'essai de 7.258, il aurait gardé `t-a15`, `t-b18` et `t-d18`
+« couvert » avec un point à confirmer ; il aurait aussi perdu `t-b08` et `t-d06`, retirés là sur de simples
+questions : c'est le prix de la discipline.
+
+**Ce qui reste de 7.259.** La relance revient, réduite aux clauses oubliées : avec des listes courtes, elle devrait
+être rare et brève. Le critère est celui de 7.259, inchangé : temps médian de 60 s au plus par cas, quatre cas à la
+fois ; pas plus de couverts à tort ni de refus à tort que la v4 ; au plus 3 réponses justes de moins sur 60. Avec
+`--paquets 15` et l'avocat, un cas lance jusqu'à quatre appels à la fois ; si le fournisseur en refuse (trop de
+requêtes), repasser avec `--paralleles 2`, et le dire.
+
+**Ce qui n'est pas encore écrit** : la réponse provisoire en 5 s et les réponses du client traitées par les règles
+touchent le site ; elles viendront après la mesure, avec un déploiement décidé à part.
+
+**L'ordre et le prix.** « sept » en entier (environ 3 $ : un appel de plus pour l'avocat, le dossier envoyé à chaque
+paquet mais repris en partie du cache), comparé aux deux passages de la v4, le temps pour de vrai, la justesse à titre
+indicatif. Puis « huit », le jeu jamais vu, l'hybride et la v4 un passage chacun (environ 8 $). `--sans-avocat` mesure,
+si besoin, ce que l'avocat apporte.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de

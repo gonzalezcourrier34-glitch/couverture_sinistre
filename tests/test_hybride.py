@@ -87,9 +87,11 @@ def test_la_commande_hybride_demande_les_regles_et_garde_son_bilan_a_part():
     assert "--regles" in str(arret.value)
     avec = argparse.Namespace(passage=2, consigne_jugement=None, brut=False, regles=True, hybride=True)
     assert juger._suffixe_et_mode(avec) == ("_hybride2_p2", False), "« _hybride » reste l'essai de 7.258"
-    avocat_ = argparse.Namespace(passage=1, consigne_jugement=None, brut=False, regles=True, hybride=True, avocat=True)
-    assert juger._suffixe_et_mode(avocat_) == ("_hybride2_avocat", False)
-    seul = argparse.Namespace(passage=1, consigne_jugement=None, brut=False, regles=True, hybride=False, avocat=True)
+    sans = argparse.Namespace(passage=1, consigne_jugement=None, brut=False, regles=True, hybride=True,
+                              sans_avocat=True)
+    assert juger._suffixe_et_mode(sans) == ("_hybride2_sans_avocat", False)
+    seul = argparse.Namespace(passage=1, consigne_jugement=None, brut=False, regles=True, hybride=False,
+                              sans_avocat=True)
     with pytest.raises(SystemExit):
         juger._suffixe_et_mode(seul)
     rejeu = argparse.Namespace(passage=1, consigne_jugement=None, brut=False, regles=True, hybride=True, rejouer=True)
@@ -135,9 +137,72 @@ def test_le_modele_rapide_relit_les_obstacles_des_regles(base):
     assert rapide.recus[1][0] == clauses.SYSTEME_ARBITRAGE
 
 
+class Routeur:
+    """Un modèle factice pour les appels simultanés (7.260) : la réponse dépend de la consigne, pas de l'ordre
+    d'arrivée. Le jugement rend les effets donnés, pour les seules clauses marquées « à juger » dans le message."""
+
+    def __init__(self, effets=None, raisons=(), chapitres=("3.1.2",)):
+        self.effets, self.raisons, self.chapitres, self.recus = effets or {}, list(raisons), list(chapitres), []
+
+    def completer(self, systeme, message):
+        import json
+
+        self.recus.append((systeme, message))           # list.append ne se mélange pas entre fils
+        if systeme == clauses.SYSTEME_DESIGNATION:
+            return json.dumps({"chapitres": self.chapitres, "motif": ""})
+        if systeme == avocat.SYSTEME_AVOCAT:
+            return json.dumps({"raisons": self.raisons}, ensure_ascii=False)
+        tous = jugements(**self.effets)["jugements"]
+        return json.dumps({"jugements": [j for j in tous if f"[{j['clause']}] (à juger)" in message]},
+                          ensure_ascii=False)
+
+    def appels(self, systeme):
+        return [m for s, m in self.recus if s == systeme]
+
+
+def test_les_clauses_a_juger_se_partagent_en_paquets_par_garantie():
+    """`decouper` : au plus N clauses par paquet, une garantie gardée ensemble tant qu'elle tient, les paquets
+    petits regroupés."""
+    from types import SimpleNamespace as A
+
+    attendues = [A(clause_id=i, garantie=g) for g, i in
+                 [("t", "1"), ("t", "2"), ("t", "3"), ("v", "4"), ("v", "5"), ("w", "6"), ("t", "1")]]
+    paquets = clauses.decouper(attendues, {"1", "2", "3", "4", "5", "6"}, 3)
+    assert paquets == [{"1", "2", "3"}, {"4", "5", "6"}]
+    assert clauses.decouper(attendues, {"1", "2", "3"}, 2) == [{"1", "2"}, {"3"}]
+
+
+def test_le_jugement_part_en_plusieurs_appels_et_la_decision_ne_change_pas(base):
+    """7.260 : une clause par appel, tous lancés ensemble ; la décision est celle d'un seul appel."""
+    modele = Routeur({"3_1_2_1": "couvre", "3_1_2_2": "exclut"})
+    lu = clauses.lire(base, "c1", modele, DECLARATION, paquets=1)
+    juges = modele.appels(clauses.SYSTEME_JUGEMENT)
+    assert lu.paquets == len(juges) > 1 and lu.decision == Decision.NON_COUVERT and not lu.relancees
+
+
+def test_l_avocat_discipline_ne_retire_le_couvert_que_sur_un_fait_de_la_declaration(base):
+    """7.260 : une exclusion que l'avocat établit par une phrase de la déclaration retire le « couvert » ; une simple
+    question reste un point à confirmer, et le « couvert » tient."""
+    etablie = raison(effet="exclut", declaration="Rien n'était fixé", question="")
+    modele = Routeur({"3_1_2_1": "couvre"}, raisons=[etablie])
+    lu = clauses.lire(base, "c1", modele, DECLARATION, regles=Decision.COUVERT, avocat_discipline=True)
+    assert lu.decision == Decision.INCERTAIN and "fait de la déclaration" in lu.desaccord
+    assert len(modele.appels(avocat.SYSTEME_AVOCAT)) == 1
+    question_ = Routeur({"3_1_2_1": "couvre"}, raisons=[raison()])
+    lu = clauses.lire(base, "c1", question_, DECLARATION, regles=Decision.COUVERT, avocat_discipline=True)
+    assert lu.decision == Decision.COUVERT and lu.points == ["Les chaises étaient-elles fixées ?"]
+
+
+def test_l_avocat_discipline_ne_change_rien_a_un_refus(base):
+    """Sur un refus, l'avocat ne pèse pas, et aucun point à confirmer ne s'affiche."""
+    modele = Routeur({"3_1_2_1": "couvre", "3_1_2_2": "exclut"}, raisons=[raison()])
+    lu = clauses.lire(base, "c1", modele, DECLARATION, avocat_discipline=True)
+    assert lu.decision == Decision.NON_COUVERT and lu.points == []
+
+
 def test_la_commande_hybride_fait_tourner_les_regles_et_compte_le_modele_rapide(base, monkeypatch, capsys, tmp_path):
-    """`juger --hybride` : les règles dans leur fil, le modèle rapide pour la désignation, le grand pour le jugement ;
-    la sortie dit le temps des règles et ce qu'a coûté le modèle rapide."""
+    """`juger --hybride` : les règles dans leur fil, le modèle rapide pour la désignation, le grand pour le jugement
+    en paquets et pour l'avocat ; la sortie dit le temps des règles et ce qu'a coûté le modèle rapide."""
     import argparse
     from types import SimpleNamespace
 
@@ -146,14 +211,16 @@ def test_la_commande_hybride_fait_tourner_les_regles_et_compte_le_modele_rapide(
     from couverture import llm
     from couverture.cli import commun, juger
 
-    rapide, grand = Modele({"chapitres": ["3.1.2"], "motif": ""}), Modele(COUVRE)
+    rapide, grand = Routeur(), Routeur({"3_1_2_1": "couvre"})
     monkeypatch.setattr(llm, "MistralLLM", lambda modele, **_: rapide if modele == "petit" else grand)
     chaine = SimpleNamespace(analyser=lambda sinistre: resultat_des_regles(Decision.COUVERT))
     monkeypatch.setattr(commun, "chaine", lambda base, contrat: chaine)
     a = argparse.Namespace(contrat="c1", sinistre=DECLARATION, jeu=None, cas=[], modele="grand", regles=True,
                            detail=False, echantillon=0, mesure_finale=False, paralleles=1, rejouer=False, hybride=True,
-                           modele_rapide="petit", avocat=False)
+                           modele_rapide="petit", paquets=1, sans_avocat=False)
     assert juger.executer(a, base, tmp_path) == 0
     sortie = capsys.readouterr().out
     assert sortie.startswith("COUVERT") and "hybride : règles" in sortie and "modèle rapide 1 appels" in sortie
-    assert len(grand.recus) == 1 and grand.recus[0][0] == clauses.SYSTEME_JUGEMENT
+    assert "jugement partagé en" in sortie and "aucune raison de refuser ne tient" in sortie
+    assert len(grand.appels(clauses.SYSTEME_JUGEMENT)) > 1 and len(grand.appels(avocat.SYSTEME_AVOCAT)) == 1
+    assert not rapide.appels(clauses.SYSTEME_JUGEMENT), "le modèle rapide ne juge pas"

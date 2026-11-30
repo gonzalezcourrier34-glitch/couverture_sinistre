@@ -10,10 +10,10 @@ choisis. La chaîne de règles n'est pas appelée ici (`--regles` pour la contre
 La référence (7.237) : `--brut` pose la même question à un seul appel, avec tout le contrat dans le message.
   couverture juger --contrat assureur-a-habitation-2025 --jeu cinq --brut
 
-Le moteur hybride (7.259) : `--hybride` prend à chaque moteur ce qu'il fait vite et bien. Les règles tournent
-pendant qu'un modèle rapide choisit les chapitres sur le sommaire ; le grand modèle ne fait que le jugement, en un
-appel ; le modèle rapide relit les obstacles des règles ; rien n'est redemandé. Il demande les règles. `--avocat`
-y ajoute l'avocat du diable de 7.257, non retenu en 7.258.
+Le moteur hybride (7.259, 7.260) : `--hybride` prend à chaque moteur ce qu'il fait vite et bien. Les règles tournent
+pendant qu'un modèle rapide choisit les chapitres sur le sommaire ; le grand modèle juge en plusieurs appels lancés
+ensemble (`--paquets`), avec l'avocat du diable discipliné à côté d'eux ; le modèle rapide relit les obstacles des
+règles ; seules les clauses oubliées sont redemandées. Il demande les règles.
   couverture juger --contrat assureur-a-habitation-2025 --jeu sept --regles --hybride
 
 La stabilité (7.220) : repasser un jeu avec `--passage 2`, `--passage 3` (chaque passe garde son bilan et ses réponses
@@ -23,8 +23,10 @@ brutes à part), puis `couverture juger --stabilite --jeu cinq --contrat tous` c
 from __future__ import annotations
 
 import argparse
+import copy
 import json
 import sys
+import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from dataclasses import dataclass
@@ -59,13 +61,15 @@ def ajouter(sous) -> None:
                    help="La référence « chatbot » (7.237) : tout le contrat dans le message, un seul appel, le modèle "
                         "conclut ; pour comparer à la lecture des clauses sur les mêmes cas. Bilan au suffixe _brut")
     p.add_argument("--hybride", action="store_true",
-                   help="Le moteur hybride (7.259) : règles et choix des chapitres en même temps, le choix et la relecture "
-                        "des obstacles par un modèle rapide, un seul appel au grand modèle pour juger, pas de relance. "
+                   help="Le moteur hybride (7.260) : règles et choix des chapitres en même temps, le choix et la relecture "
+                        "des obstacles par un modèle rapide, le jugement en appels simultanés avec l'avocat discipliné. "
                         "Avec --regles ; bilan au suffixe _hybride2")
     p.add_argument("--modele-rapide", default="mistral-small-latest",
                    help="Avec --hybride : le modèle des tâches courtes (choix des chapitres, relecture des obstacles)")
-    p.add_argument("--avocat", action="store_true",
-                   help="Avec --hybride : l'avocat du diable sur chaque « couvert » (7.257, non retenu en 7.258)")
+    p.add_argument("--paquets", type=int, default=15, metavar="N",
+                   help="Avec --hybride : au plus N clauses à juger par appel, les appels partant ensemble (0 : un seul)")
+    p.add_argument("--sans-avocat", action="store_true",
+                   help="Avec --hybride : sans l'avocat du diable discipliné (pour mesurer ce qu'il apporte)")
     p.add_argument("--stabilite", action="store_true",
                    help="Comparer les passes déjà faites d'un jeu (`--contrat tous` pour tous les contrats) : cas dont la "
                         "réponse change, justesse moyenne, minimale, maximale. Aucun appel au modèle")
@@ -90,22 +94,31 @@ class _Temoin:
     def __init__(self, llm, rejouees: list[str] | None = None):
         self.llm, self.reponses, self.rejouees = llm, [], list(rejouees or [])
         self.envoyes = self.recus = self.cache = 0
+        self.derniere_reflexion = 0
         self.accepte_schema = getattr(llm, "accepte_schema", False)
+        self._verrou = threading.Lock()
 
     def completer(self, systeme, message, **options):
         if self.rejouees:                              # --rejouer : la réponse d'alors, sans appel au modèle
             self.reponses.append(self.rejouees.pop(0))
             return self.reponses[-1]
+        # Le moteur hybride appelle le modèle de plusieurs fils à la fois (7.260) : chaque appel a sa copie du client,
+        # pour que le compte de tokens d'un appel ne soit pas lu sur un autre.
+        client = copy.copy(self.llm)
         try:
-            self.reponses.append(self.llm.completer(systeme, message, **options))
-            usage = getattr(self.llm, "dernier_usage", None) or {}
+            reponse = client.completer(systeme, message, **options)
+        except ValueError as e:  # réponse coupée : ce qui a été reçu est dans l'erreur
+            with self._verrou:
+                self.reponses.append("\n".join(str(x) for x in e.args))
+            raise
+        usage = getattr(client, "dernier_usage", None) or {}
+        with self._verrou:
+            self.reponses.append(reponse)
             self.envoyes += usage.get("prompt_tokens") or 0
             self.recus += usage.get("completion_tokens") or 0
             self.cache += (usage.get("prompt_tokens_details") or {}).get("cached_tokens") or 0
-        except ValueError as e:  # réponse coupée : ce qui a été reçu est dans l'erreur
-            self.reponses.append("\n".join(str(x) for x in e.args))
-            raise
-        return self.reponses[-1]
+            self.derniere_reflexion = getattr(client, "derniere_reflexion", 0)
+        return reponse
 
     def garder(self, dossier: Path, cas: str) -> Path:
         dossier.mkdir(parents=True, exist_ok=True)
@@ -126,6 +139,10 @@ def _afficher(lecture, detail: bool) -> list[str]:
             lignes.append(f"  [{nom}] {j.clause_id} : « {j.extrait_contrat[:110]} »{suite}")
             if detail and j.extrait_declaration:
                 lignes.append(f"           d'après : « {j.extrait_declaration} »")
+    if getattr(lecture, "paquets", 1) > 1:
+        lignes.append(f"  jugement partagé en {lecture.paquets} appels simultanés")
+    for point in getattr(lecture, "points", []):
+        lignes.append(f"  point à confirmer (avocat du diable) — {point}")
     if lecture.appelees:
         lignes.append(f"  garanties ajoutées au dossier, le modèle en ayant jugé une clause : {', '.join(lecture.appelees)}")
     if lecture.relancees:
@@ -220,15 +237,15 @@ def _suffixe_et_mode(a) -> tuple[str, bool]:
             sys.exit("--brut est la référence sans règles ni consigne de jugement : ne pas l'associer à --regles "
                      "ou --consigne-jugement.")
         passe = "_brut" + passe
-    if getattr(a, "avocat", False) and not getattr(a, "hybride", False):
-        sys.exit("--avocat s'ajoute au moteur hybride : avec --hybride.")
+    if getattr(a, "sans_avocat", False) and not getattr(a, "hybride", False):
+        sys.exit("--sans-avocat règle le moteur hybride : avec --hybride.")
     if getattr(a, "hybride", False):
         if brut or not a.regles:
             sys.exit("--hybride demande les règles (--regles), et ne s'associe pas à --brut.")
         if getattr(a, "rejouer", False):
             sys.exit("--rejouer ne s'associe pas à --hybride : deux modèles, deux suites de réponses.")
         # « _hybride » est l'essai de 7.258 (règles seules pour choisir, avocat du diable) : on ne l'écrase pas.
-        passe = ("_hybride2_avocat" if getattr(a, "avocat", False) else "_hybride2") + passe
+        passe = ("_hybride2_sans_avocat" if getattr(a, "sans_avocat", False) else "_hybride2") + passe
     return passe, brut
 
 
@@ -311,8 +328,8 @@ def _hybride(p: _Passage, c: dict, llm: _Temoin, temps: dict):
         futur = fil.submit(regles_du_cas)
         lecture = clauses.lire(p.base, p.a.contrat, llm, c["sinistre"], regles=futur.result, garder=True,
                                renfort=lambda: clauses.chapitres_des_regles(futur.result()),
-                               llm_designation=rapide, llm_arbitrage=rapide, relancer=False,
-                               avocat_du_diable=getattr(p.a, "avocat", False))
+                               llm_designation=rapide, llm_arbitrage=rapide, paquets=getattr(p.a, "paquets", 15),
+                               avocat_discipline=not getattr(p.a, "sans_avocat", False))
     resultat = futur.result()
     temps["regles"] = {"decision": resultat.verdict.decision.value,
                        "chapitres": clauses.chapitres_des_regles(resultat)}
@@ -343,7 +360,7 @@ def _resultat_clauses(p: _Passage, c: dict, lecture, llm: _Temoin, modele, debut
     premiere, juste = _entete(c, obtenu, lecture.etat.motif, debut)
     texte = [premiere, *_afficher(lecture, p.a.detail),
              f"  tokens : {llm.envoyes} envoyés (dont {llm.cache} repris du cache), {llm.recus} reçus, en "
-             f"{len(llm.reponses)} appels (réflexion du dernier : {getattr(modele, 'derniere_reflexion', 0)} caractères)"]
+             f"{len(llm.reponses)} appels (réflexion du dernier : {llm.derniere_reflexion} caractères)"]
     rapide = temps.get("rapide")
     if rapide is not None:
         texte.append(f"  hybride : règles {temps.get('secondes_regles', '?')} s ({temps['regles']['decision']}, "
@@ -362,7 +379,8 @@ def _resultat_clauses(p: _Passage, c: dict, lecture, llm: _Temoin, modele, debut
                    **({"designation": lecture.designation} if getattr(lecture, "designation", "modele") != "modele" else {}),
                    # Le moteur hybride (7.259) : le temps et la réponse des règles, et ce qu'a coûté le modèle rapide.
                    **({"secondes_regles": temps.get("secondes_regles"), "regles": temps.get("regles"),
-                       "rapide": {"appels": len(rapide.reponses), "envoyes": rapide.envoyes, "recus": rapide.recus}}
+                       "rapide": {"appels": len(rapide.reponses), "envoyes": rapide.envoyes, "recus": rapide.recus},
+                       "paquets": getattr(lecture, "paquets", 1), "points": len(getattr(lecture, "points", []))}
                       if rapide is not None else {}),
                    **({"avocat": [r.clause_id for r in lecture.plaidoirie.raisons]}
                       if getattr(lecture, "plaidoirie", None) is not None else {})}

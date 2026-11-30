@@ -14,6 +14,7 @@ clauses une à une. La réponse est calculée.
 from __future__ import annotations
 
 from collections.abc import Callable
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from ..llm import LLM, completer_avec_schema, extraire_json
@@ -181,6 +182,55 @@ class Lecture:
     # trouvé contre un « couvert » (rien s'il n'a pas plaidé).
     designation: str = "modele"
     plaidoirie: avocat.Plaidoirie | None = None
+    # 7.260 : le nombre d'appels entre lesquels le jugement a été partagé, et les points que l'avocat discipliné
+    # signale sans retirer le « couvert » (une condition que la déclaration ne dit pas remplie, sans fait contraire).
+    paquets: int = 1
+    points: list[str] = field(default_factory=list)
+
+
+def decouper(attendues: list, a_juger: set[str], taille: int) -> list[set[str]]:
+    """Les clauses à juger, partagées en paquets d'au plus `taille` clauses (7.260). Une garantie reste dans un même
+    paquet tant qu'elle y tient, pour que le modèle juge ses clauses ensemble ; une exclusion générale va avec la
+    première garantie qui l'attend. Chaque paquet part en même temps : on attend le plus lent, pas la somme."""
+    par_garantie: dict[str, list[str]] = {}
+    vus: set[str] = set()
+    for a in attendues:
+        if a.clause_id in a_juger and a.clause_id not in vus:
+            vus.add(a.clause_id)
+            par_garantie.setdefault(a.garantie, []).append(a.clause_id)
+    reste = [i for i in sorted(a_juger) if i not in vus]
+    if reste:
+        par_garantie.setdefault("", []).extend(reste)
+    paquets: list[list[str]] = []
+    for ids in par_garantie.values():
+        while ids:
+            morceau, ids = ids[:taille], ids[taille:]
+            if paquets and len(paquets[-1]) + len(morceau) <= taille:
+                paquets[-1] += morceau
+            else:
+                paquets.append(morceau)
+    return [set(p) for p in paquets]
+
+
+def juger_en_paquets(llm: LLM, pieces: list[Clause], paquets: list[set[str]], declaration: str,
+                     generales: set[str], en_plus: Callable | None = None) -> tuple[list[jugement.Jugement], object]:
+    """Un appel au modèle par paquet, tous en même temps, chacun avec tout le dossier sous les yeux mais ne jugeant
+    que sa part ; `en_plus`, un appel de plus lancé avec eux (l'avocat discipliné). Rend les jugements réunis, et ce
+    que `en_plus` a rendu."""
+    def un(a_juger):
+        return jugement.depuis_reponse(extraire_json(completer_avec_schema(
+            llm, SYSTEME_JUGEMENT, message_jugement(pieces, a_juger, declaration, generales), SCHEMA_JUGEMENT)))
+
+    with ThreadPoolExecutor(max_workers=len(paquets) + 1) as pool:
+        futurs = [pool.submit(un, p) for p in paquets]
+        autre = pool.submit(en_plus) if en_plus else None
+        rendus = []
+        for p, f in zip(paquets, futurs, strict=True):
+            # Un appel ne compte que pour sa part : une clause d'un autre paquet qu'il aurait jugée au passage (« sans
+            # effet », le plus souvent) ne doit pas passer devant le jugement de l'appel qui en avait la charge.
+            autres = set().union(*(q for q in paquets if q is not p))
+            rendus += [j for j in f.result() if j.clause_id in p or j.clause_id not in autres]
+        return rendus, (autre.result() if autre else None)
 
 
 # Au plus deux garanties ajoutées d'après les jugements : au-delà, le modèle juge tout le contrat, et la désignation n'a
@@ -281,7 +331,8 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
          llm_designation: LLM | None = None, garder: bool = False, suivi: Callable | None = None,
          chapitres: list[str] | None = None, renfort: Callable | list | None = None,
          precedents: list[jugement.Jugement] | None = None, designation: str = "modele",
-         avocat_du_diable: bool = False, llm_arbitrage: LLM | None = None, relancer: bool = True) -> Lecture:
+         avocat_du_diable: bool = False, llm_arbitrage: LLM | None = None, relancer: bool = True,
+         paquets: int = 0, avocat_discipline: bool = False) -> Lecture:
     """L'analyse d'une déclaration par la lecture des clauses. `regles` : la réponse de la chaîne de règles sur
     la même déclaration, pour la contresignature (rien : la lecture tient seule) ; ou une fonction qui la rend,
     appelée au moment de contresigner, pour que la chaîne tourne pendant la lecture. Une simple décision suffit à
@@ -303,7 +354,13 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     Le moteur hybride rapide (7.259) : `llm_designation` et `llm_arbitrage`, un modèle rapide pour les deux tâches
     courtes (choisir les chapitres sur le sommaire, dire si la déclaration écarte un obstacle des règles), le grand
     modèle ne gardant que le jugement ; `relancer=False` ne redemande pas les clauses restées sans jugement : elles
-    laissent la réponse « à préciser », sans un appel de plus."""
+    laissent la réponse « à préciser », sans un appel de plus.
+
+    7.260 : `paquets=N` partage le jugement en appels d'au plus N clauses, lancés en même temps (`decouper`) ; la
+    relance, s'il en faut une, ne porte que sur les oubliées. `avocat_discipline=True` lance l'avocat du diable en
+    même temps que le jugement, sur les clauses à juger : une exclusion qu'il établit par une phrase de la déclaration
+    retrouvée mot pour mot retire le « couvert » (« à préciser ») ; une simple question devient un point à confirmer,
+    affiché, qui ne change pas la décision."""
     suivre = suivi or (lambda etape, detail=None: None)
     clauses = base.clauses(contrat_id)
     garanties = attendu.garanties(base, contrat_id)
@@ -348,8 +405,19 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     if rejugees:                                       # 13.4 : le reste garde le jugement de la lecture précédente
         repris_avant = [j for j in precedents if j.clause_id not in rejugees]
         a_juger = set(rejugees)
-    rendus = jugement.depuis_reponse(extraire_json(completer_avec_schema(
-        llm, SYSTEME_JUGEMENT, message_jugement(pieces, a_juger, declaration, generales), SCHEMA_JUGEMENT)))
+    plaidoirie = None
+    nombre = 1
+    if (paquets or avocat_discipline) and not rejugees:
+        decoupe = decouper(attendues, a_juger, paquets) if paquets else [a_juger]
+        nombre = len(decoupe)
+        suivre("jugement", f"en {nombre} appel{'s' * (nombre > 1)} simultané{'s' * (nombre > 1)}"
+                           + (" et l'avocat du diable" if avocat_discipline else ""))
+        relues = [c for c in pieces if c.id in a_juger or c.id in lexique]
+        plaider = (lambda: avocat.plaider(llm, relues, a_juger, declaration, [])) if avocat_discipline else None
+        rendus, plaidoirie = juger_en_paquets(llm, pieces, decoupe, declaration, generales, plaider)
+    else:
+        rendus = jugement.depuis_reponse(extraire_json(completer_avec_schema(
+            llm, SYSTEME_JUGEMENT, message_jugement(pieces, a_juger, declaration, generales), SCHEMA_JUGEMENT)))
     gardes, defauts = jugement.controler(rendus, pieces, declaration)
     if rejugees:
         gardes = [j for j in gardes if j.clause_id in a_juger]
@@ -418,8 +486,22 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
             decision = Decision.COUVERT
             desaccord = (f"les règles traduites répondaient « {jugement.DITE[regles]} » ; relus un à un, leurs obstacles sont "
                          "écartés par la déclaration")
-    plaidoirie = None
-    if avocat_du_diable and decision == Decision.COUVERT:
+    points: list[str] = []
+    if plaidoirie is not None:
+        # 7.260 : l'avocat discipliné. Seule une exclusion établie par la déclaration (citation retrouvée, déjà
+        # contrôlée par `controler`) retire le « couvert » ; une question reste un point à confirmer (7.258 : les
+        # soupçons sans fait de la déclaration coûtaient la moitié des « couvert » justes).
+        etablies = [r for r in plaidoirie.raisons if r.effet == "exclut"]
+        points = [avocat.question(r) for r in plaidoirie.raisons if r.effet == "a_verifier"]
+        if decision == Decision.COUVERT and etablies:
+            decision = Decision.INCERTAIN
+            desaccord = ("l'avocat du diable cite un fait de la déclaration qui exclut : art. "
+                         f"{', '.join(r.clause_id for r in etablies)} ; à préciser")
+            etat.questions = list(dict.fromkeys(etat.questions + [avocat.question(r) for r in etablies]))
+            suivre("avocat", f"exclusion établie : art. {etablies[0].clause_id}")
+        if decision != Decision.COUVERT:
+            points = []                                # un point à confirmer n'a de sens qu'à côté d'un « couvert »
+    if avocat_du_diable and decision == Decision.COUVERT and plaidoirie is None:
         # 7.257 : un « couvert » est relu par une passe qui ne cherche qu'à le contester, sur les clauses des garanties
         # qui couvrent (exclusions, conditions, exclusions générales), avec les définitions sous les yeux.
         couvrantes = {g for g, e in etat.garanties.items() if e == "couvre"} or set(touchees)
@@ -443,4 +525,4 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     # Gardés pour la relecture suivante (13.4) : une question du règlement y est déjà « sans effet », elle ne fait pas
     # rejuger sa garantie.
     return Lecture(etat, designes, touchees, pieces, decision, desaccord, relancees, rappels, revue, ajoutes,
-                   gardes, rejugees, appelees, "regles" if par_les_regles else "modele", plaidoirie)
+                   gardes, rejugees, appelees, "regles" if par_les_regles else "modele", plaidoirie, nombre, points)
