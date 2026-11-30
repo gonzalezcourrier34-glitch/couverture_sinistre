@@ -19,7 +19,7 @@ from dataclasses import dataclass, field
 from ..llm import LLM, completer_avec_schema, extraire_json
 from ..models import Clause, Condition, Decision, EtatCondition
 from ..texte import normaliser
-from . import attendu, dossier, jugement
+from . import attendu, avocat, dossier, jugement
 
 SYSTEME_DESIGNATION = """Tu prépares le dossier d'un sinistre pour un gestionnaire d'assurance habitation. On te donne la table des matières des conditions générales du contrat et la déclaration de l'assuré. Désigne les chapitres qu'il faut relire pour dire si le sinistre est couvert.
 
@@ -177,6 +177,10 @@ class Lecture:
     jugements: list[jugement.Jugement] = field(default_factory=list)
     rejugees: list[str] = field(default_factory=list)   # à cette relecture, les seules clauses redemandées au modèle
     appelees: list[str] = field(default_factory=list)   # les garanties ajoutées parce que le modèle en a jugé une clause
+    # Le moteur hybride (7.257) : qui a choisi les garanties (« modele » ou « regles »), et ce que l'avocat du diable a
+    # trouvé contre un « couvert » (rien s'il n'a pas plaidé).
+    designation: str = "modele"
+    plaidoirie: avocat.Plaidoirie | None = None
 
 
 # Au plus deux garanties ajoutées d'après les jugements : au-delà, le modèle juge tout le contrat, et la désignation n'a
@@ -276,7 +280,8 @@ def garanties_touchees(garanties: list[attendu.Garantie], clauses: list[Clause],
 def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | Callable | None = None,
          llm_designation: LLM | None = None, garder: bool = False, suivi: Callable | None = None,
          chapitres: list[str] | None = None, renfort: Callable | list | None = None,
-         precedents: list[jugement.Jugement] | None = None) -> Lecture:
+         precedents: list[jugement.Jugement] | None = None, designation: str = "modele",
+         avocat_du_diable: bool = False) -> Lecture:
     """L'analyse d'une déclaration par la lecture des clauses. `regles` : la réponse de la chaîne de règles sur
     la même déclaration, pour la contresignature (rien : la lecture tient seule) ; ou une fonction qui la rend,
     appelée au moment de contresigner, pour que la chaîne tourne pendant la lecture. Une simple décision suffit à
@@ -288,7 +293,12 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     (`chapitres_des_regles`), ou une fonction qui les rend (la chaîne tourne pendant la désignation) ; ils s'ajoutent à
     ceux du modèle (13.2), sauf à la relecture, dont les chapitres sont déjà ceux de la première lecture.
     `precedents` : avec `chapitres`, les jugements de cette lecture précédente ; seules les clauses douteuses et leur
-    garantie sont rejugées (`a_rejuger`), les autres reprennent leur jugement (13.4) : moins à juger, moins d'attente."""
+    garantie sont rejugées (`a_rejuger`), les autres reprennent leur jugement (13.4) : moins à juger, moins d'attente.
+
+    Le moteur hybride (7.257) : `designation="regles"` prend les garanties que les règles ont trouvées (`renfort`) au
+    lieu de demander la désignation au modèle, et ne la lui demande que si les règles n'en ont trouvé aucune ;
+    `avocat_du_diable=True` fait relire, sur une réponse « couvert », les clauses des garanties qui couvrent par une
+    passe qui ne cherche qu'une raison de refuser (`avocat.plaider`) : une raison qui tient rend « à préciser »."""
     suivre = suivi or (lambda etape, detail=None: None)
     clauses = base.clauses(contrat_id)
     garanties = attendu.garanties(base, contrat_id)
@@ -296,14 +306,19 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
         attendu.enregistrer(base, contrat_id)
         garanties = attendu.garanties(base, contrat_id)
     suivre("designation")
+    par_les_regles: list[str] = []
+    if designation == "regles" and not chapitres and renfort is not None:
+        par_les_regles = list(renfort() if callable(renfort) else renfort)
     if chapitres:
         designes = list(chapitres)
+    elif par_les_regles:                               # 7.257 : les règles choisissent, le modèle n'est pas appelé
+        designes = par_les_regles
     else:
         reponse = extraire_json(completer_avec_schema(llm_designation or llm, SYSTEME_DESIGNATION,
                                                       message_designation(clauses, declaration), SCHEMA_DESIGNATION))
         designes = [str(r).strip().strip("[]") for r in reponse.get("chapitres") or []]
     ajoutes: list[str] = []
-    if renfort is not None and not chapitres:
+    if renfort is not None and not chapitres and not par_les_regles:
         ajoutes = [r for r in (renfort() if callable(renfort) else renfort) if r not in designes]
         designes += ajoutes
     touchees = garanties_touchees(garanties, clauses, designes)
@@ -398,6 +413,24 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
             decision = Decision.COUVERT
             desaccord = (f"les règles traduites répondaient « {jugement.DITE[regles]} » ; relus un à un, leurs obstacles sont "
                          "écartés par la déclaration")
+    plaidoirie = None
+    if avocat_du_diable and decision == Decision.COUVERT:
+        # 7.257 : un « couvert » est relu par une passe qui ne cherche qu'à le contester, sur les clauses des garanties
+        # qui couvrent (exclusions, conditions, exclusions générales), avec les définitions sous les yeux.
+        couvrantes = {g for g, e in etat.garanties.items() if e == "couvre"} or set(touchees)
+        a_relire = {a.clause_id for a in attendues if a.garantie in couvrantes and a.bloque}
+        relues = [c for c in pieces if c.id in a_relire or c.id in lexique]
+        suivre("avocat")
+        plaidoirie = avocat.plaider(llm, relues, a_relire, declaration, etat.couvrent)
+        if plaidoirie.raisons:
+            decision = Decision.INCERTAIN
+            premiere = plaidoirie.raisons[0]
+            desaccord = ("l'avocat du diable trouve une raison de ne pas couvrir : art. "
+                         f"{', '.join(r.clause_id for r in plaidoirie.raisons)} ; à préciser")
+            etat.questions = list(dict.fromkeys(etat.questions + plaidoirie.questions))
+            suivre("avocat", f"raison retenue : art. {premiere.clause_id}")
+        else:
+            suivre("avocat", "aucune raison de refuser ne tient")
     suivre("decision")
     suivre("decision", etat.motif + (f" ; {desaccord}" if desaccord else ""))
     if garder:                                         # les jugements en table, pour relire l'analyse après coup
@@ -405,4 +438,4 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     # Gardés pour la relecture suivante (13.4) : une question du règlement y est déjà « sans effet », elle ne fait pas
     # rejuger sa garantie.
     return Lecture(etat, designes, touchees, pieces, decision, desaccord, relancees, rappels, revue, ajoutes,
-                   gardes, rejugees, appelees)
+                   gardes, rejugees, appelees, "regles" if par_les_regles else "modele", plaidoirie)

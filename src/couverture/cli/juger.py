@@ -10,6 +10,10 @@ choisis. La chaîne de règles n'est pas appelée ici (`--regles` pour la contre
 La référence (7.237) : `--brut` pose la même question à un seul appel, avec tout le contrat dans le message.
   couverture juger --contrat assureur-a-habitation-2025 --jeu cinq --brut
 
+Le moteur hybride (7.257) : `--hybride` fait choisir les garanties par les règles et relire chaque « couvert » par
+l'avocat du diable. Il demande les règles.
+  couverture juger --contrat assureur-a-habitation-2025 --jeu sept --regles --hybride
+
 La stabilité (7.220) : repasser un jeu avec `--passage 2`, `--passage 3` (chaque passe garde son bilan et ses réponses
 brutes à part), puis `couverture juger --stabilite --jeu cinq --contrat tous` compare les passes, sans appel au modèle.
 """
@@ -52,6 +56,10 @@ def ajouter(sous) -> None:
     p.add_argument("--brut", action="store_true",
                    help="La référence « chatbot » (7.237) : tout le contrat dans le message, un seul appel, le modèle "
                         "conclut ; pour comparer à la lecture des clauses sur les mêmes cas. Bilan au suffixe _brut")
+    p.add_argument("--hybride", action="store_true",
+                   help="Le moteur hybride (7.257) : les garanties choisies par les règles (le modèle seulement si elles "
+                        "n'en trouvent aucune), puis l'avocat du diable sur chaque « couvert ». Avec --regles ; bilan au "
+                        "suffixe _hybride")
     p.add_argument("--stabilite", action="store_true",
                    help="Comparer les passes déjà faites d'un jeu (`--contrat tous` pour tous les contrats) : cas dont la "
                         "réponse change, justesse moyenne, minimale, maximale. Aucun appel au modèle")
@@ -102,7 +110,8 @@ class _Temoin:
 
 def _afficher(lecture, detail: bool) -> list[str]:
     e, lignes = lecture.etat, []
-    lignes.append(f"  chapitres désignés : {', '.join(lecture.designes) or 'aucun'} → {len(lecture.garanties)} "
+    par = " (par les règles)" if getattr(lecture, "designation", "modele") == "regles" else ""
+    lignes.append(f"  chapitres désignés{par} : {', '.join(lecture.designes) or 'aucun'} → {len(lecture.garanties)} "
                   f"garanties, {len(lecture.dossier)} clauses au dossier"
                   + (f" (ajoutés d'après les règles : {', '.join(lecture.ajoutes)})" if lecture.ajoutes else ""))
     for nom, js in (("couvre", e.couvrent), ("exclut", e.excluent), ("limite", e.limitent), ("à vérifier", e.a_verifier)):
@@ -120,6 +129,14 @@ def _afficher(lecture, detail: bool) -> list[str]:
     lignes += [f"  ! jugement écarté — {d}" for d in e.defauts[:8]]
     for ligne in lecture.arbitrage:
         lignes.append(f"  relecture ciblée — {ligne}")
+    plaidoirie = getattr(lecture, "plaidoirie", None)
+    if plaidoirie is not None:
+        if not plaidoirie.raisons:
+            lignes.append("  avocat du diable : aucune raison de refuser ne tient")
+        for r in plaidoirie.raisons:
+            lignes.append(f"  avocat du diable — [{r.effet}] {r.clause_id} : « {r.extrait_contrat[:110]} »"
+                          + (f" — {r.question}" if r.question else ""))
+        lignes += [f"  avocat du diable, raison écartée — {d}" for d in plaidoirie.defauts[:4]]
     if lecture.desaccord:
         lignes.append(f"  ! {lecture.desaccord}")
     return lignes
@@ -197,6 +214,10 @@ def _suffixe_et_mode(a) -> tuple[str, bool]:
             sys.exit("--brut est la référence sans règles ni consigne de jugement : ne pas l'associer à --regles "
                      "ou --consigne-jugement.")
         passe = "_brut" + passe
+    if getattr(a, "hybride", False):
+        if brut or not a.regles:
+            sys.exit("--hybride demande les règles (--regles), et ne s'associe pas à --brut.")
+        passe = "_hybride" + passe
     return passe, brut
 
 
@@ -238,8 +259,10 @@ def _un_cas(p: _Passage, c: dict) -> tuple[list[str], dict]:
             # Le résultat entier des règles, pas seulement leur décision : la relecture ciblée part de leurs
             # obstacles (7.211). Les chapitres des garanties qu'elles ont trouvées s'ajoutent à la désignation (13.2).
             regles = p.chaine.analyser(c["sinistre"]) if p.chaine else None
+            hybride = getattr(p.a, "hybride", False)
             lecture = clauses.lire(p.base, p.a.contrat, llm, c["sinistre"], regles=regles, garder=True,
-                                   renfort=clauses.chapitres_des_regles(regles) if regles else None)
+                                   renfort=clauses.chapitres_des_regles(regles) if regles else None,
+                                   designation="regles" if hybride else "modele", avocat_du_diable=hybride)
     except (ValueError, ErreurLLM) as e:  # réponse coupée ou illisible, ou panne du fournisseur (une erreur 520
         # a arrêté tout un passage du jeu « quatre », 7.207) : on le dit et on passe au cas suivant
         if isinstance(e, CleRefusee):  # une clé refusée vaut pour tous les cas : on s'arrête
@@ -284,7 +307,12 @@ def _resultat_clauses(p: _Passage, c: dict, lecture, llm: _Temoin, modele, debut
                    # Les clauses qui fondent la réponse : pour voir, d'une passe à l'autre, si la même décision
                    # s'appuie sur les mêmes clauses (7.220).
                    "clauses": sorted({j.clause_id for j in [*lecture.etat.couvrent, *lecture.etat.excluent,
-                                                            *lecture.etat.a_verifier]})}
+                                                            *lecture.etat.a_verifier]}),
+                   # Le moteur hybride (7.257) : qui a choisi les garanties, et les clauses que l'avocat du diable a
+                   # opposées à un « couvert » (absent : il n'a pas plaidé ; vide : rien ne tenait).
+                   **({"designation": lecture.designation} if getattr(lecture, "designation", "modele") != "modele" else {}),
+                   **({"avocat": [r.clause_id for r in lecture.plaidoirie.raisons]}
+                      if getattr(lecture, "plaidoirie", None) is not None else {})}
 
 
 def _resultat_brut(p: _Passage, c: dict, avis, llm: _Temoin, debut: float) -> tuple[list[str], dict]:

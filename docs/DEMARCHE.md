@@ -7287,6 +7287,43 @@ moins de couverts à tort au total et que les cas qui diffèrent penchent de son
 égalité ; retour à la v2 si la v4 en fait plus. Les refus à tort, puis les réponses justes, ne départagent qu'à
 couverts à tort égaux. Coût prévu : environ 36 $.
 
+### 7.257 Un troisième moteur, hybride : ce qu'il prend à chacun, et l'avocat du diable
+
+*30 novembre, 9 h.* Le site est parti en v25 ; le travail continue sur une branche, `hybride`, sans déploiement :
+`main` reste ce que la recruteuse peut tester.
+
+**Le constat qui le fonde.** Sur « sept », les couverts à tort de la v2 (`t-d11`, `t-a14`, `t-b08`, `t-d06`…) sont
+venus sans alerte : la lecture des clauses disait « couvert », la chaîne de règles aussi, et la contresignature n'avait
+rien à objecter. Un couvert à tort ne vient pas d'un moteur qui hésite, mais d'un moteur sûr de lui, et souvent des
+deux à la fois : ils lisent la même déclaration et ratent la même exclusion. Un vote entre eux n'y peut rien.
+
+**Le moteur hybride, étape par étape** (ce qui existe déjà est dit) :
+1. les faits et les garanties en jeu par la chaîne de règles (existe : `chapitres_des_regles`, aujourd'hui en renfort
+   de la désignation) ; **nouveau** : elles remplacent la désignation par le modèle, qui n'est appelé que si elles
+   n'ont rien trouvé. Un appel de moins, une étape stable au lieu d'une étape qui varie (7.221) ; le risque, une
+   garantie concurrente que les règles ne voient pas ;
+2. le jugement des clauses du dossier, citations vérifiées (existe) ;
+3. **nouveau, l'avocat du diable** (`analyse/avocat.py`) : sur un « couvert » seulement, une passe relit les clauses
+   des garanties qui couvrent avec une seule mission, trouver une raison de refuser (une exclusion évoquée, une
+   condition non montrée remplie, un bien hors garantie, une option, une garantie plus précise). Ses raisons passent
+   les contrôles de citation ; une raison qui tient rend « à préciser » avec sa question, jamais « non couvert » ;
+4. la décision par la logique fixe et la contresignature (existe) ;
+5. **à venir** : les questions au client traduites en faits du vocabulaire, pour que sa réponse aille au moteur Prolog
+   et décide sans rappeler le modèle.
+
+Fait, sans appel au modèle : les étapes 1 et 3 dans `clauses.lire` (`designation="regles"`, `avocat_du_diable=True`),
+la commande `couverture juger --hybride` (avec `--regles`, bilan au suffixe `_hybride`, les clauses opposées par
+l'avocat gardées dans le bilan), sept tests. Le site n'en sait rien : sans ces options, la lecture est inchangée.
+
+**La mesure, et son critère, écrits avant.** D'abord un essai à quelques euros sur « sept », déjà vu, qui ne décide
+rien mais dit si la piste vaut une mesure : l'hybride sur les sept cas où la v2 a couvert à tort (dix fois en deux passages) (`t-a04`, `t-a10`,
+`t-a14`, `t-a16`, `t-b08`, `t-d06`, `t-d11`) et sur les douze « couvert » justes aux deux passages de la v4 (`t-a09`, `t-a13`, `t-a15`, `t-a18`, `t-b01`,
+`t-b06`, `t-b17`, `t-b18`, `t-d01`, `t-d08`, `t-d17`, `t-d18`), pour voir ce que la prudence coûte ; un passage,
+environ 1,5 $. Ensuite, si l'essai le
+justifie, la mesure sur « huit », jamais vu : l'hybride contre la v4, deux passages chacun. L'hybride remplacerait la
+lecture des clauses s'il fait moins de couverts à tort, sans plus de refus à tort, et au plus trois réponses justes de
+moins sur les 120 analyses (le prix de la prudence est accepté, dans la limite de trois).
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
