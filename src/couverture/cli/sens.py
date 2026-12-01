@@ -3,6 +3,9 @@
   couverture sens --indexer                                   vecteurs des garanties des contrats (mistral-embed)
   couverture sens --proches "texte" --contrat C               les garanties les plus proches d'une déclaration
   couverture sens --mesurer --jeu sept --jeu huit             rappel et taille du dossier, sans appel au modèle
+  couverture sens --mesurer --jeu huit --modele mistral-large-latest --communs-de sept --banque sept
+                                                              avec les chapitres communs et les voisins (7.272, 7.274)
+  couverture sens --doublons                                  les doublons probables du vocabulaire (7.276)
   couverture sens --mesurer --jeu sept --modele mistral-large-latest [--appeler]
                                                               avec la désignation du modèle pour comparer : reprise
                                                               du fichier gardé, ou demandée au modèle avec --appeler
@@ -17,7 +20,7 @@ from pathlib import Path
 
 from ..analyse import sens
 from ..contrat.base import Base
-from ..mesure import designation
+from ..mesure import designation, doublons
 from ..mesure.cascade import TARIFS
 
 
@@ -27,13 +30,25 @@ def ajouter(sous) -> None:
     p.add_argument("--contrat", action="append", help="Un contrat (répétable) ; défaut : tous les contrats prêts")
     p.add_argument("--indexer", action="store_true", help="Calculer les vecteurs des garanties (mistral-embed)")
     p.add_argument("--proches", metavar="TEXTE", help="Les garanties les plus proches d'une déclaration")
-    p.add_argument("--variante", default="debut", choices=sens.VARIANTES, help="Avec --proches (défaut : debut)")
+    p.add_argument("--variante", default="debut", choices=sens.VARIANTES + sens.PHRASES,
+                   help="Avec --proches (défaut : debut)")
     p.add_argument("-k", type=int, default=8, help="Avec --proches : combien de garanties montrer")
     p.add_argument("--mesurer", action="store_true", help="Rappel et taille du dossier sur des jeux annotés")
     p.add_argument("--jeu", action="append", help="Avec --mesurer : un jeu (répétable)")
     p.add_argument("--modele", help="Avec --mesurer : comparer à la désignation de ce modèle")
     p.add_argument("--appeler", action="store_true",
                    help="Avec --modele : demander au modèle les désignations qui ne sont pas encore gardées (payant)")
+    p.add_argument("--communs-de", metavar="JEU",
+                   help="Avec --mesurer et --modele : ajouter les chapitres communs, tirés des désignations gardées "
+                        "du modèle sur ce jeu (7.272)")
+    p.add_argument("--banque", metavar="JEU",
+                   help="Avec --mesurer et --modele : les voisins, d'après les désignations gardées du modèle sur ce "
+                        "jeu (7.274)")
+    p.add_argument("--variantes", nargs="+", choices=sens.VARIANTES + sens.PHRASES,
+                   help="Avec --mesurer : les variantes à mesurer (défaut : toutes)")
+    p.add_argument("--doublons", action="store_true",
+                   help="Les paires de variables du vocabulaire les plus proches, et la mesure contre la relecture "
+                        "de 7.140 (7.276)")
     p.add_argument("--details", action="store_true", help="Avec --mesurer : les cas manqués, garantie par garantie")
     p.set_defaults(executer=executer)
 
@@ -46,8 +61,8 @@ def _contrats(a, base: Base) -> list[str]:
 
 def executer(a, base: Base, donnees: Path) -> int:
     """Indexer, chercher, mesurer."""
-    if not (a.indexer or a.proches or a.mesurer):
-        sys.exit("Rien à faire : --indexer, --proches ou --mesurer.")
+    if not (a.indexer or a.proches or a.mesurer or a.doublons):
+        sys.exit("Rien à faire : --indexer, --proches, --mesurer ou --doublons.")
     if not os.environ.get("MISTRAL_API_KEY"):
         sys.exit("Les vecteurs demandent mistral-embed : définir MISTRAL_API_KEY dans .env.")
     embed = sens.Embeddings()
@@ -55,15 +70,19 @@ def executer(a, base: Base, donnees: Path) -> int:
     if a.indexer:
         for c in contrats:
             n = sens.indexer(base, c, embed)
-            print(f"{c} : {n['garanties']} garanties, {n['calcules']} vecteur(s) calculé(s), {n['retires']} retiré(s).")
+            p = sens.indexer_phrases(base, c, embed)
+            print(f"{c} : {n['garanties']} garanties, {n['calcules']} vecteur(s) calculé(s), {n['retires']} retiré(s) ; "
+                  f"{p['phrases']} phrases, {p['calcules']} calculée(s), {p['retires']} retirée(s).")
     if a.proches:
         if len(contrats) != 1:
             sys.exit("--proches demande un seul --contrat.")
-        index = sens.charger(base, contrats[0], a.variante)
+        phrase = a.variante in sens.PHRASES
+        index = (sens.charger_phrases if phrase else sens.charger)(base, contrats[0], a.variante)
         if not index:
             sys.exit("Pas de vecteurs pour ce contrat : `couverture sens --indexer`.")
         titres = {g.repere: g.titre for g in sens.attendu.garanties(base, contrats[0])}
-        for r, s in sens.classer(embed([a.proches])[0], index)[:a.k]:
+        classer = sens.classer_phrases if phrase else sens.classer
+        for r, s in classer(embed([a.proches])[0], index)[:a.k]:
             print(f"{s:.3f}  [{r}] {titres.get(r, '')}")
     if a.mesurer:
         if not a.jeu:
@@ -75,13 +94,33 @@ def executer(a, base: Base, donnees: Path) -> int:
             from ..llm import MistralLLM
             # Comme `juger` : Large réfléchit avant de répondre, et sa réflexion compte dans les tokens reçus.
             llm = MistralLLM(modele=a.modele, timeout=600, max_tokens=32000)
-        rapport = designation.mesurer(base, donnees, contrats, a.jeu, embed, modele=a.modele, llm=llm)
+        fixes = None
+        if a.communs_de:
+            if not a.modele:
+                sys.exit("--communs-de demande --modele.")
+            fixes = {}
+            for c in contrats:
+                try:
+                    fixes[c] = designation.communs(base, donnees, c, a.communs_de, a.modele)
+                except FileNotFoundError:
+                    continue
+                titres = {g.repere: g.titre for g in sens.attendu.garanties(base, c)}
+                print(f"Chapitres communs de {c} (d'après « {a.communs_de} ») : "
+                      + "; ".join(f"[{r}] {titres.get(r, '')}" for r in fixes[c]))
+        if a.banque and not a.modele:
+            sys.exit("--banque demande --modele.")
+        rapport = designation.mesurer(base, donnees, contrats, a.jeu, embed, modele=a.modele, llm=llm,
+                                      variantes=tuple(a.variantes or sens.VARIANTES + sens.PHRASES), communs=fixes,
+                                      banque=a.banque)
         print(designation.texte(rapport, a.details))
         _cout_du_modele(rapport)
         sortie = donnees / "debug" / f"sens_mesure_{'_'.join(a.jeu)}.json"
         sortie.parent.mkdir(parents=True, exist_ok=True)
         sortie.write_text(json.dumps(_en_json(rapport), ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         print(f"Rapport : {sortie}")
+    if a.doublons:
+        from ..analyse.prolog import VOCABULAIRE
+        print(doublons.mesurer(VOCABULAIRE, embed))
     print(f"mistral-embed : {embed.tokens} tokens, environ {embed.dollars():.4f} $.")
     return 0
 

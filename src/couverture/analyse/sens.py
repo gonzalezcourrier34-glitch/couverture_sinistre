@@ -15,6 +15,13 @@ Trois textes possibles pour une garantie, mesurés l'un contre l'autre (`VARIANT
 - « debut » : le chemin et les premiers mots de sa clause de garantie, comme la table des matières de Large ;
 - « texte » : le chemin et le texte de toutes ses clauses propres, coupé à `MOTS_TEXTE` mots.
 
+Et deux variantes à plusieurs vecteurs (7.274, `PHRASES`) : chaque phrase des clauses d'une garantie a son
+vecteur, et la garantie prend le score de sa phrase la plus proche de la déclaration. « Fuite sous l'évier » ne
+ressemble pas au titre « Venues d'eau et gel », mais à la phrase « les fuites, ruptures ou débordements des
+conduites » ; un seul vecteur pour tout le texte (« texte ») la noyait dans les franchises et les plafonds.
+- « phrases_garantie » : les phrases des clauses de garantie seulement (« nous garantissons… ») ;
+- « phrases » : toutes les phrases, exclusions et conditions comprises.
+
 Rien n'est encore branché dans l'analyse : d'abord la mesure (`couverture sens --mesurer`), gratuite ou presque.
 """
 
@@ -23,6 +30,7 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import operator
 import os
 import re
 import sqlite3
@@ -34,6 +42,9 @@ from . import attendu, dossier
 
 MODELE = "mistral-embed"
 VARIANTES = ("titres", "debut", "texte")
+PHRASES = ("phrases_garantie", "phrases")
+MOTS_MIN_PHRASE = 4          # en dessous, ce n'est pas une phrase (« 2.4 », « Exemple : »)
+MOTS_MAX_PHRASE = 120
 MOTS_DEBUT = dossier.MOTS_DU_DEBUT
 MOTS_TEXTE = 1500           # sous la limite de mistral-embed (8 192 tokens), avec de la marge
 PRIX_PAR_MILLION = 0.10     # mistral-embed, en dollars par million de tokens (tarif public, à vérifier sur la facture)
@@ -42,6 +53,10 @@ SCHEMA = """
 CREATE TABLE IF NOT EXISTS sens (
     contrat_id TEXT, repere TEXT, variante TEXT, modele TEXT, empreinte TEXT, texte TEXT, vecteur BLOB,
     PRIMARY KEY (contrat_id, repere, variante, modele)
+);
+CREATE TABLE IF NOT EXISTS sens_phrases (
+    contrat_id TEXT, empreinte TEXT, modele TEXT, texte TEXT, vecteur BLOB,
+    PRIMARY KEY (contrat_id, empreinte, modele)
 );
 """
 
@@ -81,7 +96,7 @@ class Embeddings:
 
     URL = "https://api.mistral.ai/v1"
 
-    def __init__(self, modele: str = MODELE, cle_api: str | None = None, lot: int = 8, timeout: int = 120):
+    def __init__(self, modele: str = MODELE, cle_api: str | None = None, lot: int = 32, timeout: int = 120):
         self.modele, self.lot, self.timeout = modele, lot, timeout
         self.url = os.environ.get("MISTRAL_URL", self.URL).rstrip("/")
         self.cle_api = cle_api or os.environ["MISTRAL_API_KEY"]
@@ -138,6 +153,97 @@ def charger(base, contrat_id: str, variante: str, modele: str = MODELE) -> dict[
         lignes = cx.execute("SELECT repere, vecteur FROM sens WHERE contrat_id = ? AND variante = ? AND modele = ?",
                             (contrat_id, variante, modele)).fetchall()
     return {r: array("f", v).tolist() for r, v in lignes}
+
+
+# --- Les phrases (plusieurs vecteurs par garantie) ------------------------------------------------------------------
+
+COUPURE = re.compile(r"(?<=[.;!?])\s+|\n+|\s+[-–•]\s+|(?<=:)\s+(?=[A-ZÀ-Ý])")
+
+
+def phrases(texte: str) -> list[str]:
+    """Les phrases d'une clause : coupées aux points, aux retours à la ligne et aux tirets d'énumération ; les trop
+    courtes écartées, les trop longues coupées."""
+    sortie = []
+    for p in COUPURE.split(texte):
+        mots = p.strip().lstrip("-–•").split()
+        if len(mots) >= MOTS_MIN_PHRASE:
+            sortie.append(" ".join(mots[:MOTS_MAX_PHRASE]))
+    return sortie
+
+
+def proprietaire(garanties: list[attendu.Garantie], clause: Clause) -> str | None:
+    """La garantie la plus précise qui contient la clause : un chapeau (« 2 Les garanties de base ») ne prend pas
+    les phrases de ses sous-garanties, sinon il serait toujours en tête."""
+    meilleur = None
+    for g in garanties:
+        n = len(g.chemin)
+        if tuple(clause.chemin[:n]) == g.chemin and (meilleur is None or n > len(meilleur.chemin)):
+            meilleur = g
+    return meilleur.repere if meilleur else None
+
+
+def textes_des_phrases(base, contrat_id: str, variante: str) -> dict[str, list[str]]:
+    """Par garantie, les textes à transformer en vecteurs : chaque phrase précédée du titre de la garantie (et de sa
+    section, si elle en a une à elle), pour qu'une phrase comme « du refoulement des égouts » sache de quoi elle
+    parle : « Article 2.4 Venues d'eau et gel › Ce que nous garantissons : du refoulement des égouts »."""
+    if variante not in PHRASES:
+        raise ValueError(f"variante inconnue : {variante}")
+    garanties = attendu.garanties(base, contrat_id)
+    par_repere = {g.repere: g for g in garanties}
+    sortie: dict[str, list[str]] = {g.repere: [] for g in garanties}
+    for c in base.clauses(contrat_id):
+        if variante == "phrases_garantie" and c.type != TypeClause.GARANTIE:
+            continue
+        r = proprietaire(garanties, c)
+        if r is None:
+            continue
+        g = par_repere[r]
+        titre = " › ".join(dict.fromkeys([g.chemin[-1], *c.chemin[len(g.chemin):]])) if g.chemin else ""
+        sortie[r] += [f"{titre} : {p}" for p in phrases(c.texte)]
+    return sortie
+
+
+def indexer_phrases(base, contrat_id: str, embed, modele: str = MODELE) -> dict:
+    """Les vecteurs des phrases d'un contrat (toutes variantes) : une phrase n'est calculée qu'une fois."""
+    voulus = {empreinte(t, modele): t for v in PHRASES
+              for ts in textes_des_phrases(base, contrat_id, v).values() for t in ts}
+    with _cx(base.chemin) as cx:
+        connus = {e for (e,) in cx.execute(
+            "SELECT empreinte FROM sens_phrases WHERE contrat_id = ? AND modele = ?", (contrat_id, modele))}
+        a_faire = [e for e in voulus if e not in connus]
+        vecteurs = embed([voulus[e] for e in a_faire]) if a_faire else []
+        cx.executemany("INSERT OR REPLACE INTO sens_phrases VALUES (?, ?, ?, ?, ?)",
+                       [(contrat_id, e, modele, voulus[e], array("f", v).tobytes())
+                        for e, v in zip(a_faire, vecteurs, strict=True)])
+        retires = connus - set(voulus)
+        cx.executemany("DELETE FROM sens_phrases WHERE contrat_id = ? AND empreinte = ? AND modele = ?",
+                       [(contrat_id, e, modele) for e in retires])
+    return {"phrases": len(voulus), "calcules": len(a_faire), "retires": len(retires)}
+
+
+def charger_phrases(base, contrat_id: str, variante: str, modele: str = MODELE) -> dict[str, list[list[float]]]:
+    """Par garantie, les vecteurs (normés) de ses phrases."""
+    with _cx(base.chemin) as cx:
+        vecteurs = {e: array("f", v).tolist() for e, v in cx.execute(
+            "SELECT empreinte, vecteur FROM sens_phrases WHERE contrat_id = ? AND modele = ?", (contrat_id, modele))}
+    sortie = {}
+    for r, ts in textes_des_phrases(base, contrat_id, variante).items():
+        vs = [normer(vecteurs[e]) for e in (empreinte(t, modele) for t in ts) if e in vecteurs]
+        if vs:
+            sortie[r] = vs
+    return sortie
+
+
+def normer(v: list[float]) -> list[float]:
+    n = math.sqrt(sum(x * x for x in v))
+    return [x / n for x in v] if n else v
+
+
+def classer_phrases(requete: list[float], index: dict[str, list[list[float]]]) -> list[tuple[str, float]]:
+    """Les garanties, de la plus proche à la plus lointaine : chacune avec le score de sa meilleure phrase."""
+    q = normer(requete)
+    scores = ((r, max(sum(map(operator.mul, q, v)) for v in vs)) for r, vs in index.items())
+    return sorted(scores, key=lambda x: -x[1])
 
 
 # --- Le choix -----------------------------------------------------------------------------------------------------

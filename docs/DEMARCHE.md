@@ -7866,6 +7866,172 @@ compté 200 tokens de réponse par désignation ; Large en a renvoyé 4 300 en m
 tokens reçus coûtent trente fois les tokens en cache. Les désignations sont gardées : relancer la mesure ne coûte
 plus rien.
 
+### 7.272 Les chapitres communs toujours, les embeddings pour le reste : les critères écrits avant (1er déc. 2026)
+
+7.271 a montré que les embeddings ratent les chapitres qui comptent pour tous les sinistres. Large, lui, les
+désigne presque toujours : sur ses 117 désignations, « Sinistres » et « Dispositions spécifiques » de A, les
+« Obligations en cas de sinistre » et l'« Estimation des biens » de B, les « Biens assurés » et les « Mesures de
+sécurité » de D reviennent dans plus de deux cas sur trois, quelle que soit la déclaration.
+
+**L'idée.** Ces chapitres communs vont toujours au dossier, comme les exclusions générales, et les embeddings ne
+cherchent que parmi les autres garanties. On n'a plus besoin de Large pour désigner : la liste se fait une fois
+par contrat (pour un assureur E : une vingtaine de déclarations variées désignées par Large, environ 0,40 $, puis
+une relecture humaine de la liste).
+
+**Le code.** `designation.communs` : les garanties que le modèle a désignées dans au moins deux tiers des cas d'un
+jeu. `couverture sens --mesurer --jeu huit --modele mistral-large-latest --communs-de sept` ajoute une ligne
+« communs + … » par réglage. Gratuit : les désignations de Large sont gardées, et les vecteurs aussi.
+
+**La liste, tirée de « sept ».** A : 1 Dispositions spécifiques, 2 Les garanties de base (le chapeau), 7 Sinistres.
+B : 2 Conditions générales communes (le chapeau), 2.5 Estimation des biens, 2.11 Obligations en cas de sinistre.
+D : En cas de sinistre, Déclaration, Titre X En cas de sinistre, Subis par vos biens (le chapeau), Article 1 Les
+biens assurés, Article 4 Les mesures de sécurité. Calculée sur « huit », elle est presque la même (A et B y gagnent
+un chapitre, D y perd les mesures de sécurité) : elle tient à la structure du contrat, pas aux déclarations.
+
+**Les critères, écrits avant de mesurer.** La liste vient de « sept » ; le réglage se choisit sur « sept » ; tout se
+vérifie sur « huit ».
+1. Sur « sept », on retient la variante et le réglage « communs + … » qui trouvent le plus de cas avec un dossier
+   médian au plus égal à celui de Large (90) ; à égalité, le plus petit dossier.
+2. Sur « huit », avec ce réglage : au moins autant de cas trouvés que Large (56 sur 58), et un dossier médian au plus
+   égal au sien (90). Sinon, pas retenu en l'état.
+3. Les manques se relisent un par un. « sept » et « huit » restent des jeux vus : si les critères tiennent, la
+   décision se mesure sur un jeu neuf, comme toujours.
+
+### 7.273 Les chapitres communs, mesurés : dix points de plus, toujours loin de Large (1er déc. 2026)
+
+`couverture sens --mesurer --jeu sept --jeu huit --modele mistral-large-latest --communs-de sept` : sans appel à
+Large (désignations gardées), 0,001 $ d'embeddings.
+
+**Le critère 1 sur « sept ».** Deux réglages trouvent le plus de cas (83 %) avec un dossier médian sous 90 :
+« communs + texte k = 5 » (dossier 82) et « communs + debut k = 8, écart 0,03 » (89). À égalité, le plus petit
+dossier : **« communs + texte k = 5 »** est retenu.
+
+| Désignation | « sept » trouvés | dossier médian (max) | « huit » trouvés | dossier médian (max) |
+|---|---|---|---|---|
+| Mistral Large | 97 % [88–99] | 90 (289) | **97 %** [88–99] | 90 (289) |
+| communs + texte k = 5 (retenu) | 83 % [72–91] | 82 (96) | **78 %** [65–86] | 82 (89) |
+| texte k = 5, sans les communs | 75 % [62–84] | 52 (69) | 69 % [56–79] | 56 (77) |
+
+**Le critère 2 sur « huit » échoue** : 78 % des cas trouvés contre 97 % pour Large, les intervalles ne se touchent
+pas. **Pas retenu en l'état.** Le dossier, lui, tient : médiane 82 contre 90, et au plus 89 clauses contre 289.
+
+**Ce qu'on a appris.**
+- Les chapitres communs valent ce qu'on attendait : 8 à 10 points de plus sur chaque jeu, pour une trentaine de
+  clauses de plus, et la liste, tirée de « sept », marche sur « huit ».
+- Il reste environ un cas sur cinq où la garantie qui décide n'est pas parmi les cinq plus proches : les titres
+  qui ne disent pas le mot du sinistre (7.271). Aucun réglage ne comble cet écart ; c'est une limite de la
+  ressemblance, pas du réglage.
+- Large garde donc la désignation. Ce qu'il coûte est maintenant chiffré : 52,6 s en médiane par déclaration et
+  environ 0,02 $.
+
+**La suite, si on veut gagner cette minute.** La piste 2 de 7.271 : un modèle plus rapide désigne, sur une table
+des matières réduite par les embeddings, avec les chapitres communs ajoutés d'office. Elle se mesure comme ici,
+avec les mêmes critères ; elle coûte des appels (Small : quelques centimes pour les 117 cas).
+
+### 7.274 Une phrase plutôt qu'un titre, et les déclarations déjà désignées : les critères écrits avant (1er déc. 2026)
+
+7.273 laisse un cas sur cinq que la ressemblance ne trouve pas : la déclaration ne ressemble pas au titre de la
+garantie qui décide (« fuite sous l'évier » contre « Venues d'eau et gel »). Deux façons d'y remédier, sans appel à
+un modèle :
+
+1. **Les phrases.** Chaque phrase des clauses d'une garantie a son vecteur, et la garantie prend le score de sa
+   meilleure phrase (plusieurs vecteurs par document, le meilleur gagne : ce que font les moteurs de recherche
+   récents). « Fuite sous l'évier » ressemble à « Venues d'eau et gel › Ce que nous garantissons : des fuites,
+   ruptures ou débordements des conduites ». Chaque phrase est précédée du titre de sa garantie ; un chapeau ne
+   prend pas les phrases de ses sous-garanties (sinon il serait toujours en tête). Deux variantes :
+   `phrases_garantie` (les clauses de garantie seules) et `phrases` (toutes, exclusions et conditions comprises).
+   Une phrase n'est calculée qu'une fois (table `sens_phrases`, par empreinte) : environ 4 000 phrases pour A, B
+   et D, de l'ordre de 0,03 $ en tout.
+2. **Les voisins.** Une déclaration ressemble davantage à une autre déclaration qu'à un titre. On garde les
+   désignations de Large sur une banque de cas (« sept », déjà payées) ; pour une nouvelle déclaration, on reprend
+   ce qu'il avait désigné pour les n déclarations les plus proches de la banque. Sur « sept » lui-même, un cas
+   n'est jamais son propre voisin. Pour un assureur E, la banque serait la vingtaine de déclarations que Large
+   désigne au démarrage, les mêmes qui donnent les chapitres communs (7.272).
+
+Et le plafond : k = 12, 15 et 20, pour savoir si une table des matières réduite contient presque toujours la bonne
+garantie (la piste 2 de 7.271 : un modèle rapide choisit dans cette table). Les réglages à écart (7.270) sont
+retirés : ils n'ont jamais fait mieux que k seul.
+
+`couverture sens --indexer` (les phrases s'ajoutent) puis
+`couverture sens --mesurer --jeu sept --jeu huit --modele mistral-large-latest --communs-de sept --banque sept`.
+Sans appel à Large : ses désignations sont gardées.
+
+**Les critères, écrits avant de mesurer.** Les communs et la banque viennent de « sept » ; on choisit sur « sept » ;
+on vérifie sur « huit ».
+1. Sur « sept », on retient la ligne (toutes familles : variantes, communs, voisins, combinaisons) qui trouve le
+   plus de cas avec un dossier médian au plus égal à celui de Large (90) ; à égalité, le plus petit dossier.
+2. Sur « huit », avec cette ligne : au moins autant de cas trouvés que Large (56 sur 58), et un dossier médian au
+   plus égal au sien. Sinon, pas retenu pour remplacer Large.
+3. Pour la piste du modèle rapide sur une table réduite : la table « communs + k = 15 » (ou 20) d'une des variantes
+   doit contenir les garanties attendues dans au moins 95 % des cas, sur « sept » et sur « huit ». La taille du
+   dossier ne compte pas ici : le modèle choisit dans la table, il ne la juge pas.
+4. Les manques se relisent un par un ; « sept » et « huit » sont vus : ce qui tient se confirme sur un jeu neuf.
+
+### 7.275 Les phrases, mesurées : quinze points de plus, et une table réduite qui contient presque toujours la bonne garantie (1er déc. 2026)
+
+`couverture sens --indexer` (5 191 phrases pour les cinq contrats, 0,037 $) puis la mesure de 7.274, sans appel à
+Large.
+
+| Désignation | « sept » | dossier médian (max) | « huit » | dossier médian (max) |
+|---|---|---|---|---|
+| Mistral Large | 97 % [88–99] | 90 (289) | 97 % [88–99] | 90 (289) |
+| titres k = 8 (7.271) | 73 % | 69 (89) | 71 % | 67 (92) |
+| **phrases k = 8** (retenu par le critère 1) | **90 %** [80–95] | 82 (109) | **86 %** [75–93] | 78 (116) |
+| phrases k = 15 | 95 % [86–98] | 124 (165) | 97 % [88–99] | 122 (158) |
+| communs + phrases k = 15 | 95 % [86–98] | 144 (173) | 97 % [88–99] | 136 (166) |
+| communs + phrases k = 20 | 97 % [88–99] | 160 (199) | **100 %** [94–100] | 162 (196) |
+| communs + voisins n = 3 + phrases k = 3 | 98 % [91–100] | 141 (212) | 95 % [86–98] | 149 (290) |
+
+**L'idée tient.** À taille égale, les phrases trouvent quinze points de plus que les titres (86 % contre 71 % sur
+« huit », k = 8). La phrase qui décrit l'événement couvert ressemble à la déclaration ; le titre, non.
+
+**Critère 1** (« sept », dossier médian au plus 90) : « phrases k = 8 » (90 %, dossier 82).
+**Critère 2** (« huit », au moins 56 cas sur 58, dossier médian au plus 90) : 50 sur 58 (86 %). **Échoue** : la
+désignation par embeddings seule ne remplace toujours pas Large à dossier égal. L'écart s'est réduit de moitié
+(de 19 points à 11), et les intervalles se touchent désormais.
+**Critère 3** (une table réduite qui contient les garanties attendues dans au moins 95 % des cas, sur les deux
+jeux) : **tenu.** « communs + phrases k = 15 » : 95 % et 97 % ; k = 20 : 97 % et 100 %. Un modèle rapide qui
+choisit dans ces 15 à 20 garanties (au lieu des 26 à 73 du contrat) a presque toujours la bonne sous les yeux.
+
+**Les voisins** apportent peu ici : les déclarations proches héritent des désignations larges de Large (jusqu'à
+289 clauses), et le dossier enfle. Combinés aux phrases, ils trouvent autant que les phrases à k = 15, avec un
+dossier plus gros.
+
+**Une observation, pas une conclusion** (les critères étaient écrits avant ; on ne les change pas après) :
+« phrases k = 15 », sans aucune désignation, trouve autant que Large sur les deux jeux (95 % et 97 %), avec un
+dossier médian de 122 à 124 clauses au lieu de 90, mais un maximum de 165 au lieu de 289 : plus gros en général,
+jamais énorme, et sans les 52,6 s de la désignation. Ce compromis se jugerait de bout en bout (décisions, couverts à
+tort, temps), sur un jeu neuf, avec ses propres critères.
+
+**La suite.** Deux pistes, dans l'ordre du coût :
+1. **Un modèle rapide choisit dans la table réduite** (communs + phrases k = 20) : se mesure avec cet outil, comme
+   Large ici, pour quelques centimes ;
+2. **Pas de désignation du tout** (communs + phrases k = 15 droit au jugement) : se mesure de bout en bout sur un
+   jeu neuf, environ 5 $.
+
+### 7.276 Les doublons du vocabulaire, proposés par embeddings : les critères écrits avant (1er déc. 2026)
+
+La limite écrite en 7.140 : la relecture des doublons du vocabulaire est manuelle, et pour cent contrats il faudrait
+la proposer à la rédaction (« comparer la question d'une variable nouvelle à celles qui existent, par mistral-embed,
+avant de l'accepter »). C'est la troisième piste de `docs/OUVERTURES.md`.
+
+**Le code.** `couverture sens --doublons` (`mesure/doublons.py`) : chaque variable des cinq fichiers du vocabulaire
+(253 variables, environ 32 000 paires) reçoit un vecteur, pour deux textes possibles : `question` (son libellé et sa
+question) et `complet` (avec ses valeurs). Les paires sont classées de la plus proche à la plus lointaine. Rien n'est
+fusionné : la liste est à relire (deux délais comptés différemment se ressemblent et ne sont pas la même variable).
+
+**La référence.** Les huit groupes relus à la main en 7.140, réduits aux variables qui existent encore (les clés
+laissées dehors ont été fusionnées depuis) : sept groupes, neuf paires.
+
+**Les critères, écrits avant de mesurer.**
+1. Avec la meilleure des deux variantes, au moins 7 des 9 paires de référence parmi les 30 premières paires du
+   classement (sur environ 32 000) : une liste de 30 paires à relire remplacerait la relecture une à une.
+2. Les 30 premières paires se relisent à la main : on compte celles qui sont des doublons ou des seuils d'une même
+   grandeur (le patron de 7.140), y compris hors de la référence. Ce nombre se rapporte, il ne décide pas : la
+   référence de 7.140 n'était pas exhaustive.
+
+Coût : 253 vecteurs par variante, de l'ordre de 0,002 $.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de

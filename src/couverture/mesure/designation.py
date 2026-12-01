@@ -30,8 +30,9 @@ from ..analyse import attendu, clauses as lecture, sens
 from ..llm import completer_avec_schema, extraire_json
 from .evaluation import charger_cas, en_pourcents, fichiers_jeu
 
-REGLAGES = (sens.Reglage(1), sens.Reglage(2), sens.Reglage(3), sens.Reglage(5), sens.Reglage(8),
-            sens.Reglage(5, 0.02), sens.Reglage(8, 0.03), sens.Reglage(8, 0.05))
+REGLAGES = (sens.Reglage(1), sens.Reglage(3), sens.Reglage(5), sens.Reglage(8), sens.Reglage(12), sens.Reglage(15),
+            sens.Reglage(20))
+VOISINS = (1, 3, 5)
 
 
 @dataclass
@@ -127,49 +128,138 @@ def designations_du_modele(base, donnees: Path, contrat_id: str, jeu: str, cas: 
     return gardees, compte
 
 
+def communs(base, donnees: Path, contrat_id: str, jeu: str, modele: str, seuil: float = 2 / 3) -> list[str]:
+    """Les chapitres communs d'un contrat (7.272) : les garanties que le modèle a désignées dans au moins `seuil` des
+    cas d'un jeu, quelle que soit la déclaration (« Sinistres », « Dispositions spécifiques », « Les mesures de
+    sécurité »…). Ils ne ressemblent à aucune déclaration ; l'embedding les rate, le modèle les prend presque
+    toujours. On les calcule sur un jeu et on mesure sur un autre."""
+    f = _fichier(donnees, contrat_id, jeu, modele)
+    if not f.exists():
+        raise FileNotFoundError(f"pas de désignations gardées pour {contrat_id} sur « {jeu} » : {f}")
+    designes = json.loads(f.read_text(encoding="utf-8"))
+    garanties, clauses = attendu.garanties(base, contrat_id), base.clauses(contrat_id)
+    compte: dict[str, int] = {}
+    for reperes in designes.values():
+        for g in set(lecture.garanties_touchees(garanties, clauses, reperes)):
+            compte[g] = compte.get(g, 0) + 1
+    ordre = [g.repere for g in garanties]
+    return sorted((g for g, n in compte.items() if n >= seuil * len(designes)), key=ordre.index)
+
+
 # --- La mesure ----------------------------------------------------------------------------------------------------
 
 def mesurer(base, donnees: Path, contrats: list[str], jeux: list[str], embed, modele: str | None = None, llm=None,
-            variantes=sens.VARIANTES, reglages=REGLAGES) -> dict:
-    """La mesure, par jeu (tous contrats confondus) : une ligne par variante et réglage des embeddings ; une ligne
-    pour le modèle `modele`, d'après ses désignations gardées, complétées en l'appelant si on donne `llm`. Rend aussi
-    les manques, pour les relire."""
-    rapport: dict = {"jeux": {}, "ecartes": {}, "modele": modele, "compte_modele": {}}
+            variantes=sens.VARIANTES + sens.PHRASES, reglages=REGLAGES, communs: dict[str, list[str]] | None = None,
+            banque: str | None = None, voisins=VOISINS) -> dict:
+    """La mesure, par jeu (tous contrats confondus).
+
+    - Une ligne par variante et réglage des embeddings (titres, début, texte : un vecteur par garantie ; phrases :
+      le score de la meilleure phrase).
+    - Avec `communs` (les chapitres communs de chaque contrat) : une ligne « communs + … » par réglage, les
+      chapitres communs toujours et les k garanties les plus proches parmi les autres.
+    - Avec `banque` (un jeu dont le modèle a désigné les cas, 7.274) : les « voisins », les garanties que le modèle
+      a désignées pour les n déclarations de la banque les plus proches ; seules, avec les communs, et avec les
+      communs et les phrases. Sur la banque elle-même, un cas n'est jamais son propre voisin.
+    - Une ligne pour le modèle `modele`, d'après ses désignations gardées, complétées en l'appelant si on donne
+      `llm`.
+
+    Rend aussi les manques, pour les relire."""
+    rapport: dict = {"jeux": {}, "ecartes": {}, "modele": modele, "compte_modele": {}, "communs": communs or {},
+                     "banque": banque}
+    memoire: dict[str, list[float]] = {}
+
+    def vecteurs(textes: list[str]) -> list[list[float]]:
+        neufs = [t for t in dict.fromkeys(textes) if t not in memoire]
+        if neufs:
+            memoire.update(zip(neufs, embed(neufs), strict=True))
+        return [memoire[t] for t in textes]
+
     for jeu in jeux:
         resultats: dict[str, Resultat] = {}
         tous: list[Cas] = []
+
+        def compter(nom: str, c: Cas, choisies: list[str], contrat_id: str) -> None:
+            choisies = list(dict.fromkeys(choisies))
+            resultats.setdefault(nom, Resultat(nom)).compter(c, choisies, sens.taille_du_dossier(base, contrat_id,
+                                                                                                  choisies))
+
         for contrat_id in contrats:
             cas, ecartes = cas_mesurables(base, donnees, contrat_id, jeu)
             rapport["ecartes"][f"{contrat_id} {jeu}"] = ecartes
             if not cas:
                 continue
             tous += cas
-            vecteurs = embed([c.declaration for c in cas])
+            fixes = (communs or {}).get(contrat_id)
+            garanties, clauses = attendu.garanties(base, contrat_id), base.clauses(contrat_id)
+            vecs = vecteurs([c.declaration for c in cas])
+            classements: dict[str, list[list[tuple[str, float]]]] = {}
             for variante in variantes:
-                index = sens.charger(base, contrat_id, variante)
-                if not index:
-                    raise RuntimeError(f"pas de vecteurs « {variante} » pour {contrat_id} : `couverture sens --indexer`")
-                for c, v in zip(cas, vecteurs, strict=True):
-                    classement = sens.classer(v, index)
+                if variante in sens.PHRASES:
+                    index_p = sens.charger_phrases(base, contrat_id, variante)
+                    if not index_p:
+                        raise RuntimeError(f"pas de vecteurs de phrases pour {contrat_id} : `couverture sens --indexer`")
+                    classements[variante] = [sens.classer_phrases(v, index_p) for v in vecs]
+                else:
+                    index = sens.charger(base, contrat_id, variante)
+                    if not index:
+                        raise RuntimeError(f"pas de vecteurs « {variante} » pour {contrat_id} : "
+                                           "`couverture sens --indexer`")
+                    classements[variante] = [sens.classer(v, index) for v in vecs]
+                for c, classement in zip(cas, classements[variante], strict=True):
                     for r in reglages:
-                        nom = f"{variante} {r.nom()}"
-                        choisies = r.garder(classement)
-                        resultats.setdefault(nom, Resultat(nom)).compter(
-                            c, choisies, sens.taille_du_dossier(base, contrat_id, choisies))
+                        compter(f"{variante} {r.nom()}", c, r.garder(classement), contrat_id)
+                        if fixes is not None:
+                            autres = [x for x in classement if x[0] not in fixes]
+                            compter(f"communs + {variante} {r.nom()}", c, fixes + r.garder(autres), contrat_id)
+            if banque and modele:
+                proches = _voisins(base, donnees, contrat_id, banque, modele, cas, vecs, vecteurs, garanties, clauses)
+                for c, liste in zip(cas, proches, strict=True):
+                    for n in voisins:
+                        venues = [g for gs in liste[:n] for g in gs]
+                        compter(f"voisins n={n}", c, venues, contrat_id)
+                        if fixes is not None:
+                            compter(f"communs + voisins n={n}", c, fixes + venues, contrat_id)
+                            for variante in (v for v in variantes if v in sens.PHRASES):
+                                classement = classements[variante][cas.index(c)]
+                                for k in (3, 5):
+                                    autres = [x for x in classement if x[0] not in fixes and x[0] not in venues]
+                                    compter(f"communs + voisins n={n} + {variante} k={k}", c,
+                                            fixes + venues + sens.Reglage(k).garder(autres), contrat_id)
             if modele:
                 designes, compte = designations_du_modele(base, donnees, contrat_id, jeu, cas, modele, llm)
                 rapport["compte_modele"][f"{contrat_id} {jeu}"] = compte
-                garanties = attendu.garanties(base, contrat_id)
-                clauses = base.clauses(contrat_id)
-                nom = f"modèle {modele}"
                 for c in cas:
-                    if c.id not in designes:
-                        continue
-                    choisies = lecture.garanties_touchees(garanties, clauses, designes[c.id])
-                    resultats.setdefault(nom, Resultat(nom)).compter(
-                        c, choisies, sens.taille_du_dossier(base, contrat_id, choisies))
+                    if c.id in designes:
+                        compter(f"modèle {modele}", c, lecture.garanties_touchees(garanties, clauses, designes[c.id]),
+                                contrat_id)
         rapport["jeux"][jeu] = {"n": len(tous), "resultats": resultats}
     return rapport
+
+
+def _voisins(base, donnees: Path, contrat_id: str, banque: str, modele: str, cas: list[Cas], vecs, vecteurs,
+             garanties, clauses) -> list[list[list[str]]]:
+    """Pour chaque cas, les désignations du modèle sur les déclarations de la banque, de la plus proche à la plus
+    lointaine (en garanties). Un cas de la banque n'est jamais son propre voisin."""
+    f = _fichier(donnees, contrat_id, banque, modele)
+    sinistres, _ = fichiers_jeu(donnees, contrat_id, banque)
+    if not f.exists() or not Path(sinistres).exists():
+        return [[] for _ in cas]
+    designes = json.loads(f.read_text(encoding="utf-8"))
+    textes = {}
+    for ligne in Path(sinistres).read_text(encoding="utf-8").splitlines():
+        if ligne.strip():
+            x = json.loads(ligne)
+            if x["id"] in designes:
+                textes[x["id"]] = x["sinistre"]
+    ids = list(textes)
+    vb = vecteurs([textes[i] for i in ids])
+    touchees = {i: lecture.garanties_touchees(garanties, clauses, designes[i]) for i in ids}
+    sortie = []
+    for c, v in zip(cas, vecs, strict=True):
+        ordre = sorted(((i, sens.cosinus(v, w)) for i, w in zip(ids, vb, strict=True) if i != c.id),
+                       key=lambda x: -x[1])
+        sortie.append([touchees[i] for i, _ in ordre])
+    return sortie
 
 
 def texte(rapport: dict, details: bool = False) -> str:

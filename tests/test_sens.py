@@ -83,3 +83,82 @@ def test_la_mesure_compare_les_embeddings_et_le_modele(base, tmp_path):
     assert r2["compte_modele"]["c1 sept"]["appels"] == 0
     assert r2["jeux"]["sept"]["resultats"]["modèle faux-large"].trouves == 1
     assert "trouvés" in designation.texte(r2, details=True) and "manque t2" in designation.texte(r2, details=True)
+
+
+def test_les_chapitres_communs_s_ajoutent_toujours(base, tmp_path):
+    donnees = tmp_path / "data"
+    _jeu(donnees, [("t1", "La tempête a arraché le store", ["3.1.2.1"]),
+                   ("t2", "Un vol dans la cave", ["3.1.6.2"])])
+    sens.indexer(base, "c1", faux)
+    (donnees / "debug").mkdir(parents=True)
+    (donnees / "debug" / "designation_c1_sept_faux-large.json").write_text(
+        json.dumps({"t1": ["3.1.2"], "t2": ["3.1.2", "3.1.6"]}), encoding="utf-8")
+    fixes = designation.communs(base, donnees, "c1", "sept", "faux-large")
+    assert fixes == ["3.1.2"], "désigné dans les deux cas ; 3.1.6 une fois sur deux, sous le seuil"
+    r = designation.mesurer(base, donnees, ["c1"], ["sept"], faux, variantes=("titres",),
+                            reglages=(sens.Reglage(1),), communs={"c1": fixes})
+    res = r["jeux"]["sept"]["resultats"]["communs + titres k=1"]
+    assert res.trouves == 2, "t2 : le commun 3.1.2, puis la garantie vol, la plus proche des autres"
+    assert res.dossiers[0] >= r["jeux"]["sept"]["resultats"]["titres k=1"].dossiers[0]
+
+
+def test_les_phrases_d_une_clause():
+    assert sens.phrases("Nous garantissons les dommages. - les fuites des conduites ; - le gel des canalisations\nNon.") \
+        == ["Nous garantissons les dommages.", "les fuites des conduites ;", "le gel des canalisations"]
+
+
+def test_chaque_garantie_a_ses_phrases_et_la_meilleure_gagne(base):
+    attendu.enregistrer(base, "c1")
+    toutes = sens.textes_des_phrases(base, "c1", "phrases")
+    chapeau = [g for g in attendu.garanties(base, "c1") if len(g.chemin) == 1]
+    for g in chapeau:
+        assert not any("Tempête" in t for t in toutes[g.repere]), "un chapeau ne prend pas les phrases de ses enfants"
+    seules = sens.textes_des_phrases(base, "c1", "phrases_garantie")
+    assert sum(map(len, seules.values())) < sum(map(len, toutes.values()))
+    n = sens.indexer_phrases(base, "c1", faux)
+    assert n["calcules"] == n["phrases"] > 0 and sens.indexer_phrases(base, "c1", faux)["calcules"] == 0
+    index = sens.charger_phrases(base, "c1", "phrases")
+    premiere = sens.classer_phrases(faux(["un vol"])[0], index)[0][0]
+    assert any("vol" in t.lower() for t in toutes[premiere])
+
+
+def test_les_voisins_reprennent_les_designations_de_la_banque(base, tmp_path):
+    donnees = tmp_path / "data"
+    _jeu(donnees, [("t1", "La tempête a arraché le store", ["3.1.2.1"]),
+                   ("t2", "Un vol dans la cave", ["3.1.6.2"]),
+                   ("t3", "Encore une tempête sur le toit", ["3.1.2"])])
+    sens.indexer(base, "c1", faux)
+    sens.indexer_phrases(base, "c1", faux)
+    (donnees / "debug").mkdir(parents=True)
+    (donnees / "debug" / "designation_c1_sept_faux-large.json").write_text(
+        json.dumps({"t1": ["3.1.2"], "t2": ["3.1.6"], "t3": ["3.1.2"]}), encoding="utf-8")
+    r = designation.mesurer(base, donnees, ["c1"], ["sept"], faux, modele="faux-large", banque="sept",
+                            variantes=("phrases",), reglages=(sens.Reglage(1),), voisins=(1,), communs={"c1": []})
+    res = r["jeux"]["sept"]["resultats"]
+    assert res["voisins n=1"].trouves == 2, "t1 et t3 sont voisins l'un de l'autre ; t2 n'a pas de voisin « vol »"
+    assert res["voisins n=1"].manques == ["t2 : " + res["voisins n=1"].manques[0].split(" : ")[1]]
+    assert res["communs + voisins n=1 + phrases k=3"].trouves == 3, "les phrases rattrapent le vol"
+    assert "phrases k=1" in res
+
+
+def test_les_doublons_du_vocabulaire(tmp_path):
+    from couverture.mesure import doublons
+
+    (tmp_path / "commun.json").write_text(json.dumps({"variables": {
+        "travaux_batiment": {"libelle": "Travaux", "question": "Des travaux au bâtiment ?", "valeurs": ["oui", "non"]},
+        "vol_cave": {"libelle": "Cave", "question": "Le vol a-t-il eu lieu dans la cave ?", "valeurs": ["oui"]}}}),
+        encoding="utf-8")
+    (tmp_path / "b.json").write_text(json.dumps({"variables": {
+        "travaux_construction": {"libelle": "Travaux", "question": "Des travaux de construction au bâtiment ?",
+                                 "valeurs": ["oui", "non"]}}}), encoding="utf-8")
+    vs = doublons.variables(tmp_path)
+    assert {v.nom for v in vs} == {"travaux_batiment", "vol_cave", "travaux_construction"}
+    assert doublons.paires_de_reference({v.nom for v in vs}) == {frozenset({"travaux_batiment", "travaux_construction"})}
+
+    def mots(textes):
+        return [[float(m in t.lower()) for m in ("travaux", "vol", "cave", "bâtiment")] for t in textes]
+
+    premiere = doublons.classer(vs, mots([v.texte("question") for v in vs]))[0]
+    assert {premiere[1].nom, premiere[2].nom} == {"travaux_batiment", "travaux_construction"}
+    texte = doublons.mesurer(tmp_path, mots, montrer=2)
+    assert "N=10 : 1/1" in texte and "* " in texte
