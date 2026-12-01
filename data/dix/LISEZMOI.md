@@ -60,3 +60,8 @@ La désignation par le sens (« communs + phrases_garantie k = 15 », fixé avan
 sur les 60 cas : pas plus de couverts à tort que la v4, au moins autant de réponses justes, et un temps médian par cas
 plus court. Sinon la v4 reste. Rapportés sans décider : les refus à tort, la taille du dossier, le coût, les manques
 de la désignation relus cas par cas.
+
+## Mesuré le 1er décembre (DEMARCHE 7.281), donc vu
+
+v4 : 43/60, 1 couvert à tort, 188 s par cas en médiane. Désignation par le sens : 43/60, 2 couverts à tort, 132 s.
+Le critère des couverts à tort échoue d'un cas : la v4 reste. `dix` est retiré de `JEUX_JAMAIS_VUS`.

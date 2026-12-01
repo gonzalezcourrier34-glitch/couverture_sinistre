@@ -8164,6 +8164,53 @@ plusieurs sinistres par contrat vérifiées par le code ; second avis sans voir 
 désignation (plus d'appel à Large pour choisir), plus pour le jugement (un dossier d'environ 145 clauses au lieu de
 90) : environ 7 $. En tout, environ 13 $, et deux à trois heures.
 
+### 7.281 La désignation par le sens, mesurée sur « dix » : aussi juste, 30 % plus rapide, un couvert à tort de plus (1er déc. 2026)
+
+Les six passages de 7.280 (v4 puis « sens », pour A, B et D, avec les règles, `--mesure-finale`), lancés le
+1er décembre vers 13 h 30.
+
+| Sur les 60 cas | v4 (Large désigne) | sens (communs + phrases k = 15) |
+|---|---|---|
+| Réponses justes ou admises | **43** (A 16, B 13, D 14) | **43** (A 17, B 13, D 13) |
+| Couverts à tort | **1** (`x-a09`) | **2** (`x-a12`, `x-d03`) |
+| Refus à tort | 0 | 2 (`x-a04`, `x-d04`) |
+| Pas de réponse (600 s dépassées) | 2 (`x-b14`, `x-b15`) | 0 |
+| Temps médian par cas | **188 s** | **132 s** (− 30 %) |
+| Dossier médian (max) | 90 clauses (290) | 142 (176) |
+| Tokens reçus (la réflexion, l'essentiel du coût) | 822 000 | 579 000 |
+
+**Selon les critères écrits avant :**
+1. couverts à tort, pas plus que la v4 : **2 contre 1, le critère échoue**, d'un cas ;
+2. réponses justes, au moins autant : **43 contre 43, tenu** ;
+3. temps médian plus court : **132 s contre 188 s, tenu.**
+**La désignation par le sens n'est donc pas retenue pour le service en l'état.** La v4 reste.
+
+**Ce que le résultat dit vraiment : un seul passage ne tranche pas.** Les deux méthodes divergent sur 18 cas sur
+60, et chacune a raison sur huit d'entre eux (le sens : `x-a07`, `x-a09`, `x-a17`, `x-a20`, `x-b03`, `x-b12`,
+`x-d13`, `x-d20` ; la v4 : `x-a04`, `x-a12`, `x-b04`, `x-b05`, `x-d03`, `x-d04`, `x-d10`, `x-d11` ; `x-b14` et
+`x-b15` sont faux pour les deux). Une part de ces écarts est le bruit du jugement d'un passage à l'autre (7.252) ;
+l'écart d'un couvert à tort est dans ce bruit. La règle reste la règle : on ne retient pas sur un cas de bruit en
+sa faveur, on ne rejette pas non plus définitivement.
+
+**Ce qui est acquis.**
+- **Le temps** : 30 % de moins par cas, et plus aucun dépassement des 600 s (les deux de la v4 avaient un dossier de
+  290 clauses, désigné par Large ; le sens ne dépasse jamais 176).
+- **Le coût** : environ 30 % de tokens reçus en moins, la désignation et sa réflexion ayant disparu.
+- **La justesse d'ensemble**, égale.
+
+**Ce qui est à regarder (sans changer quoi que ce soit avant une nouvelle mesure).** `x-d04` : refusé par le sens sur
+« les revêtements collés sur les murs, les sols et les plafonds » (1.1-a), une ligne de l'article 1 « Les biens
+assurés », qui est un chapitre commun : le jugement l'a lue comme une exclusion. Les chapitres communs apportent
+aussi du texte à mal lire. `x-d03` et `x-a12` : un couvert à tort là où la v4 répondait « à préciser » ; à relire
+avec les dossiers (bilans `…_dix_…_sens.json`).
+
+**La suite possible.** Une seconde passe des deux méthodes sur « dix » dirait si l'écart d'un couvert à tort
+tient (environ 9 $) ; mais « dix » est vu désormais (`JEUX_JAMAIS_VUS` vide). La mesure qui compterait serait un
+jeu neuf, deux passages de chaque.
+
+**Le coût réel.** Environ 9 $ pour les six passages (estimés d'après les tokens : la v4 vers 5 $, le sens vers
+4 $), contre 13 $ annoncés.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
