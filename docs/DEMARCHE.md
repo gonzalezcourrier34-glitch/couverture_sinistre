@@ -7768,6 +7768,104 @@ voyaient pas. Chaque correction de règle qui fait voir une exclusion transforme
 **La suite possible.** Corriger les quatre premiers points (sans frais), puis les mesurer sur un jeu neuf, puisque
 « huit » est vu : écrire ce jeu, comme « sept » et « huit », puis une passe de la v4 avec les règles, environ 5 $.
 
+### 7.270 La désignation par embeddings : ce qu'on mesure, et les critères écrits avant (1er déc. 2026)
+
+Branche `embeddings`, partie de `hybride` (7.269 compris) ; `main` et le site restent en v4.
+
+**L'idée.** Aujourd'hui, Mistral Large lit la table des matières et désigne les chapitres à relire. C'est un appel
+de plus, plus lent, et le dossier change d'une lecture à l'autre (92 clauses une fois, 290 l'autre, 7.221). On
+remplace ce choix par des embeddings : chaque garantie du contrat a un vecteur `mistral-embed`, calculé une fois à
+l'ingestion ; la déclaration a le sien ; on garde les garanties les plus proches. Même déclaration, même dossier.
+
+**Ce n'est pas le RAG simple écarté au début (§ 2).** Le RAG simple cherche des morceaux de texte qui ressemblent à
+la question, et rate l'exclusion qui décide (« vol de vélo » ne ressemble pas à « vols commis dans les parties
+communes »). Ici, l'embedding choisit seulement des garanties. Leurs exclusions, leurs renvois et les exclusions
+générales arrivent ensuite par la structure (les clauses attendues, `attendu.py`), qu'ils ressemblent à la
+déclaration ou non. L'embedding trouve, il ne décide jamais : le jugement, la logique fixe et la contresignature
+par les règles ne changent pas.
+
+**Le code** (`analyse/sens.py`, `mesure/designation.py`, `couverture sens`) :
+- `couverture sens --indexer` : un vecteur par garantie et par variante, dans la table `sens` de la base, avec une
+  empreinte (texte et modèle) : rien n'est recalculé si rien n'a changé ;
+- trois variantes du texte d'une garantie : `titres` (son chemin dans le contrat), `debut` (le chemin et les
+  30 premiers mots de sa clause de garantie, comme la table des matières que lit Large), `texte` (le chemin et
+  le texte de ses clauses, coupé à 1 500 mots) ;
+- plusieurs réglages : les k premières (k = 1, 2, 3, 5, 8), avec ou sans un écart maximal au meilleur score ;
+- `couverture sens --mesurer --jeu sept --jeu huit [--modele mistral-large-latest --appeler]`.
+
+**La mesure.** La vérité est l'annotation : les articles qui décident (`clauses_attendues`), écrits à l'aveugle.
+Chaque article est ramené à sa garantie (le plus long numéro de garantie qui le préfixe). Un cas est « trouvé » si
+toutes ses garanties attendues sont désignées. Les articles hors de toute garantie (exclusions générales, lexique,
+« que faire en cas de sinistre ») ne comptent pas : la structure les apporte, quelle que soit la désignation. Trois
+cas sur 120 n'ont que de tels articles et sortent de la mesure (t-d19, h-a04, h-d07). Le dossier est le nombre de
+clauses attendues des garanties désignées (sans le lexique), ce que paie le jugement.
+
+La désignation de Large est mesurée de la même façon, seule, sans les chapitres que les règles ajoutent (13.2) :
+on compare deux façons de désigner. Ses réponses sont gardées (`data/debug/designation_…json`) : une seconde
+mesure ne la rappelle pas.
+
+**Les critères, écrits avant de mesurer.**
+1. **Le réglage se choisit sur « sept », se vérifie sur « huit ».** Sur « sept », on retient la variante et le
+   réglage qui trouvent le plus de cas avec un dossier médian au plus égal à celui de Large ; à égalité, le plus
+   petit dossier.
+2. **Sur « huit », avec ce réglage :** au moins autant de cas trouvés que Large, et un dossier médian au plus égal
+   au sien. Sinon, la désignation par embeddings n'est pas retenue en l'état.
+3. **Les manques se relisent un par un** (`--details`) avant toute conclusion : une garantie manquée peut être un
+   défaut du découpage (un titre mal coupé), pas de l'embedding.
+4. « sept » et « huit » sont vus : cette mesure oriente. Si les critères 1 et 2 tiennent, on branche la désignation
+   dans la lecture (une option, la v4 par défaut), et la décision se mesure sur un jeu neuf, comme toujours :
+   pas plus de couverts à tort que la v4, et le temps gagné.
+
+**Le coût annoncé.** Les vecteurs : environ 170 garanties × 3 variantes et 117 déclarations, de l'ordre de
+100 000 tokens `mistral-embed`, soit environ 0,01 $. La désignation de Large pour comparer : 117 appels sur la
+table des matières (2 000 à 7 000 tokens chacune), au plus 1 $ sans cache, environ 0,3 $ si le cache du
+fournisseur reprend la table d'un appel à l'autre.
+
+### 7.271 La désignation par embeddings, mesurée : plus rapide, mais elle rate un cas sur quatre (1er déc. 2026)
+
+`couverture sens --mesurer --jeu sept --jeu huit --modele mistral-large-latest --appeler --details` : 117 cas
+(59 + 58), trois variantes, huit réglages, et la désignation de Large sur les mêmes cas.
+
+| Désignation | « sept » trouvés | dossier médian (max) | « huit » trouvés | dossier médian (max) |
+|---|---|---|---|---|
+| Mistral Large | **97 %** [88–99] | 90 (289) | **97 %** [88–99] | 90 (289) |
+| embeddings `debut`, k = 5 (retenu sur « sept ») | 78 % [66–87] | 60 (77) | 66 % [53–76] | 57 (86) |
+| embeddings `debut`, k = 8 | 78 % [66–87] | 70 (102) | 72 % [60–82] | 70 (91) |
+| embeddings `texte`, k = 8 | 78 % [66–87] | 74 (93) | 72 % [60–82] | 72 (91) |
+| embeddings `titres`, k = 8 | 73 % [60–83] | 69 (89) | 71 % [58–81] | 67 (92) |
+
+**Le verdict, selon les critères de 7.270.** Le critère 1 retient sur « sept » la variante `debut` à k = 5 (78 %,
+dossier médian 60, sous les 90 de Large). Le critère 2 échoue nettement sur « huit » : 66 % des cas trouvés contre
+97 % pour Large, les intervalles ne se touchent pas. **La désignation par embeddings n'est pas retenue en l'état.**
+Aucun réglage n'approche Large : le meilleur, sur les deux jeux, reste sous 80 %.
+
+**Ce qu'elle gagne, et c'est réel.** La désignation de Large prend **52,6 s en médiane** par déclaration (sa
+réflexion : environ 4 300 tokens par appel), à l'intérieur des 4 min 26 de la v4 ; celle par embeddings, une
+fraction de seconde. Son dossier est aussi plus petit et plus stable : au plus 102 clauses, contre 289 pour Large.
+
+**Ce qu'elle rate (relu cas par cas).**
+- **Les chapitres communs à tous les sinistres** : « Dispositions spécifiques » de A (§1 : logement inhabité,
+  travaux), « Les mesures de sécurité » de D (article 4), « Les biens assurés » de D (article 1). Ils ne ressemblent
+  à aucune déclaration, comme les exclusions dans le RAG du début (§ 2) ; Large les désigne parce qu'il sait qu'ils
+  comptent toujours.
+- **Les garanties dont le titre ne dit pas le mot du sinistre** : « Venues d'eau et gel » (D) pour un dégât des eaux,
+  « Responsabilité civile vie privée » (A et D), l'option « Confort » de B, la
+  protection juridique de D (article 22).
+- **Le lexique de B** (« 1 Lexique », h-b08, h-b16, t-b12) : Large le manque aussi. Il arrive par les définitions,
+  pas par la désignation ; ces trois cas auraient dû sortir de la mesure, ce qui ne change pas le verdict.
+
+**Ce qu'on en tire.** L'embedding, seul, ne remplace pas Large pour choisir, comme le RAG simple au début. Deux
+pistes, à mesurer de la même façon avant d'y croire :
+1. ajouter toujours les chapitres communs (dispositions générales, mesures de sécurité, biens assurés), comme les
+   exclusions générales, et voir ce qu'il reste à l'embedding ;
+2. faire désigner par un modèle plus rapide (Small ou Medium) sur une table des matières raccourcie par les
+   embeddings (les 15 garanties les plus proches au lieu de toutes).
+
+**Le coût, et mon erreur.** 2,28 $ pour Large, plus 0,03 $ d'embeddings, contre « au plus 1 $ » annoncé. J'avais
+compté 200 tokens de réponse par désignation ; Large en a renvoyé 4 300 en moyenne, sa réflexion comprise, et les
+tokens reçus coûtent trente fois les tokens en cache. Les désignations sont gardées : relancer la mesure ne coûte
+plus rien.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de

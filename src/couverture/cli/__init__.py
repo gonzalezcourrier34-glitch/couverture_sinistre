@@ -15,6 +15,7 @@
   couverture modele                                # modèle configuré, test de connexion
   couverture journal  [--jours 30] [--fichier export.txt]   # le journal des analyses, par jour
   couverture cascade  --paire RAPIDE.json LENT.json         # modèle rapide puis grand modèle, sans appel (7.262)
+  couverture sens     --indexer | --mesurer --jeu huit      # garanties par embeddings, mesure de la désignation (7.270)
 """
 
 from __future__ import annotations
@@ -26,10 +27,10 @@ from pathlib import Path
 from ..config import charger_env
 from ..contrat.base import Base
 from . import (analyser, api, banc, cascade, clauses, contrats, exemples, formules, ingerer, journal, juger, modele, rediger,
-               regles, versions)
+               regles, sens, versions)
 
 COMMANDES = (ingerer, contrats, clauses, regles, formules, rediger, analyser, juger, banc, exemples, api, versions, modele,
-             journal, cascade)
+             journal, cascade, sens)
 
 
 def main(argv: list[str] | None = None) -> int:

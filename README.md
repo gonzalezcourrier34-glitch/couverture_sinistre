@@ -485,6 +485,8 @@ uv run couverture juger --contrat assureur-a-habitation-2025 --jeu quatre --rejo
 uv run couverture juger --contrat assureur-a-habitation-2025 --jeu cinq --brut --paralleles 1   # la référence : un appel, tout le contrat
 uv run couverture juger --contrat assureur-a-habitation-2025 --jeu sept --regles --hybride      # la version hybride : jugement partagé, avocat discipliné (branche « hybride », 7.260)
 uv run couverture cascade --paire <bilan Medium>.json <bilan Large>.json                        # la cascade Medium puis Large, sans appel (branche « hybride », 7.262)
+uv run couverture sens --indexer                                                                     # vecteurs des garanties (mistral-embed ; branche « embeddings », 7.270)
+uv run couverture sens --mesurer --jeu sept --jeu huit [--modele mistral-large-latest --appeler]    # la désignation par embeddings, comparée à celle de Large
 uv run couverture journal --jours 30                                                  # le journal des analyses, par jour
 ```
 
