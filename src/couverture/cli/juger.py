@@ -60,6 +60,10 @@ def ajouter(sous) -> None:
     p.add_argument("--brut", action="store_true",
                    help="La référence « chatbot » (7.237) : tout le contrat dans le message, un seul appel, le modèle "
                         "conclut ; pour comparer à la lecture des clauses sur les mêmes cas. Bilan au suffixe _brut")
+    p.add_argument("--designation", choices=("modele", "sens"), default="modele",
+                   help="Qui choisit les garanties à juger : le modèle sur le sommaire (défaut, la v4), ou « sens » : "
+                        "les chapitres communs et les garanties dont une phrase ressemble le plus à la déclaration, "
+                        "sans modèle (7.280). Bilan au suffixe _sens")
     p.add_argument("--hybride", action="store_true",
                    help="Le moteur hybride (7.260) : règles et choix des chapitres en même temps, le choix et la relecture "
                         "des obstacles par un modèle rapide, le jugement en appels simultanés avec l'avocat discipliné. "
@@ -129,7 +133,7 @@ class _Temoin:
 
 def _afficher(lecture, detail: bool) -> list[str]:
     e, lignes = lecture.etat, []
-    par = " (par les règles)" if getattr(lecture, "designation", "modele") == "regles" else ""
+    par = {"regles": " (par les règles)", "sens": " (par le sens)"}.get(getattr(lecture, "designation", "modele"), "")
     lignes.append(f"  chapitres désignés{par} : {', '.join(lecture.designes) or 'aucun'} → {len(lecture.garanties)} "
                   f"garanties, {len(lecture.dossier)} clauses au dossier"
                   + (f" (ajoutés d'après les règles : {', '.join(lecture.ajoutes)})" if lecture.ajoutes else ""))
@@ -176,6 +180,7 @@ class _Passage:
     passe: str
     brut: bool
     chaine: object = None
+    sens: object = None                     # le désignateur par le sens (7.280), avec --designation sens
 
     def nom(self, c: dict) -> str:
         """Le nom sous lequel les réponses brutes d'un cas sont gardées dans `data/debug/`."""
@@ -198,6 +203,11 @@ def executer(a, base: Base, donnees: Path) -> int:
     if a.regles:
         from .commun import chaine
         passage.chaine = chaine(base, a.contrat)
+    if getattr(a, "designation", "modele") == "sens":
+        from ..analyse.sens import Designateur, communs
+        if not communs(a.contrat):
+            print(f"Attention : pas de chapitres communs pour {a.contrat} dans config/chapitres_communs.json (7.272).")
+        passage.sens = Designateur(base, a.contrat)
 
     depart = time.perf_counter()
     par_id: dict[str, dict] = {}
@@ -239,6 +249,10 @@ def _suffixe_et_mode(a) -> tuple[str, bool]:
         passe = "_brut" + passe
     if getattr(a, "sans_avocat", False) and not getattr(a, "hybride", False):
         sys.exit("--sans-avocat règle le moteur hybride : avec --hybride.")
+    if getattr(a, "designation", "modele") == "sens":
+        if brut or getattr(a, "hybride", False):
+            sys.exit("--designation sens remplace la désignation de la lecture des clauses : sans --brut ni --hybride.")
+        passe = "_sens" + passe
     if getattr(a, "hybride", False):
         if brut or not a.regles:
             sys.exit("--hybride demande les règles (--regles), et ne s'associe pas à --brut.")
@@ -294,7 +308,8 @@ def _un_cas(p: _Passage, c: dict) -> tuple[list[str], dict]:
                 if regles is not None:
                     temps["decision_regles"] = regles.verdict.decision.value
                 lecture = clauses.lire(p.base, p.a.contrat, llm, c["sinistre"], regles=regles, garder=True,
-                                       renfort=clauses.chapitres_des_regles(regles) if regles else None)
+                                       renfort=clauses.chapitres_des_regles(regles) if regles else None,
+                                       designation="sens" if p.sens is not None else "modele", sens=p.sens)
     except (ValueError, ErreurLLM) as e:  # réponse coupée ou illisible, ou panne du fournisseur (une erreur 520
         # a arrêté tout un passage du jeu « quatre », 7.207) : on le dit et on passe au cas suivant
         if isinstance(e, CleRefusee):  # une clé refusée vaut pour tous les cas : on s'arrête
@@ -372,6 +387,8 @@ def _resultat_clauses(p: _Passage, c: dict, lecture, llm: _Temoin, modele, debut
                    "motif": lecture.etat.motif, "secondes": round(time.perf_counter() - debut, 1),
                    "envoyes": llm.envoyes, "cache": llm.cache, "recus": llm.recus, "appels": len(llm.reponses),
                    "relancees": lecture.relancees,
+                   # La taille du dossier jugé (7.280) : la désignation par le sens l'agrandit, la mesure la compare.
+                   "garanties": len(lecture.garanties), "dossier": len(lecture.dossier),
                    # La réponse des règles seules, pour la cascade (7.262) : sa règle d'acceptation la compare à celle de
                    # la lecture.
                    **({"decision_regles": temps.get("decision_regles") or (temps.get("regles") or {}).get("decision")}

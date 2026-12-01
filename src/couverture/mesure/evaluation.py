@@ -53,13 +53,14 @@ def lire_jsonl(chemin: str | Path) -> list[dict]:
 # écrit après la mesure du quatrième et les corrections de justesse ; « six », le sixième (7.226), écrit pour mesurer
 # les deux règles de lecture du 27 nov. ; « sept », le septième (7.251), réparti comme les sinistres réels, écrit pour
 # mesurer les consignes de jugement candidates (v4 à v6) ; « huit », le huitième (7.256), écrit pareil pour confirmer
-# la v4 sur plusieurs passages.
-JEUX_FERMES = ("ferme", "aveugle", "neuf", "quatre", "cinq", "six", "sept", "huit")
+# la v4 sur plusieurs passages ; « dix », le neuvième (le nom « neuf » était pris), écrit pareil le 1er déc. pour
+# mesurer de bout en bout la désignation par le sens (7.280), avec deux déclarations à plusieurs sinistres par contrat.
+JEUX_FERMES = ("ferme", "aveugle", "neuf", "quatre", "cinq", "six", "sept", "huit", "dix")
 # Les jeux jamais regardés : ils ne se passent qu'une fois, pour la mesure finale (`juger --mesure-finale`). « cinq »
 # a été mesuré le 26 nov. (7.215), « six » le 27 (7.227), « sept » le 29 (7.252) : ils sont vus, et se repassent
-# librement. « huit » l'a été le 30 (7.268), sur la branche « hybride ». Aucun jeu n'attend : le prochain s'écrit avant
-# la prochaine mesure finale.
-JEUX_JAMAIS_VUS: tuple[str, ...] = ()
+# librement. « huit » l'a été le 30 (7.268), sur la branche « hybride ». « dix » attend sa mesure (7.280, branche
+# « embeddings »).
+JEUX_JAMAIS_VUS: tuple[str, ...] = ("dix",)
 JEUX = ("mise_au_point", "validation", "redaction", "golden", *JEUX_FERMES)
 
 
@@ -80,7 +81,8 @@ def fichiers_jeu(donnees: str | Path, contrat_id: str, jeu: str = "mise_au_point
     - cinq : data/cinq/…, le cinquième (7.215), mesuré une fois, puis vu (la stabilité, 7.220) ;
     - six : data/six/…, le sixième (7.226), mesuré une fois (7.227), puis vu ;
     - sept : data/sept/…, le septième (7.251), réparti comme les sinistres réels ; mesuré une fois (7.252), puis vu ;
-    - huit : data/huit/…, le huitième (7.256), écrit comme « sept », pour confirmer la v4 ; pas encore mesuré."""
+    - huit : data/huit/…, le huitième (7.256), écrit comme « sept », pour confirmer la v4 ; mesuré (7.268), puis vu ;
+    - dix : data/dix/…, écrit comme « sept » pour la désignation par le sens (7.280) ; pas encore mesuré."""
     if jeu not in JEUX:
         raise ValueError(f"jeu inconnu : {jeu}")
     racine = Path(donnees) / ("" if jeu == "mise_au_point" else jeu)

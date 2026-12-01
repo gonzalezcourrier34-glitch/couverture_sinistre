@@ -1,0 +1,47 @@
+{
+ "_description": "Les chapitres communs de chaque contrat (DEMARCHE 7.272, 7.280) : ceux qui comptent pour tout sinistre et ne ressemblent à aucune déclaration (dispositions spécifiques, mesures de sécurité, en cas de sinistre…). La désignation par le sens (`couverture juger --designation sens`) les met toujours au dossier. Tirés des désignations de Mistral Large sur le jeu « sept » (au moins deux cas sur trois, `designation.communs`), puis relus. Les repères sont ceux des garanties de la base (table `garanties`) : à recalculer si le découpage du contrat change.",
+ "contrats": {
+  "assureur-a-habitation-2025": {
+   "chapitres": [
+    "§1",
+    "§4",
+    "2"
+   ],
+   "titres": [
+    "1 Dispositions spécifiques à l'assurance habitation",
+    "7 Sinistres",
+    "2 Les garanties de base de l'assurance habitation"
+   ]
+  },
+  "assureur-b-habitation-2017": {
+   "chapitres": [
+    "2.5",
+    "2.11",
+    "2'2"
+   ],
+   "titres": [
+    "2.5 Estimation des biens",
+    "2.11 Obligations et formalités à respecter en cas de sinistre",
+    "2 Conditions générales communes à toutes les garanties"
+   ]
+  },
+  "assureur-d-habitation-2026": {
+   "chapitres": [
+    "S8",
+    "S10",
+    "§1",
+    "4",
+    "§37",
+    "S12"
+   ],
+   "titres": [
+    "En cas de sinistre",
+    "Déclaration",
+    "Article 1 Les biens assurés",
+    "Article 4 Les mesures de sécurité",
+    "Titre X En cas de sinistre",
+    "Subis par vos biens"
+   ]
+  }
+ }
+}

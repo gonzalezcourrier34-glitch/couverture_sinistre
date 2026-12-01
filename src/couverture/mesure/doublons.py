@@ -7,6 +7,10 @@ valeurs), et les paires les plus proches forment une liste courte à relire. Rie
 propose, un humain décide (deux délais comptés différemment se ressemblent et ne sont pas la même variable).
 
 La mesure : où tombent, dans le classement des paires, celles que la relecture de 7.140 avait trouvées.
+
+L'alerte (7.278) : quand le modèle propose une variable nouvelle (`couverture rediger`), les variables existantes
+les plus proches s'affichent sous la proposition, au-dessus d'un seuil. La mesure de 7.277 a montré que l'embedding
+rate les doublons qui changent de mots ; il ne remplace donc pas la relecture, il l'aide à ne pas en oublier.
 """
 
 from __future__ import annotations
@@ -32,6 +36,10 @@ REFERENCE: tuple[tuple[str, ...], ...] = (
     ("vent_dommages_voisins", "neige_dommages_voisins"),
 )
 RANGS = (10, 20, 30, 50)
+SOUSCRIPTION = "conditions_particulieres"
+# Le seuil de l'alerte (variante « complet ») : en 7.277, les vrais doublons des 30 premières paires étaient entre
+# 0,92 et 0,99. Une alerte de trop coûte une ligne à lire ; on descend un peu plus bas.
+SEUIL_ALERTE = 0.90
 
 
 @dataclass(frozen=True)
@@ -41,6 +49,7 @@ class Variable:
     libelle: str
     question: str
     valeurs: tuple[str, ...]
+    source: str | None = None
 
     def texte(self, variante: str) -> str:
         if variante == "question":
@@ -57,8 +66,38 @@ def variables(dossier: Path) -> list[Variable]:
         for nom, v in json.loads(f.read_text(encoding="utf-8"))["variables"].items():
             libelles = v.get("libelles") or {}
             valeurs = tuple(libelles.get(x, x).replace("_", " ") for x in v.get("valeurs") or [])
-            sortie.append(Variable(nom, f.stem, v.get("libelle", nom), v.get("question", ""), valeurs))
+            sortie.append(Variable(nom, f.stem, v.get("libelle", nom), v.get("question", ""), valeurs, v.get("source")))
     return sortie
+
+
+def depuis_proposition(m: dict) -> Variable:
+    """Une variable proposée par le modèle (`vocabulaire_manquant` d'une proposition de règles)."""
+    libelles = m.get("libelles") or {}
+    valeurs = tuple(str(libelles.get(x, x)).replace("_", " ") for x in m.get("valeurs") or [])
+    return Variable(m.get("variable", "?"), "proposition", m.get("libelle") or m.get("variable", "?"),
+                    m.get("question", ""), valeurs, m.get("source"))
+
+
+def alerter(proposees: list[dict], existantes: list[Variable], embed, seuil: float = SEUIL_ALERTE,
+            n: int = 3) -> list[str]:
+    """Pour chaque variable proposée qui n'existe pas encore, les variables existantes les plus proches au-dessus du
+    seuil (au plus n), comparées à celles de même nature : une question de souscription à des questions de
+    souscription, une question de lecture à des questions de lecture. Rend les lignes à afficher."""
+    noms = {v.nom for v in existantes}
+    nouvelles = [depuis_proposition(m) for m in proposees if m.get("variable") and m.get("variable") not in noms]
+    if not nouvelles or not existantes:
+        return []
+    vecteurs = embed([v.texte("complet") for v in nouvelles + existantes])
+    vn, ve = vecteurs[:len(nouvelles)], [sens.normer(v) for v in vecteurs[len(nouvelles):]]
+    lignes = []
+    for v, q in zip(nouvelles, vn, strict=True):
+        q = sens.normer(q)
+        proches = sorted(((sum(x * y for x, y in zip(q, w, strict=True)), e) for e, w in zip(existantes, ve, strict=True)
+                          if (e.source == SOUSCRIPTION) == (v.source == SOUSCRIPTION)), key=lambda x: -x[0])
+        for score, e in [p for p in proches if p[0] >= seuil][:n]:
+            lignes.append(f"  ~ doublon possible : {v.nom} ressemble à {e.nom} ({e.fichier}, {score:.2f}) "
+                          f"« {e.question} »")
+    return lignes
 
 
 def paires_de_reference(noms: set[str]) -> set[frozenset[str]]:
@@ -74,10 +113,11 @@ def classer(vs: list[Variable], vecteurs: list[list[float]]) -> list[tuple[float
     return sorted(paires, key=lambda p: -p[0])
 
 
-def mesurer(dossier: Path, embed, variantes=VARIANTES, montrer: int = 30) -> str:
+def mesurer(dossier: Path, embed, variantes=VARIANTES, montrer: int = 30, sans_souscription: bool = False) -> str:
     """Pour chaque variante : le rang de chaque paire de référence, combien tombent dans les N premières, et les
-    premières paires du classement, à relire (une paire hors référence peut être un doublon que 7.140 n'a pas vu)."""
-    vs = variables(dossier)
+    premières paires du classement, à relire (une paire hors référence peut être un doublon que 7.140 n'a pas vu).
+    `sans_souscription` : le périmètre de 7.140, sans les faits de souscription (les options, les packs)."""
+    vs = [v for v in variables(dossier) if not (sans_souscription and v.source == SOUSCRIPTION)]
     reference = paires_de_reference({v.nom for v in vs})
     lignes = [f"{len(vs)} variables, {len(vs) * (len(vs) - 1) // 2} paires ; {len(reference)} paires de référence "
               f"(7.140)."]

@@ -34,8 +34,10 @@ import operator
 import os
 import re
 import sqlite3
+import threading
 from array import array
 from dataclasses import dataclass
+from pathlib import Path
 
 from ..models import Clause, TypeClause
 from . import attendu, dossier
@@ -305,3 +307,47 @@ def garantie_de(reference: str, garanties: list[attendu.Garantie]) -> str | None
 def taille_du_dossier(base, contrat_id: str, reperes: list[str]) -> int:
     """Le nombre de clauses attendues des garanties choisies : ce qu'on enverrait au jugement (sans le lexique)."""
     return len({a.clause_id for r in dict.fromkeys(reperes) for a in attendu.attendues(base, contrat_id, r)})
+
+
+# --- La désignation par le sens (7.280) ---------------------------------------------------------------------------
+
+COMMUNS = Path(__file__).resolve().parents[3] / "config" / "chapitres_communs.json"
+VARIANTE_DESIGNATION = "phrases_garantie"   # choisies sur « sept » avant la mesure de bout en bout (7.280)
+K_DESIGNATION = 15
+
+
+def communs(contrat_id: str, fichier: Path = COMMUNS) -> list[str]:
+    """Les chapitres communs d'un contrat (7.272), relus et rangés dans `config/chapitres_communs.json` : ceux qui
+    comptent pour tout sinistre et ne ressemblent à aucune déclaration. Rien si le contrat n'en a pas encore."""
+    if not fichier.exists():
+        return []
+    return list((json.loads(fichier.read_text(encoding="utf-8")).get("contrats") or {}).get(contrat_id, {})
+                .get("chapitres") or [])
+
+
+class Designateur:
+    """Désigne les garanties d'une déclaration sans modèle : les chapitres communs, puis les k garanties dont une
+    phrase ressemble le plus à la déclaration. Un appel à mistral-embed (le vecteur de la déclaration) ; les vecteurs
+    des phrases sont lus une fois par contrat. Même déclaration, mêmes garanties."""
+
+    def __init__(self, base, contrat_id: str, embed=None, variante: str = VARIANTE_DESIGNATION,
+                 k: int = K_DESIGNATION, fixes: list[str] | None = None):
+        self.base, self.contrat_id, self.variante, self.k = base, contrat_id, variante, k
+        self.embed = embed or Embeddings()
+        self.fixes = list(communs(contrat_id) if fixes is None else fixes)
+        self._index: dict[str, list[list[float]]] | None = None
+        self._verrou = threading.Lock()               # `juger` lit plusieurs déclarations à la fois
+
+    def index(self) -> dict[str, list[list[float]]]:
+        with self._verrou:
+            if self._index is None:
+                self._index = charger_phrases(self.base, self.contrat_id, self.variante)
+            if not self._index:
+                raise RuntimeError(f"pas de vecteurs de phrases pour {self.contrat_id} : `couverture sens --indexer`")
+        return self._index
+
+    def __call__(self, declaration: str) -> list[str]:
+        classement = classer_phrases(self.embed([declaration])[0], self.index())
+        autres = [x for x in classement if x[0] not in self.fixes]
+        retenues = autres[:self.k]
+        return self.fixes + [r for r, _ in retenues]

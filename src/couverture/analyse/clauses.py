@@ -332,7 +332,8 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
          chapitres: list[str] | None = None, renfort: Callable | list | None = None,
          precedents: list[jugement.Jugement] | None = None, designation: str = "modele",
          avocat_du_diable: bool = False, llm_arbitrage: LLM | None = None, relancer: bool = True,
-         paquets: int = 0, avocat_discipline: bool = False) -> Lecture:
+         paquets: int = 0, avocat_discipline: bool = False,
+         sens: Callable[[str], list[str]] | None = None) -> Lecture:
     """L'analyse d'une déclaration par la lecture des clauses. `regles` : la réponse de la chaîne de règles sur
     la même déclaration, pour la contresignature (rien : la lecture tient seule) ; ou une fonction qui la rend,
     appelée au moment de contresigner, pour que la chaîne tourne pendant la lecture. Une simple décision suffit à
@@ -356,6 +357,12 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     modèle ne gardant que le jugement ; `relancer=False` ne redemande pas les clauses restées sans jugement : elles
     laissent la réponse « à préciser », sans un appel de plus.
 
+    7.280 : `designation="sens"` prend les garanties que donne `sens(declaration)` (les chapitres communs et les
+    garanties dont une phrase ressemble le plus à la déclaration, `sens.Designateur`), sans appel au modèle ; les
+    chapitres des règles (`renfort`) s'y ajoutent. Les garanties désignées sont prises telles quelles, sans les
+    étendre à leurs voisines (`garanties_touchees` ferait d'un chapeau toutes ses sous-garanties) : c'est ce
+    dossier-là que la mesure de 7.275 a compté.
+
     7.260 : `paquets=N` partage le jugement en appels d'au plus N clauses, lancés en même temps (`decouper`) ; la
     relance, s'il en faut une, ne porte que sur les oubliées. `avocat_discipline=True` lance l'avocat du diable en
     même temps que le jugement, sur les clauses à juger : une exclusion qu'il établit par une phrase de la déclaration
@@ -371,10 +378,14 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     par_les_regles: list[str] = []
     if designation == "regles" and not chapitres and renfort is not None:
         par_les_regles = list(renfort() if callable(renfort) else renfort)
+    par_le_sens: list[str] = []
     if chapitres:
         designes = list(chapitres)
     elif par_les_regles:                               # 7.257 : les règles choisissent, le modèle n'est pas appelé
         designes = par_les_regles
+    elif designation == "sens" and sens is not None:   # 7.280 : les embeddings choisissent, sans modèle
+        par_le_sens = list(sens(declaration))
+        designes = list(par_le_sens)
     else:
         reponse = extraire_json(completer_avec_schema(llm_designation or llm, SYSTEME_DESIGNATION,
                                                       message_designation(clauses, declaration), SCHEMA_DESIGNATION))
@@ -383,7 +394,12 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     if renfort is not None and not chapitres and not par_les_regles:
         ajoutes = [r for r in (renfort() if callable(renfort) else renfort) if r not in designes]
         designes += ajoutes
-    touchees = garanties_touchees(garanties, clauses, designes)
+    if par_le_sens:
+        connues = {g.repere for g in garanties}
+        touchees = list(dict.fromkeys([g for g in par_le_sens if g in connues]
+                                      + garanties_touchees(garanties, clauses, ajoutes)))
+    else:
+        touchees = garanties_touchees(garanties, clauses, designes)
     if not touchees:                                   # rien de désigné : ni refus ni couverture, on le dit
         suivre("designation", "aucun chapitre du contrat ne correspond")
         etat = jugement.Etat(Decision.INCERTAIN, motif="aucun chapitre du contrat n'a été désigné : à examiner")
@@ -525,4 +541,5 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     # Gardés pour la relecture suivante (13.4) : une question du règlement y est déjà « sans effet », elle ne fait pas
     # rejuger sa garantie.
     return Lecture(etat, designes, touchees, pieces, decision, desaccord, relancees, rappels, revue, ajoutes,
-                   gardes, rejugees, appelees, "regles" if par_les_regles else "modele", plaidoirie, nombre, points)
+                   gardes, rejugees, appelees, "regles" if par_les_regles else "sens" if par_le_sens else "modele",
+                   plaidoirie, nombre, points)

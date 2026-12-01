@@ -8032,6 +8032,138 @@ laissées dehors ont été fusionnées depuis) : sept groupes, neuf paires.
 
 Coût : 253 vecteurs par variante, de l'ordre de 0,002 $.
 
+### 7.277 Les doublons du vocabulaire, mesurés : la référence mal retrouvée, mais des doublons nouveaux (1er déc. 2026)
+
+`couverture sens --doublons` : 253 variables, 31 878 paires, 0,002 $.
+
+**Le critère 1 échoue.** Parmi les 30 premières paires, 2 des 9 paires de référence avec la variante `question`,
+3 avec `complet` ; il en fallait 7. Les paires manquées sont celles où la même idée s'écrit avec d'autres mots :
+`travaux_construction` et `travaux_batiment` (rang 199), `vent_dommages_voisins` et `neige_dommages_voisins` (165),
+`serrure_cylindre` et `serrure_surete` (112), `emmenagement` et `duree_demenagement` (54). La relecture de 7.140
+les avait vues parce qu'elle raisonnait sur la notion, pas sur les mots.
+
+**Le critère 2, la relecture des 30 premières paires (`complet`).**
+- **9 sont des doublons ou des seuils d'une même grandeur**, dont 6 que la référence n'avait pas :
+  - `controle_citerne_respecte` et `controle_citerne_conforme`, **tous deux chez A** (« à jour de son contrôle
+    réglementaire » et « avait passé les contrôles réglementaires ») : la même question posée deux fois à Medium,
+    pour deux exclusions (2.5-a et 2.8-b), avec le risque de deux réponses contraires ;
+  - `habitacle_ferme` (A) et `vehicule_ferme_cle` (commun) ;
+  - `enjeu_moins_150`, `enjeu_moins_250` et `enjeu_moins_300` (B, A, D : trois paires), et
+    `terrain_plus_1_hectare` et `terrain_plus_5_hectares` (B, A) : le patron « une grandeur, des seuils » de 7.140 ;
+  - et les trois de la référence : le vent, la canalisation, la fermeture.
+- **3 sont à examiner** : `dommage_esthetique` et `bagage_dommage_esthetique`, `fixe_a_demeure` et
+  `objet_fixe_exterieurement`, `domaine_litige` et `litige_nature_exclue`.
+- **11 sont des options souscrites** de B et D (`option_degats_eaux`, `option_pluies_inondations`, `pack_piscine`…) :
+  des questions de même forme (« avez-vous souscrit… ? ») sur des choses différentes. 7.140 les avait écartées de
+  sa relecture : ce sont des faits de souscription, pas de lecture (7.141). Ma mesure les a gardées ; c'est mon
+  oubli, pas une décision.
+- 7 ne sont pas des doublons (`alea_tempete` et `catastrophe`, les murs et la toiture en matériaux légers…).
+
+**Ce qu'on en tire.** L'embedding ne remplace pas la relecture de 7.140 : il rate les doublons qui changent de mots.
+Mais une liste de 30 paires, lue en quelques minutes, a trouvé six doublons nouveaux, dont un posé deux fois dans le
+même contrat. Comme outil d'alerte à la rédaction d'une variable nouvelle, il vaut ; comme seule relecture, non.
+Une seconde mesure, avec le périmètre de 7.140 (sans les variables de souscription) et les mêmes critères, dira ce
+que donne la liste une fois ces onze fausses alertes retirées. Rien n'est fusionné ici : fusionner change la lecture,
+donc se mesure (7.140).
+
+### 7.278 Les doublons du vocabulaire gardés en alerte, à la rédaction (1er déc. 2026)
+
+La décision après 7.277 : l'embedding ne remplace pas une relecture des doublons, mais il la complète. Il devient
+une alerte, là où une variable naît : sous chaque proposition de règles (`couverture rediger`, à la rédaction comme
+avec `--controler`), les variables existantes les plus proches de chaque variable nouvelle s'affichent :
+
+    + vocabulaire proposé : travaux_construction = oui, non — « Des travaux de construction sont-ils en cours ? »
+    ~ doublon possible : travaux_construction ressemble à travaux_batiment (commun, 0.93) « Des travaux au … ? »
+
+- **Le seuil, 0,90** (variante `complet`) : en 7.277, les vrais doublons des 30 premières paires étaient entre 0,92
+  et 0,99 ; une alerte de trop coûte une ligne à lire, une alerte manquée une variable de plus. Il vient d'une
+  seule mesure : à revoir quand l'alerte aura servi sur un contrat nouveau.
+- **Au plus trois** variables par proposition.
+- **Même nature** : une question de lecture n'est comparée qu'aux questions de lecture, une question de souscription
+  qu'aux questions de souscription. C'est ce qui faisait onze des fausses alertes de 7.277.
+- **Rien sans clé Mistral**, et une alerte qui échoue n'empêche pas de relire la proposition. Rien n'est fusionné :
+  la décision reste celle du relecteur, comme l'acceptation du vocabulaire (`--accepter-vocabulaire`).
+
+La mesure annoncée en 7.277 se lance avec `couverture sens --doublons --sans-souscription` (le périmètre de 7.140),
+avec les mêmes critères.
+
+**Les doublons trouvés en 7.277 ne sont pas corrigés ici.** `controle_citerne_respecte` et
+`controle_citerne_conforme` (A) sont la même question : les fusionner change la lecture de deux exclusions (2.5-a,
+2.8-b), donc se fait avec `couverture regles --fusionner` et se mesure, comme toute fusion (7.140).
+
+### 7.279 Les doublons sur le périmètre de 7.140 : le critère échoue encore, la liste est plus propre (1er déc. 2026)
+
+`couverture sens --doublons --sans-souscription` : 226 variables (les 27 faits de souscription retirés), 25 425
+paires, 0,002 $.
+
+**Le critère 1 échoue encore** : 3 des 9 paires de référence parmi les 30 premières (5 parmi les 50), avec la variante
+`complet`. Toutes les paires de référence remontent (les travaux du rang 199 au rang 97, les voisins de 165 à 81),
+mais celles qui changent de mots restent loin.
+
+**La liste des 30 premières paires, relue.** Sans les options, les fausses alertes de 7.277 disparaissent, et trois
+rapprochements nouveaux apparaissent :
+- `batiment_vacant_90j` (A) et `inhabitation` (C) : la durée d'inoccupation, une grandeur à seuils (avec
+  `local_inoccupe_12_mois` de D, déjà dans la référence) ;
+- `fermeture` (A) et `local_ferme_cle` (B) : la fermeture du local, le groupe « une variable à plusieurs valeurs »
+  de 7.140 ;
+- `laisse_sans_surveillance` (A) et `surveillance_directe` (B) : la même notion dite à l'envers, à examiner.
+Le reste ressemble par les mots sans être la même question : `fenetres_fermees` (le vol, A) et
+`ouvertures_non_fermees` (l'eau, B), les murs et la toiture en matériaux légers, la chasse.
+
+**Ce qui ne change pas.** L'alerte de 7.278 reste ce qu'elle est : une aide à la relecture, pas une relecture. Son
+seuil (0,90) laisse passer les doublons trouvés ici (0,92 à 0,99) ; ceux qui changent de mots, aucune ressemblance
+ne les trouvera : c'est à la consigne de rédaction de les éviter (« relis les questions du vocabulaire »), et à la
+relecture humaine de les voir.
+
+### 7.280 La désignation par le sens, branchée ; la mesure de bout en bout et ses critères, écrits avant (1er déc. 2026)
+
+**Le branchement.** `couverture juger --designation sens` (option ; la v4 reste le défaut, le site n'est pas
+touché) : la lecture des clauses ne demande plus à Mistral Large de choisir les chapitres sur le sommaire. Elle prend
+- les **chapitres communs** du contrat, relus et rangés dans `config/chapitres_communs.json` (7.272 ; tirés de
+  « sept ») ;
+- les **k garanties** dont une phrase ressemble le plus à la déclaration (`sens.Designateur`, un appel à
+  mistral-embed, de l'ordre du dixième de centime) ;
+- les **chapitres des règles** (13.2), comme aujourd'hui, la chaîne tournant de toute façon pour la contresignature.
+Les garanties désignées sont prises telles quelles, sans les étendre à leurs voisines : c'est le dossier que 7.275 a
+compté (plus le lexique et les chapitres des règles, que la mesure de 7.275 ne comptait pas). Même déclaration,
+même dossier. Le reste de la lecture (jugement, logique fixe, contresignature, arbitrage) ne change pas. Le bilan
+de `juger` garde désormais, pour chaque cas, le nombre de garanties et la taille du dossier.
+
+**Le réglage, choisi avant, par la règle de 7.274** (sur « sept », le plus de cas trouvés, puis le plus petit
+dossier) : « communs + phrases_garantie k = 15 » (97 %, dossier 144) l'emporte sur « communs + phrases k = 20 »
+(97 %, dossier 160). Sur « huit », il trouvait 95 % ; « phrases k = 20 » y trouvait 100 %, mais choisir sur « huit »
+serait choisir sur le jeu qui a servi à vérifier.
+
+**La mesure : un jeu neuf, « dix »** (`data/dix/LISEZMOI.md`), écrit comme « sept » et « huit » par des agents
+neufs qui ne lisent que les conditions générales et les 636 déclarations des jeux précédents, avec un second avis
+sans voir le premier. 60 cas (20 pour A, B, D), répartis comme les sinistres réels, et cette fois **deux déclarations
+à plusieurs sinistres par contrat**. `juger` lit une déclaration d'un bloc, sans la découper (le découpage est celui
+de l'API, 7.168) : ces six cas éprouvent la désignation sur un texte mêlé, pour les deux méthodes à égalité.
+
+Un passage de chaque, avec les règles :
+
+    foreach ($c in "assureur-a-habitation-2025","assureur-b-habitation-2017","assureur-d-habitation-2026") {
+      uv run couverture juger --contrat $c --jeu dix --regles --mesure-finale
+      uv run couverture juger --contrat $c --jeu dix --regles --mesure-finale --designation sens }
+
+**Les critères, écrits avant**, sur les 60 cas, dans l'ordre du projet :
+1. **pas plus de couverts à tort** que la v4 ;
+2. **au moins autant de réponses justes** que la v4 ;
+3. **un temps médian par cas plus court** que la v4.
+Les trois ensemble : la désignation par le sens devient alors la candidate pour le service (une décision à part,
+avec la mise à jour du site). Sinon la v4 reste. Sont rapportés sans décider : les refus à tort, la taille médiane du
+dossier, le coût, et les manques de la désignation relus cas par cas. Un seul passage chacun : les écarts d'un ou
+deux cas sont dans le bruit d'un passage à l'autre (7.252) ; un résultat aussi serré se dira serré.
+
+**Le jeu, écrit** (1er déc., de 13 h à 14 h) : 60 déclarations, la répartition et les deux déclarations à
+plusieurs sinistres par contrat vérifiées par le code ; second avis sans voir le premier : 41 accords stricts,
+16 souples, 3 désaccords (`x-a06`, `x-a07`, `x-d06`) arbitrés par un agent neuf. A : 8 couverts, 6 non couverts,
+6 incertains ; B : 7, 7, 6 ; D : 8, 7, 5. Toutes les citations retrouvées. `dix` est dans `JEUX_JAMAIS_VUS`.
+
+**Le coût annoncé.** Un passage de la v4 sur 60 cas : environ 6 $ (« huit »). Le passage « sens » : moins pour la
+désignation (plus d'appel à Large pour choisir), plus pour le jugement (un dossier d'environ 145 clauses au lieu de
+90) : environ 7 $. En tout, environ 13 $, et deux à trois heures.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de

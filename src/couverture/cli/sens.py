@@ -49,6 +49,8 @@ def ajouter(sous) -> None:
     p.add_argument("--doublons", action="store_true",
                    help="Les paires de variables du vocabulaire les plus proches, et la mesure contre la relecture "
                         "de 7.140 (7.276)")
+    p.add_argument("--sans-souscription", action="store_true",
+                   help="Avec --doublons : sans les faits de souscription, le périmètre de 7.140 (7.278)")
     p.add_argument("--details", action="store_true", help="Avec --mesurer : les cas manqués, garantie par garantie")
     p.set_defaults(executer=executer)
 
@@ -120,7 +122,7 @@ def executer(a, base: Base, donnees: Path) -> int:
         print(f"Rapport : {sortie}")
     if a.doublons:
         from ..analyse.prolog import VOCABULAIRE
-        print(doublons.mesurer(VOCABULAIRE, embed))
+        print(doublons.mesurer(VOCABULAIRE, embed, sans_souscription=a.sans_souscription))
     print(f"mistral-embed : {embed.tokens} tokens, environ {embed.dollars():.4f} $.")
     return 0
 

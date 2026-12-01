@@ -486,7 +486,8 @@ uv run couverture juger --contrat assureur-a-habitation-2025 --jeu cinq --brut -
 uv run couverture juger --contrat assureur-a-habitation-2025 --jeu sept --regles --hybride      # la version hybride : jugement partagé, avocat discipliné (branche « hybride », 7.260)
 uv run couverture cascade --paire <bilan Medium>.json <bilan Large>.json                        # la cascade Medium puis Large, sans appel (branche « hybride », 7.262)
 uv run couverture sens --indexer                                                                     # vecteurs des garanties (mistral-embed ; branche « embeddings », 7.270)
-uv run couverture sens --doublons                                                                    # les doublons probables du vocabulaire, contre la relecture de 7.140 (7.276)
+uv run couverture sens --doublons [--sans-souscription]                                             # les doublons probables du vocabulaire, contre la relecture de 7.140 (7.276) ; en alerte sous `rediger` (7.278)
+uv run couverture juger --contrat <contrat> --jeu dix --regles --mesure-finale --designation sens        # la lecture des clauses, garanties choisies par le sens (7.280)
 uv run couverture sens --mesurer --jeu sept --jeu huit [--modele mistral-large-latest --appeler] [--communs-de sept] [--banque sept]    # la désignation par embeddings, comparée à celle de Large ; chapitres communs (7.272), phrases et voisins (7.274)
 uv run couverture journal --jours 30                                                  # le journal des analyses, par jour
 ```

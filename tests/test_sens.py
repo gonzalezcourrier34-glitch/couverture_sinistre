@@ -162,3 +162,55 @@ def test_les_doublons_du_vocabulaire(tmp_path):
     assert {premiere[1].nom, premiere[2].nom} == {"travaux_batiment", "travaux_construction"}
     texte = doublons.mesurer(tmp_path, mots, montrer=2)
     assert "N=10 : 1/1" in texte and "* " in texte
+
+
+def test_l_alerte_montre_les_variables_proches_de_meme_nature():
+    from couverture.mesure import doublons
+
+    existantes = [doublons.Variable("travaux_batiment", "commun", "Travaux", "Des travaux au bâtiment ?", ("oui",)),
+                  doublons.Variable("option_travaux", "b", "Option travaux", "Option travaux souscrite ?", ("oui",),
+                                    doublons.SOUSCRIPTION),
+                  doublons.Variable("vol_cave", "commun", "Cave", "Le vol était-il dans la cave ?", ("oui",))]
+    proposees = [{"variable": "travaux_construction", "question": "Des travaux de construction au bâtiment ?",
+                  "valeurs": ["oui"]},
+                 {"variable": "vol_cave", "question": "déjà connue", "valeurs": ["oui"]}]
+
+    def mots(textes):
+        return [[float(m in t.lower()) for m in ("travaux", "bâtiment", "cave")] for t in textes]
+
+    lignes = doublons.alerter(proposees, existantes, mots, seuil=0.5)
+    assert len(lignes) == 1 and "travaux_construction ressemble à travaux_batiment" in lignes[0]
+    assert not any("option_travaux" in x for x in lignes), "une question de lecture ne se compare pas aux options"
+    assert doublons.alerter(proposees, existantes, mots, seuil=1.01) == [], "rien au-dessus du seuil"
+
+
+def test_la_lecture_designe_par_le_sens_sans_appeler_le_modele(base):
+    from test_clauses import DECLARATION, jugements
+
+    from couverture.analyse import clauses
+    from couverture.models import Decision
+
+    attendu.enregistrer(base, "c1")
+    tempete = next(g.repere for g in attendu.garanties(base, "c1") if "Tempête" in g.titre)
+    vus = []
+
+    def sens_(declaration):
+        vus.append(declaration)
+        return [tempete, "inconnue"]
+
+    modele = Modele(jugements(**{"3_1_2_1": "couvre"}))      # une seule réponse : le jugement
+    lecture = clauses.lire(base, "c1", modele, DECLARATION, regles=Decision.COUVERT, designation="sens", sens=sens_)
+    assert vus == [DECLARATION] and len(modele.recus) == 1, "pas d'appel au modèle pour désigner"
+    assert lecture.designation == "sens" and lecture.garanties == [tempete], "prise telle quelle, l'inconnue ignorée"
+    assert lecture.decision == Decision.COUVERT
+
+
+def test_le_designateur_met_les_communs_puis_les_plus_proches(base):
+    attendu.enregistrer(base, "c1")
+    sens.indexer_phrases(base, "c1", faux)
+    tout = [g.repere for g in attendu.garanties(base, "c1")]
+    d = sens.Designateur(base, "c1", embed=faux, variante="phrases", k=1, fixes=[tout[0]])
+    choisies = d("un vol dans la cave")
+    assert choisies[0] == tout[0] and len(choisies) == 2
+    assert any("vol" in t.lower() for t in sens.textes_des_phrases(base, "c1", "phrases")[choisies[1]])
+    assert d("un vol dans la cave") == choisies, "même déclaration, mêmes garanties"

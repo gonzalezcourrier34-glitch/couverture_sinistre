@@ -29,6 +29,24 @@ def ajouter(sous) -> None:
     p.set_defaults(executer=executer)
 
 
+def _alerte_doublons(doc: dict) -> None:
+    """Sous une proposition : les variables existantes qui ressemblent aux variables nouvelles qu'elle déclare
+    (7.278). Une aide à la relecture, jamais une décision ; rien sans clé Mistral."""
+    import os
+
+    proposees = (doc.get("proposition") or {}).get("vocabulaire_manquant") or []
+    if not proposees or not os.environ.get("MISTRAL_API_KEY"):
+        return
+    from ..analyse.sens import Embeddings
+    from ..mesure import doublons
+
+    try:
+        for ligne in doublons.alerter(proposees, doublons.variables(prolog.VOCABULAIRE), Embeddings()):
+            print(ligne)
+    except (ErreurLLM, OSError, KeyError, ValueError) as e:  # une alerte qui échoue ne doit pas empêcher de relire la proposition
+        print(f"  (alerte des doublons indisponible : {e})")
+
+
 def executer(a, base: Base, donnees: Path) -> int:
     """Rédaction des règles d'une garantie par le modèle (Mistral Large), contrôles, acceptation."""
     contrat_id, articles, controler = a.contrat, a.article or [], a.controler
@@ -63,7 +81,9 @@ def executer(a, base: Base, donnees: Path) -> int:
             print("Aucune proposition enregistrée : `couverture rediger --contrat … --article 2.2`.")
             return 1
         for art in articles:
-            print(redaction.resumer(redaction.recontroler(contrat_id, art, clauses, cas=cas)))
+            d = redaction.recontroler(contrat_id, art, clauses, cas=cas)
+            print(redaction.resumer(d))
+            _alerte_doublons(d)
         return 0
     if not articles:
         print("Préciser au moins un article : --article 2.2")
@@ -98,5 +118,6 @@ def executer(a, base: Base, donnees: Path) -> int:
     docs.sort(key=lambda d: [(0, int(x), "") if x.isdigit() else (1, 0, x) for x in re.split(r"[.~-]", d["meta"]["article"])])
     for d in docs:
         print(redaction.resumer(d))
+        _alerte_doublons(d)
     print(f"Propositions dans regles/propositions/{contrat_id}/ (JSON : la source, corrigible à la main ; .pl : les règles).")
     return 0
