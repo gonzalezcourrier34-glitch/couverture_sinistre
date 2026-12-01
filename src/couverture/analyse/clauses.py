@@ -333,7 +333,7 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
          precedents: list[jugement.Jugement] | None = None, designation: str = "modele",
          avocat_du_diable: bool = False, llm_arbitrage: LLM | None = None, relancer: bool = True,
          paquets: int = 0, avocat_discipline: bool = False,
-         sens: Callable[[str], list[str]] | None = None) -> Lecture:
+         sens: Callable[[str], list[str]] | None = None, contre_verification: bool = False) -> Lecture:
     """L'analyse d'une déclaration par la lecture des clauses. `regles` : la réponse de la chaîne de règles sur
     la même déclaration, pour la contresignature (rien : la lecture tient seule) ; ou une fonction qui la rend,
     appelée au moment de contresigner, pour que la chaîne tourne pendant la lecture. Une simple décision suffit à
@@ -362,6 +362,12 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
     chapitres des règles (`renfort`) s'y ajoutent. Les garanties désignées sont prises telles quelles, sans les
     étendre à leurs voisines (`garanties_touchees` ferait d'un chapeau toutes ses sous-garanties) : c'est ce
     dossier-là que la mesure de 7.275 a compté.
+
+    7.283 : `contre_verification=True` relit un « couvert » comme l'avocat du diable, mais seules les raisons qui
+    citent la déclaration (une exclusion qu'elle établit, une situation qu'elle évoque) le rendent « à préciser » ; les
+    autres restent des points à confirmer, à côté du « couvert ». C'est la discipline proposée en 7.258, appliquée à
+    tous les contrats : les couverts à tort de « huit » et de « dix » ont été cosignés par les règles faute de fait dit
+    (7.269, 7.282).
 
     7.260 : `paquets=N` partage le jugement en appels d'au plus N clauses, lancés en même temps (`decouper`) ; la
     relance, s'il en faut une, ne porte que sur les oubliées. `avocat_discipline=True` lance l'avocat du diable en
@@ -517,6 +523,23 @@ def lire(base, contrat_id: str, llm: LLM, declaration: str, regles: Decision | C
             suivre("avocat", f"exclusion établie : art. {etablies[0].clause_id}")
         if decision != Decision.COUVERT:
             points = []                                # un point à confirmer n'a de sens qu'à côté d'un « couvert »
+    if contre_verification and decision == Decision.COUVERT and plaidoirie is None:
+        couvrantes = {g for g, e in etat.garanties.items() if e == "couvre"} or set(touchees)
+        a_relire = {a.clause_id for a in attendues if a.garantie in couvrantes and a.bloque}
+        relues = [c for c in pieces if c.id in a_relire or c.id in lexique]
+        suivre("contre-vérification")
+        plaidoirie = avocat.plaider(llm, relues, a_relire, declaration, etat.couvrent)
+        retenues = avocat.citees(plaidoirie, declaration)
+        points = [avocat.question(r) for r in plaidoirie.raisons if r not in retenues]
+        if retenues:
+            decision = Decision.INCERTAIN
+            desaccord = ("la contre-vérification cite la déclaration contre le « couvert » : art. "
+                         f"{', '.join(r.clause_id for r in retenues)} ; à préciser")
+            etat.questions = list(dict.fromkeys(etat.questions + [avocat.question(r) for r in retenues]))
+            suivre("contre-vérification", f"raison retenue : art. {retenues[0].clause_id}")
+            points = []
+        else:
+            suivre("contre-vérification", "aucune raison ne cite la déclaration")
     if avocat_du_diable and decision == Decision.COUVERT and plaidoirie is None:
         # 7.257 : un « couvert » est relu par une passe qui ne cherche qu'à le contester, sur les clauses des garanties
         # qui couvrent (exclusions, conditions, exclusions générales), avec les définitions sous les yeux.

@@ -10,6 +10,11 @@ les définitions) avec cette mission. Chaque raison qu'il donne passe par les m�
 (`jugement.controler`) : la phrase du contrat et, pour une exclusion établie, celle de la déclaration, recopiées mot pour
 mot. Une raison qui tient fait passer la réponse de « couvert » à « à préciser », avec la question qui lèverait le
 doute ; jamais à « non couvert » : l'avocat peut retirer une promesse, pas refuser à la place du jugement.
+
+La contre-vérification (7.283) : seules retirent le « couvert » les raisons qui citent la déclaration, mot pour mot —
+une exclusion qu'elle établit, ou une situation qu'elle évoque (« le tuyau qui passe sous la pelouse » pour
+l'exclusion des canalisations enterrées). Un soupçon que rien dans la déclaration n'appelle reste un point à
+confirmer, affiché à côté du « couvert » (7.258 : ces soupçons coûtaient la moitié des « couvert » justes).
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ from dataclasses import dataclass, field
 
 from ..llm import LLM, completer_avec_schema, extraire_json
 from ..models import Clause
+from ..texte import normaliser
 from . import jugement
 
 SYSTEME_AVOCAT = """Tu es l'avocat du diable d'un service sinistres. Une première lecture des conditions générales conclut que le sinistre déclaré est couvert. Ta seule mission : chercher, parmi les clauses ci-dessous, ce qui empêcherait de le couvrir. Tu ne dis pas que le sinistre est couvert ; si rien ne s'y oppose, tu ne rends aucune raison.
@@ -30,7 +36,7 @@ Ce qui peut empêcher la couverture :
 
 Pour chaque raison, un effet :
 - "exclut" : la déclaration établit le fait qui empêche la couverture ; recopie mot pour mot, dans "extrait_declaration", le passage qui l'établit ;
-- "a_verifier" : la déclaration évoque la situation sans dire le fait qui tranche ; donne la question à poser à l'assuré, une seule question sur un seul fait.
+- "a_verifier" : la déclaration évoque la situation sans dire le fait qui tranche ; recopie mot pour mot, dans "extrait_declaration", le passage qui l'évoque, et donne la question à poser à l'assuré, une seule question sur un seul fait. Sans passage de la déclaration qui évoque la situation, ce n'est pas une raison.
 
 Règles :
 - Une exclusion que rien dans la déclaration n'évoque n'est pas une raison : on ne demande pas à l'assuré s'il a fait exprès ou s'il y avait une guerre quand rien ne le suggère.
@@ -94,3 +100,10 @@ def plaider(llm: LLM, pieces: list[Clause], a_relire: set[str], declaration: str
     relues = [c for c in pieces if c.id in a_relire]
     gardes, defauts = jugement.controler(rendus, relues, declaration)
     return Plaidoirie([r for r in gardes if r.effet in ("exclut", "a_verifier")], defauts)
+
+
+def citees(plaidoirie: Plaidoirie, declaration: str) -> list[jugement.Jugement]:
+    """Les raisons qui s'appuient sur la déclaration : un passage cité, retrouvé mot pour mot (7.283)."""
+    d = normaliser(declaration)
+    return [r for r in plaidoirie.raisons
+            if r.extrait_declaration.strip() and jugement._dans_la_declaration(r.extrait_declaration, d)]

@@ -435,11 +435,11 @@
       "aide": {
         "logement": "l'intérieur de votre logement assuré, à l'adresse du contrat (pièces, entrée) ; un autre logement (chez des proches, location de vacances, hôtel) est « autre_batiment »",
         "parties_communes": "locaux partagés de l'immeuble : local à vélos ou à poubelles commun, cave ou couloir communs, hall, escalier",
-        "annexe": "dépendance privée sans communication avec le logement : remise, cabanon, garage séparé de la maison",
+        "annexe": "dépendance privée sans communication avec le logement : remise, cabanon, bûcher, appentis, garage séparé de la maison, qu'elle soit fermée ou non (la fermeture se dit dans construction_close)",
         "garage": "garage ou box privatif, attenant à la maison ou dans l'immeuble",
         "cave": "cave privative",
         "terrasse": "un bien laissé sur la terrasse ou le balcon ; un vol dans le logement où l'on est entré par la porte-fenêtre de la terrasse, c'est « logement » ; les murs, portes, fenêtres et baies de la maison sont « logement », même côté terrasse",
-        "jardin": "en plein air, dans le jardin ; une remise, un cabanon ou un abri fermés au fond du jardin, c'est « annexe »",
+        "jardin": "en plein air, dans le jardin ou la cour ; une remise, un cabanon, un bûcher ou un abri au fond du jardin ou de la cour, c'est « annexe »",
         "voie_publique": "rue, transports, magasin, tout lieu public, quand le bien n'était pas dans un véhicule",
         "autre_batiment": "un autre bâtiment que votre logement assuré : chez des proches, location de vacances, hôtel, club, bureau",
         "casier": "casier d'un club de sport ou d'une association",
@@ -920,8 +920,8 @@
       ],
       "question": "Le bâtiment ou l'annexe était-il entièrement clos et couvert ?",
       "aide": {
-        "oui": "murs, toit, portes et fenêtres en place",
-        "non": "toit ou mur manquant, ouvert sur un côté, chantier, carport"
+        "oui": "seulement si la déclaration le dit : murs, toit, portes et fenêtres en place ; « en briques » ou « avec un toit » ne suffit pas, laisse inconnu",
+        "non": "toit ou mur manquant, ouvert sur un côté, chantier, carport, préau"
       },
       "pour": [
         "tempete",

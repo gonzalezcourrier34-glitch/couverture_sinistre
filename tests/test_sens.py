@@ -214,3 +214,27 @@ def test_le_designateur_met_les_communs_puis_les_plus_proches(base):
     assert choisies[0] == tout[0] and len(choisies) == 2
     assert any("vol" in t.lower() for t in sens.textes_des_phrases(base, "c1", "phrases")[choisies[1]])
     assert d("un vol dans la cave") == choisies, "même déclaration, mêmes garanties"
+
+
+def test_la_contre_verification_ne_retire_le_couvert_que_sur_la_declaration(base):
+    """7.283 : une raison de ne pas couvrir qui cite la déclaration rend « à préciser » ; sans passage cité, elle
+    reste un point à confirmer à côté du « couvert »."""
+    from test_clauses import DECLARATION, jugements
+
+    from couverture.analyse import clauses
+    from couverture.models import Decision
+
+    def lire(raison):
+        modele = Modele({"chapitres": ["3.1.2.1"], "motif": "tempête"}, jugements(**{"3_1_2_1": "couvre"}),
+                        {"raisons": [raison]})
+        return clauses.lire(base, "c1", modele, DECLARATION, regles=Decision.COUVERT, contre_verification=True)
+
+    evoquee = {"clause": "3.1.2.2", "effet": "a_verifier", "extrait_contrat": "Les objets non fixés",
+               "extrait_declaration": "Rien n'était fixé", "question": "Les chaises étaient-elles fixées ?"}
+    lecture = lire(evoquee)
+    assert lecture.decision == Decision.INCERTAIN and "Les chaises étaient-elles fixées ?" in lecture.etat.questions
+    soupcon = {**evoquee, "extrait_declaration": ""}
+    lecture = lire(soupcon)
+    assert lecture.decision == Decision.COUVERT and lecture.points == ["Les chaises étaient-elles fixées ?"]
+    inventee = {**evoquee, "extrait_declaration": "les chaises n'étaient pas attachées"}
+    assert lire(inventee).decision == Decision.COUVERT, "un passage qui n'est pas dans la déclaration ne compte pas"

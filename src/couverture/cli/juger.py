@@ -64,6 +64,9 @@ def ajouter(sous) -> None:
                    help="Qui choisit les garanties à juger : le modèle sur le sommaire (défaut, la v4), ou « sens » : "
                         "les chapitres communs et les garanties dont une phrase ressemble le plus à la déclaration, "
                         "sans modèle (7.280). Bilan au suffixe _sens")
+    p.add_argument("--contre-verification", action="store_true",
+                   help="Relire chaque « couvert » pour chercher une raison de ne pas couvrir ; seules celles qui citent "
+                        "la déclaration le rendent « à préciser » (7.283). Bilan au suffixe _cv")
     p.add_argument("--hybride", action="store_true",
                    help="Le moteur hybride (7.260) : règles et choix des chapitres en même temps, le choix et la relecture "
                         "des obstacles par un modèle rapide, le jugement en appels simultanés avec l'avocat discipliné. "
@@ -249,6 +252,10 @@ def _suffixe_et_mode(a) -> tuple[str, bool]:
         passe = "_brut" + passe
     if getattr(a, "sans_avocat", False) and not getattr(a, "hybride", False):
         sys.exit("--sans-avocat règle le moteur hybride : avec --hybride.")
+    if getattr(a, "contre_verification", False):
+        if brut or getattr(a, "hybride", False):
+            sys.exit("--contre-verification relit la lecture des clauses : sans --brut ni --hybride.")
+        passe = "_cv" + passe
     if getattr(a, "designation", "modele") == "sens":
         if brut or getattr(a, "hybride", False):
             sys.exit("--designation sens remplace la désignation de la lecture des clauses : sans --brut ni --hybride.")
@@ -309,7 +316,8 @@ def _un_cas(p: _Passage, c: dict) -> tuple[list[str], dict]:
                     temps["decision_regles"] = regles.verdict.decision.value
                 lecture = clauses.lire(p.base, p.a.contrat, llm, c["sinistre"], regles=regles, garder=True,
                                        renfort=clauses.chapitres_des_regles(regles) if regles else None,
-                                       designation="sens" if p.sens is not None else "modele", sens=p.sens)
+                                       designation="sens" if p.sens is not None else "modele", sens=p.sens,
+                                       contre_verification=getattr(p.a, "contre_verification", False))
     except (ValueError, ErreurLLM) as e:  # réponse coupée ou illisible, ou panne du fournisseur (une erreur 520
         # a arrêté tout un passage du jeu « quatre », 7.207) : on le dit et on passe au cas suivant
         if isinstance(e, CleRefusee):  # une clé refusée vaut pour tous les cas : on s'arrête

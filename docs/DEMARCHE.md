@@ -8211,6 +8211,69 @@ jeu neuf, deux passages de chaque.
 **Le coût réel.** Environ 9 $ pour les six passages (estimés d'après les tokens : la v4 vers 5 $, le sens vers
 4 $), contre 13 $ annoncés.
 
+### 7.282 Les trois couverts à tort de « dix », relus : aucun ne vient de la désignation (1er déc. 2026)
+
+« dix » est vu depuis 7.281 : on peut lire ses cas. Les trois couverts à tort (un pour la v4, deux pour le sens), avec
+les clauses attendues de la base et les bilans :
+
+| Cas | Méthode | La clause qui décide était-elle au dossier ? | Les règles | Pourquoi « couvert » |
+|---|---|---|---|---|
+| `x-a12` (bûcher effondré sous la neige) | sens | oui : 2.2-a, exclusion bloquante de la garantie 2.2 | « couvert » | le jugement n'a pas appliqué « constructions non entièrement closes » ; les règles ont cosigné : leur exclusion est « à demander », donc la lecture des faits a dû tenir le bûcher pour clos |
+| `x-d03` (piscine du voisin, liner ou tuyau enterré) | sens | oui : 2.4-c, exclusion bloquante de l'article 2.4 | « couvert » | le jugement a jugé 2.4-a (la piscine) sans relever 2.4-c ; les règles ont cosigné : leur exclusion « canalisation enterrée » n'est pas « à demander », une origine inconnue ne l'engage pas |
+| `x-a09` (lait maternel, coupure de 4 h) | v4 | oui : 2.6 | « couvert » | la clause 2.6 se lit de deux façons (« l'arrêt d'une durée de 6 heures ou […] une coupure de courant soudaine ») ; la règle a pris la seconde, la limite (« panne de courant d'au moins 6 heures ») soutient la première. L'annotation dit « non couvert », sans réponse admise : discutable, mais on ne la change pas après la mesure |
+
+**Ce qu'on en tire.**
+- **La désignation n'y est pour rien** : dans les trois cas, l'exclusion ou la condition qui décide était au dossier,
+  avec les deux méthodes. L'écart de 7.281 (2 contre 1) vient du jugement, qui ne tombe pas toujours sur la même
+  clause d'un passage à l'autre (la v4 avait relevé 2.4-c pour `x-d03`, le sens 2.6 pour `x-a09`).
+- **Les trois ont été cosignés par les règles**, comme les cinq de « huit » (7.269) : le filet de sécurité laisse
+  passer un « couvert » quand le fait qui décide n'est pas dit. C'est là qu'il faut travailler, pas sur la
+  désignation.
+- **Les pistes, à mesurer avant de les garder** (7.266 a montré comment) : l'exclusion 2.4-c de D (canalisation
+  enterrée) « à demander » ; la lecture de `construction_close` chez A (un bûcher n'est pas clos parce qu'il est en
+  briques) ; la clause 2.6 de A, dont la règle devrait suivre la limite des 6 heures ou poser la question.
+
+### 7.283 La contre-vérification des « couvert », pour tous les contrats ; et la lecture des annexes (1er déc. 2026)
+
+**Le constat commun.** Les cinq couverts à tort de « huit » (7.269) et les trois de « dix » (7.282) ont un même
+schéma : la clause qui exclut est au dossier, le jugement ne l'applique pas, et les règles cosignent parce que le
+fait qui décide n'est pas dit (le moteur ne demande une exclusion inconnue que si elle est « à demander » et
+entamée). Corriger règle par règle, c'est courir après les cas. La correction se fait donc à deux niveaux, valables
+pour tous les contrats.
+
+**1. La contre-vérification des « couvert »** (`clauses.lire(contre_verification=True)`, `couverture juger
+--contre-verification`, bilan au suffixe `_cv`). Quand la réponse est « couvert », une passe relit les clauses
+bloquantes des garanties qui couvrent (exclusions, conditions, exclusions générales), avec la seule mission de
+trouver une raison de ne pas couvrir : l'avocat du diable de 7.257. Avec la discipline que 7.258 proposait et qui
+n'avait pas été essayée : **une raison ne retire le « couvert » que si elle cite la déclaration, mot pour mot** — un
+fait qui établit l'exclusion, ou un passage qui en évoque la situation (« le tuyau de refoulement qui passe sous la
+pelouse » pour les canalisations enterrées). Une raison sans passage cité, ou avec un passage qui n'est pas dans la
+déclaration, reste un point à confirmer, affiché à côté du « couvert ». La consigne de l'avocat demande désormais ce
+passage pour toute question. Jamais de refus : la contre-vérification peut retirer une promesse, pas refuser.
+
+7.258 avait vu que l'avocat sans discipline coûtait la moitié des « couvert » justes, par des soupçons que la
+déclaration n'appelait pas (« la porte était-elle fermée à clé ? » sans rien qui le suggère). La discipline vise
+exactement ceux-là ; elle laisse passer `t-b08` et `t-d06` de « sept » si leur question ne cite pas la déclaration.
+
+**2. La lecture des annexes et de leur fermeture** (`regles/vocabulaire/commun.json`, sans nouvelle règle). `x-a12` :
+un bûcher au fond de la cour. L'aide de `lieu` range désormais bûcher, appentis, remise et cabanon dans « annexe »,
+fermés ou non (la fermeture se dit à part), y compris au fond d'une cour ; celle de `construction_close` ne dit « oui »
+que si la déclaration le dit (« en briques » ou « avec un toit » ne suffit pas). Les exclusions « à demander » de
+2.2-a (A) et de leurs semblables chez les autres assureurs s'engagent alors d'elles-mêmes (règle 6 bis).
+
+**Ce qui n'est pas corrigé : `x-a09`.** La clause 2.6 de A se lit de deux façons ; la règle a pris celle qui est
+favorable à l'assuré, ce que la limite d'indemnisation contredit et ce qu'un juge pourrait retenir (une clause
+ambiguë s'interprète en faveur de l'assuré). C'est une question pour un gestionnaire, pas pour une règle.
+
+**Les critères, écrits avant de mesurer** (sur un jeu neuf, deux passages, avec et sans contre-vérification) :
+1. moins de couverts à tort ;
+2. au plus deux « couvert » justes perdus sur 60 ;
+3. le temps médian par cas n'augmente pas de plus de 20 %.
+Sur « dix », vu, un passage n'est qu'une orientation.
+
+**Le coût annoncé.** La passe ne se fait que sur les « couvert » (environ un cas sur trois), avec le dossier des seules
+garanties qui couvrent : de l'ordre de 0,03 $ et 20 à 40 s par « couvert ».
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
