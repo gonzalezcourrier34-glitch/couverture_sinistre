@@ -4,7 +4,7 @@ Ce document garde le raisonnement, pas seulement le résultat : ce qu'on a essay
 a échoué, pourquoi, et ce qu'on en a tiré. Chaque version de consigne citée ici est
 archivée en texte intégral dans [`docs/consignes/`](consignes/README.md).
 
-**Comment le lire.** Ce document est long : c'est un journal, tenu au fil du travail, du 17 au 28 novembre 2026.
+**Comment le lire.** Ce document est long : c'est un journal, tenu au fil du travail, du 17 au 30 novembre 2026.
 Pour le fil du raisonnement, la page qui suit suffit : quatorze tournants, chacun avec ce qu'on croyait, ce que la
 mesure a dit, et ce qui a changé. Les sections 1 à 6 posent le point de départ. La section 7 est le journal
 lui-même, en dix parties. La section 8 dit ce qui reste ouvert, la section 9 garde une leçon par ligne.
@@ -7164,7 +7164,7 @@ Un cas (`t-d16`, un faux technicien des eaux) ressemble à un exemple de la banq
 pas : déclaré, pas effacé, comme en 7.185. `sept` rejoint `JEUX_FERMES` et `JEUX_JAMAIS_VUS`. La mesure, payante,
 attend la décision (environ 24 $ pour la v2 et la v4, deux passages chacune) ; ses critères sont écrits depuis 7.249.
 
-### 7.252 La mesure sur « sept » : la v4 n'est pas retenue, et la lecture des clauses vaut moins sur un jeu réaliste
+### 7.252 La mesure sur « sept » : la v4 n'est pas retenue par son critère d'essai (elle est mise en service en 7.253), et la lecture des clauses vaut moins sur un jeu réaliste
 
 *29 novembre, de 19 h à 21 h 50.* Les quatre passages prévus (7.249), sur le code du commit `f0b464d` : la v2 deux
 fois, la v4 deux fois, avec la contresignature, 60 cas chacun. Coût de l'ordre de 25 $.
@@ -8274,10 +8274,105 @@ Sur « dix », vu, un passage n'est qu'une orientation.
 **Le coût annoncé.** La passe ne se fait que sur les « couvert » (environ un cas sur trois), avec le dossier des seules
 garanties qui couvrent : de l'ordre de 0,03 $ et 20 à 40 s par « couvert ».
 
+### 7.284 La contre-vérification, essayée sur dix cas de « dix » : elle coûte trois « couvert » justes, non retenue (1er déc. 2026)
+
+Un essai rapide, sur un jeu vu : désignation par le sens et contre-vérification, sur les deux couverts à tort de
+7.281 (`x-a12`, `x-d03`) et huit « couvert » justes (`x-a02`, `x-a14`, `x-a18`, `x-a19`, `x-a20`, `x-d01`, `x-d17`,
+`x-d20`). Environ 1 $.
+
+**Les deux couverts à tort sont devenus « à préciser », mais pas par la contre-vérification.** `x-a12` : ce sont les
+règles qui répondent maintenant « à préciser » (la nouvelle lecture des annexes de 7.283 a fait son effet : le
+bûcher est une annexe, sa fermeture inconnue, l'exclusion 2.2-a s'engage), puis la relecture ciblée laisse 2.2-a
+« inconnu ». `x-d03` : le jugement relève lui-même 2.4-c, comme la v4 l'avait fait.
+
+**La contre-vérification a retiré trois « couvert » justes sur huit** : `x-a14` (la garde des enfants avait-elle
+lieu ce jour-là ?), `x-a18` (le sapin était-il arrosé ?), `x-a20` (l'accident est-il dans la période de validité ?
+le tiers est-il insolvable ?). Chaque fois, la raison citait un passage de la déclaration, retrouvé mot pour mot :
+la discipline de 7.258 ne filtre pas, parce qu'il y a toujours une phrase de la déclaration à citer à côté d'un
+soupçon. Le critère 2 de 7.283 (au plus deux « couvert » justes perdus sur 60) est dépassé dès dix cas. `x-d20` est
+devenu « à préciser » par le jugement, sans la contre-vérification. Le temps médian monte aussi (de 122 s à 215 s
+pour A).
+
+**Décision.** La contre-vérification n'est pas retenue ; elle reste une option (`--contre-verification`), désactivée
+par défaut, pour mémoire. La nouvelle lecture des annexes (7.283, vocabulaire) est gardée : elle corrige par les règles,
+qui posent la question quand le fait manque, sans soupçon ajouté. C'est la voie qui marche, ici comme en 7.266 :
+**rendre le filet de sécurité (les règles) capable de demander, exclusion par exclusion, quand la déclaration évoque
+la situation**, plutôt qu'ajouter une lecture « contre ».
+
+### 7.285 Trois exclusions qui se demandent quand la situation est évoquée ; la citerne fusionnée (1er déc. 2026)
+
+La voie de 7.284 : rendre les règles, le filet de sécurité, capables de poser la question quand la déclaration évoque
+la situation d'une exclusion, et seulement alors. Les trois exclusions qui ont laissé passer un couvert à tort, sur
+« huit » (7.269) et « dix » (7.282) :
+
+| Contrat | Exclusion | Ce qui l'engage | La question |
+|---|---|---|---|
+| A | 1.4 : bâtiment en construction, transformation ou réparation, sauf s'il est habité ou normalement habitable (`h-a05`) | des travaux dits, même d'entretien ou de réparation (`travaux_batiment`) | `logement_habitable` (nouvelle variable de A) |
+| B | 1.27 : la cuisine équipée n'est du mobilier que si les conditions particulières la mentionnent (`h-b08`) | une cuisine équipée touchée (`cuisine_equipee`, nouvelle) | `cuisine_equipee_aux_cp` (nouvelle, une condition particulière) |
+| D | 2.4-c : les fuites des canalisations enterrées (`x-d03`) | une installation extérieure en cause : une piscine (`cause_eau`) ou le jardin (`lieu`) | `canalisation_enterree` |
+
+Toutes « à demander » : la règle 6 bis pose la question quand un fait de la situation est établi. Pour D, la forme de
+7.266 (`ou([A, et([B, A])])`, qui vaut A) fait que seule la situation évoquée engage l'exclusion : une fuite dans la
+maison ne fait pas demander si la canalisation est enterrée. Les exclusions qui existaient restent, elles décident
+quand le fait est établi. `travaux_batiment` se lit désormais aussi pour l'incendie, la fumée, le vol et le
+vandalisme, puisque 1.4 vaut pour toutes les garanties. Une exclusion « à demander » inconnue, sans situation évoquée,
+reste une réserve (« sous réserve des vérifications à faire ») : la décision ne change pas, le motif l'indique.
+
+**La citerne fusionnée** (7.277) : `couverture regles --fusionner controle_citerne_respecte:controle_citerne_conforme`.
+La même question n'est plus posée deux fois à Medium pour 2.5-a et 2.8-b ; la règle, le vocabulaire et les deux
+propositions de A sont renommés, le test de 7.266 aussi.
+
+**Vérifié, sans frais.** `tests/test_regles_7285.py` (moteur de référence) : chaque exclusion se demande quand la
+situation est dite, refuse ou couvre selon la réponse, et ne se demande pas sans elle. Le banc du golden set (A et B,
+faits idéaux) passe.
+
+**À vérifier ensuite, pour quelques centimes** (la chaîne de règles seule, Medium lit les faits) : les cas qui les ont
+motivés, et des cas voisins qui ne doivent pas changer. Critère : les trois cas deviennent « à préciser » avec la
+bonne question ; aucun cas voisin ne perd son « couvert ».
+
+    uv run couverture analyser --contrat assureur-a-habitation-2025 --jeu huit --cas h-a05 --cas h-a02 --cas h-a03
+    uv run couverture analyser --contrat assureur-b-habitation-2017 --jeu huit --cas h-b08 --cas h-b01 --cas h-b05
+    uv run couverture analyser --contrat assureur-d-habitation-2026 --jeu dix --cas x-d03 --cas x-d01 --cas x-d04
+
+Puis la mesure de bout en bout sur un jeu neuf (point 2 de la liste du § 8).
+
+### 7.286 La même clause d'un contrat à l'autre, sans appel (1er déc. 2026)
+
+`couverture sens --correspondances --contrat <contrat> [--vers <autre>] [--clause <repère>]` : pour chaque clause, la
+plus proche dans chacun des autres contrats. Un vecteur par clause, moyenne des vecteurs de ses phrases déjà calculés
+pour la désignation (7.274) : aucun appel à Mistral, quelques secondes. C'est la deuxième piste de
+`docs/OUVERTURES.md` : préparer un assureur E en partant des règles et des variables déjà écrites pour la clause
+équivalente de A, B ou D. Rien n'est repris automatiquement : deux clauses proches peuvent différer d'un délai, d'un
+montant ou d'une condition (« 5 jours ouvrés » et « quinze jours » se ressemblent). Pas encore mesuré : la mesure
+serait, sur un contrat à traduire, la part des correspondances qu'un relecteur juge justes.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
 conception en donne la version courte, § 6).
+
+**Les mesures qui restent après le 1er décembre (branche `embeddings`, 7.270 à 7.284).** Rien de tout cela n'est en
+service : `main` et le site restent en v4. Dans l'ordre, du moins cher au plus cher :
+
+1. **La lecture des annexes (7.283), sur les cas qu'elle touche.** Les déclarations de « sept », « huit » et « dix »
+   qui parlent d'un bûcher, d'un appentis, d'une remise, d'un abri ou d'un cabanon : relancer la seule chaîne de
+   règles et comparer les faits lus (`lieu`, `construction_close`) et la décision, avant et après. Quelques centimes
+   (Medium seul). Critère : aucun « couvert » juste perdu ; les « couvert » à tort deviennent « à préciser ».
+   Plus le banc gratuit (`uv run pytest`, golden set sur faits idéaux), qui passe.
+2. **La désignation par le sens, deux passages sur un jeu neuf** (« onze », écrit comme « dix »). 7.281 a montré une
+   égalité de justesse, 30 % de temps et de coût en moins, et un couvert à tort de plus, dans le bruit d'un seul
+   passage ; 7.282 a montré qu'aucun ne venait de la désignation. Critères de 7.280, sur les deux passages réunis.
+   Environ 20 $ (deux passages de chaque méthode). Si elle tient : la candidate pour le service, avec la mise à jour
+   du site (une décision à part).
+3. **Le filet de sécurité qui demande quand la déclaration évoque la situation** (7.266, 7.284), exclusion par
+   exclusion, pour les exclusions qui ont laissé passer un couvert à tort : 2.4-c de D (canalisation enterrée),
+   1.4 et les travaux de A (7.269), la cuisine équipée de B. Chaque règle changée se vérifie d'abord sur le banc
+   gratuit, puis sur les cas qui l'ont motivée, puis dans la mesure du point 2.
+4. **Les embeddings ailleurs** (`docs/OUVERTURES.md`) : retrouver la même clause d'un contrat à l'autre (gratuit, sur
+   les vecteurs des phrases déjà calculés) ; les doublons du vocabulaire sont en alerte depuis 7.278 ; la fusion de
+   `controle_citerne_respecte` et `controle_citerne_conforme` (A) se fait avec `--fusionner` et se mesure.
+5. **Non retenu, pour mémoire** : la désignation par les titres seuls (7.271), la contre-vérification des « couvert »
+   (7.284). Les deux restent des options du code, désactivées.
 
 **0. Une version plus simple, d'après la comparaison (7.238).** Un seul appel avec tout le contrat répond aussi juste
 que la lecture des clauses ; il lui manque la logique fixe (une option ne couvre pas seule) et le contrôle des

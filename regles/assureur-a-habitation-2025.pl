@@ -236,6 +236,13 @@ exclusion([vol_batiment, vol_personne, vol_reparateur, vol_cles, incendie, degat
 exclusion([vol_batiment, vol_personne, vol_reparateur, vol_cles, incendie, degats_eaux, bris_vitrages],
     f(manque_entretien, oui), tout, non, '1.4',
     "résultant d’un vice propre, de l’usure, d’un manque d’entretien, d’un usage inapproprié, ou de la détérioration lente et progressive des biens assurés").
+%  7.285 (h-a05 de « huit ») : le bâtiment en travaux et son contenu, sauf s'il est habité ou normalement habitable.
+%  « À demander » : des travaux établis (même d'entretien ou de réparation, que la clause vise aussi) engagent
+%  l'exclusion, et la question de l'habitabilité se pose (règle 6 bis) ; sans travaux dits, rien ne se demande.
+exclusion([vol_batiment, vol_personne, vol_reparateur, vol_cles, incendie, degats_eaux, bris_vitrages],
+    et([ou([f(travaux_batiment, entretien_reparation), f(travaux_batiment, autres_que_entretien_reparation)]),
+        f(logement_habitable, non)]), tout, oui, '1.4',
+    "aux (parties de) bâtiments en cours de construction, transformation ou réparation et à leur contenu éventuel, sauf s’ils sont habités ou normalement habitables").
 
 % --- Art. 2.12 : proposition rédigée par le modèle — mistral:mistral-large-latest, 2026-11-18 ---
 evenement_traduit(merule).
@@ -467,7 +474,7 @@ exclusion(rc_immeuble, f(cause_amiante, oui), tout, non, '2.5-a',
     "par l’amiante sous toutes ses formes").
 %  Le contrôle de la citerne : demandé dès que le sinistre met en cause le mazout ou une citerne (7.266) ; la condition
 %  vaut « contrôle non respecté », la seconde branche dit quand la question s'engage.
-exclusion(rc_immeuble, ou([f(controle_citerne_respecte, non), et([ou([f(evenement, mazout), f(bien, citerne), f(bien, mazout)]), f(controle_citerne_respecte, non)])]), tout, oui, '2.5-a',
+exclusion(rc_immeuble, ou([f(controle_citerne_conforme, non), et([ou([f(evenement, mazout), f(bien, citerne), f(bien, mazout)]), f(controle_citerne_conforme, non)])]), tout, oui, '2.5-a',
     "en cas de non-respect de la réglementation applicable au contrôle des citernes").
 exclusion(rc_immeuble, f(ascenseur_non_conforme, oui), tout, non, '2.5',
     "des ascenseurs et monte-charge pour autant qu’ils soient déclarés conformes à la réglementation en vigueur par un organisme de contrôle entretenus annuellement par une entreprise agréée").

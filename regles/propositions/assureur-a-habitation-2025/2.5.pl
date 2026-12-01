@@ -10,7 +10,7 @@ exclusion(rc_immeuble, f(bien_confie, oui), tout, non, '2.5-a',
     "à des biens dont vous avez la garde").
 exclusion(rc_immeuble, f(cause_amiante, oui), tout, non, '2.5-a',
     "par l’amiante sous toutes ses formes").
-exclusion(rc_immeuble, f(controle_citerne_respecte, non), tout, non, '2.5-a',
+exclusion(rc_immeuble, f(controle_citerne_conforme, non), tout, non, '2.5-a',
     "en cas de non-respect de la réglementation applicable au contrôle des citernes").
 exclusion(rc_immeuble, f(ascenseur_non_conforme, oui), tout, non, '2.5',
     "des ascenseurs et monte-charge pour autant qu’ils soient déclarés conformes à la réglementation en vigueur par un organisme de contrôle entretenus annuellement par une entreprise agréée").

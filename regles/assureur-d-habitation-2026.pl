@@ -197,6 +197,13 @@ exclusion(venues_eau_gel, et([f(cause_eau, fuite_installation), f(canalisation_e
     "les dommages consécutifs à des fuites d’eau ou débordements provenant des canalisations enterrées").
 exclusion(venues_eau_gel, et([f(bien, canalisation), f(canalisation_enterree, oui)]), bien(canalisation), non, '2.4-c',
     "les dommages sur les canalisations enterrées").
+%  7.285 (x-d03 de « dix ») : quand la déclaration évoque une installation extérieure (une piscine, une fuite au jardin),
+%  la canalisation enterrée se demande. `ou([A, et([B, A])])` vaut A ; B seul l'engage (règle 6 bis), comme en 7.266 :
+%  une fuite dans la maison ne fait pas poser la question.
+exclusion(venues_eau_gel, ou([f(canalisation_enterree, oui),
+                              et([ou([f(cause_eau, piscine_exterieure), f(lieu, jardin)]), f(canalisation_enterree, oui)])]),
+    tout, oui, '2.4-c',
+    "les dommages consécutifs à des fuites d’eau ou débordements provenant des canalisations enterrées").
 exclusion(venues_eau_gel, et([f(cause_eau, infiltration_exterieure), f(batiment_moins_10_ans, oui)]), tout, oui, '2.4-c',
     "les dommages résultant d’infiltrations à travers les murs et façades extérieurs lorsque la garantie décennale du constructeur doit s’appliquer").
 exclusion(venues_eau_gel, f(evenement, catastrophe_naturelle), tout, non, '2.4-c',

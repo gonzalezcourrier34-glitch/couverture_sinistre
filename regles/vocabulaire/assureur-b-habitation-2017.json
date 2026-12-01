@@ -2064,6 +2064,57 @@
         "vol",
         "accident"
       ]
+    },
+    "cuisine_equipee": {
+      "libelle": "Cuisine équipée touchée",
+      "valeurs": [
+        "oui",
+        "non"
+      ],
+      "question": "Les dommages touchent-ils une cuisine équipée (meubles de cuisine aménagée, appareils encastrés) ?",
+      "aide": {
+        "oui": "les meubles d'une cuisine aménagée ou équipée, ou ses appareils encastrés, sont abîmés",
+        "non": "aucun élément d'une cuisine équipée n'est touché"
+      },
+      "pour": [
+        "degat_eaux",
+        "incendie",
+        "explosion",
+        "foudre",
+        "fumee",
+        "tempete",
+        "electricite",
+        "catastrophe_naturelle",
+        "vandalisme",
+        "vol",
+        "bris",
+        "heurt",
+        "attentat"
+      ]
+    },
+    "cuisine_equipee_aux_cp": {
+      "libelle": "Cuisine équipée mentionnée aux conditions particulières",
+      "valeurs": [
+        "oui",
+        "non"
+      ],
+      "question": "Vos conditions particulières mentionnent-elles la cuisine équipée ?",
+      "source": "conditions_particulieres",
+      "pour": [
+        "degat_eaux",
+        "incendie",
+        "explosion",
+        "foudre",
+        "fumee",
+        "tempete",
+        "electricite",
+        "catastrophe_naturelle",
+        "vandalisme",
+        "vol",
+        "bris",
+        "heurt",
+        "attentat"
+      ]
     }
   }
 }

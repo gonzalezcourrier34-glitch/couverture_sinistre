@@ -56,4 +56,3 @@ Les tableaux sont **générés** par `python -m monitoring.grafana.construire_ta
 ## Ce qui n'est pas fait
 
 - **Traces des appels au modèle** (prompt, réponse, tokens, durée).
-- **Coût** : les tokens ne sont pas encore relevés.

@@ -49,6 +49,11 @@ def ajouter(sous) -> None:
     p.add_argument("--doublons", action="store_true",
                    help="Les paires de variables du vocabulaire les plus proches, et la mesure contre la relecture "
                         "de 7.140 (7.276)")
+    p.add_argument("--correspondances", action="store_true",
+                   help="Pour les clauses d'un --contrat, les plus proches dans les autres contrats (--vers), sans appel "
+                        "(7.286)")
+    p.add_argument("--vers", action="append", help="Avec --correspondances : un contrat cible (répétable ; défaut : tous)")
+    p.add_argument("--clause", action="append", help="Avec --correspondances : une clause du contrat (répétable)")
     p.add_argument("--sans-souscription", action="store_true",
                    help="Avec --doublons : sans les faits de souscription, le périmètre de 7.140 (7.278)")
     p.add_argument("--details", action="store_true", help="Avec --mesurer : les cas manqués, garantie par garantie")
@@ -63,8 +68,10 @@ def _contrats(a, base: Base) -> list[str]:
 
 def executer(a, base: Base, donnees: Path) -> int:
     """Indexer, chercher, mesurer."""
+    if a.correspondances:
+        return _correspondances(a, base)
     if not (a.indexer or a.proches or a.mesurer or a.doublons):
-        sys.exit("Rien à faire : --indexer, --proches, --mesurer ou --doublons.")
+        sys.exit("Rien à faire : --indexer, --proches, --mesurer, --doublons ou --correspondances.")
     if not os.environ.get("MISTRAL_API_KEY"):
         sys.exit("Les vecteurs demandent mistral-embed : définir MISTRAL_API_KEY dans .env.")
     embed = sens.Embeddings()
@@ -144,3 +151,32 @@ def _cout_du_modele(rapport: dict) -> None:
 def _en_json(rapport: dict) -> dict:
     return {**rapport, "jeux": {j: {"n": r["n"], "resultats": {k: vars(v) for k, v in r["resultats"].items()}}
                                 for j, r in rapport["jeux"].items()}}
+
+
+def _correspondances(a, base: Base) -> int:
+    """La même clause d'un contrat à l'autre (7.286) : pour chaque clause du contrat, les plus proches dans les autres,
+    d'après les vecteurs des phrases déjà calculés. Aucun appel à Mistral."""
+    if not a.contrat or len(a.contrat) != 1:
+        sys.exit("--correspondances demande un seul --contrat.")
+    source_id = a.contrat[0]
+    cibles = a.vers or [c.id for c in base.contrats() if c.statut == "OK" and c.id != source_id]
+    source = sens.vecteurs_des_clauses(base, source_id)
+    if not source:
+        sys.exit(f"Pas de vecteurs de phrases pour {source_id} : `couverture sens --indexer`.")
+    textes = {c.id: c.texte for c in base.clauses(source_id)}
+    vecteurs = {c: sens.vecteurs_des_clauses(base, c) for c in cibles}
+    textes_cibles = {c: {x.id: x.texte for x in base.clauses(c)} for c in cibles}
+    for clause in a.clause or list(source):
+        if clause not in source:
+            print(f"[{clause}] : pas de phrases (clause hors des garanties, ou inconnue)")
+            continue
+        print(f"[{clause}] {_court(textes.get(clause, ''))}")
+        for c in cibles:
+            for k, s in sens.correspondances(source, vecteurs[c], n=1, clauses=[clause]).get(clause, []):
+                print(f"    {s:.3f}  {c} [{k}] {_court(textes_cibles[c].get(k, ''))}")
+    return 0
+
+
+def _court(t: str, n: int = 110) -> str:
+    t = " ".join(t.split())
+    return t if len(t) <= n else t[:n] + "…"

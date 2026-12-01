@@ -46,21 +46,6 @@
         "litige"
       ]
     },
-    "controle_citerne_respecte": {
-      "libelle": "Contrôle de la citerne en règle",
-      "valeurs": [
-        "oui",
-        "non"
-      ],
-      "question": "La citerne en cause était-elle à jour de son contrôle réglementaire ?",
-      "aide": {
-        "oui": "la citerne était contrôlée comme la réglementation l'exige",
-        "non": "contrôle non fait ou périmé"
-      },
-      "pour": [
-        "responsabilite"
-      ]
-    },
     "terrain_plus_5_hectares": {
       "libelle": "Terrain de plus de cinq hectares",
       "valeurs": [
@@ -333,7 +318,8 @@
         "non": "contrôle non fait ou citerne non conforme"
       },
       "pour": [
-        "mazout"
+        "mazout",
+        "responsabilite"
       ]
     },
     "batiment_vacant_90j": {
@@ -663,6 +649,28 @@
         "merule",
         "bris",
         "vandalisme"
+      ]
+    },
+    "logement_habitable": {
+      "libelle": "Logement habité ou habitable pendant les travaux",
+      "valeurs": [
+        "oui",
+        "non"
+      ],
+      "question": "Pendant les travaux, le logement était-il habité, ou normalement habitable (toilettes, point d'eau et coin cuisine utilisables) ?",
+      "aide": {
+        "oui": "vous y viviez, ou vous auriez pu y vivre normalement pendant les travaux",
+        "non": "le logement était inhabitable pendant les travaux (gros œuvre, pièces d'eau ou cuisine hors d'usage) et vous logiez ailleurs"
+      },
+      "pour": [
+        "degat_eaux",
+        "incendie",
+        "explosion",
+        "foudre",
+        "fumee",
+        "vol",
+        "vandalisme",
+        "bris"
       ]
     }
   }

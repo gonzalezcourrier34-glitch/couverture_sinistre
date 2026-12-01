@@ -199,10 +199,46 @@ def textes_des_phrases(base, contrat_id: str, variante: str) -> dict[str, list[s
         r = proprietaire(garanties, c)
         if r is None:
             continue
-        g = par_repere[r]
-        titre = " › ".join(dict.fromkeys([g.chemin[-1], *c.chemin[len(g.chemin):]])) if g.chemin else ""
-        sortie[r] += [f"{titre} : {p}" for p in phrases(c.texte)]
+        sortie[r] += phrases_de_clause(c, par_repere[r])
     return sortie
+
+
+def phrases_de_clause(c: Clause, g: attendu.Garantie) -> list[str]:
+    """Les phrases d'une clause, chacune précédée du titre de sa garantie (et de sa section)."""
+    titre = " › ".join(dict.fromkeys([g.chemin[-1], *c.chemin[len(g.chemin):]])) if g.chemin else ""
+    return [f"{titre} : {p}" for p in phrases(c.texte)]
+
+
+# --- La même clause d'un contrat à l'autre (7.286) ----------------------------------------------------------------
+
+def vecteurs_des_clauses(base, contrat_id: str, modele: str = MODELE) -> dict[str, list[float]]:
+    """Un vecteur par clause : la moyenne (normée) des vecteurs de ses phrases, déjà calculés pour la désignation
+    (`indexer_phrases`). Aucun appel : seules les clauses rangées sous une garantie ont des phrases."""
+    garanties = attendu.garanties(base, contrat_id)
+    with _cx(base.chemin) as cx:
+        vecteurs = {e: array("f", v).tolist() for e, v in cx.execute(
+            "SELECT empreinte, vecteur FROM sens_phrases WHERE contrat_id = ? AND modele = ?", (contrat_id, modele))}
+    par_repere = {g.repere: g for g in garanties}
+    sortie = {}
+    for c in base.clauses(contrat_id):
+        r = proprietaire(garanties, c)
+        if r is None:
+            continue
+        vs = [normer(vecteurs[e]) for e in (empreinte(t, modele) for t in phrases_de_clause(c, par_repere[r]))
+              if e in vecteurs]
+        if vs:
+            sortie[c.id] = normer([sum(x) / len(vs) for x in zip(*vs, strict=True)])
+    return sortie
+
+
+def correspondances(source: dict[str, list[float]], cible: dict[str, list[float]], n: int = 3,
+                    clauses: list[str] | None = None) -> dict[str, list[tuple[str, float]]]:
+    """Pour chaque clause de la source (ou celles demandées), les n clauses de la cible les plus proches, avec leur
+    score. Une proposition à relire : deux clauses proches peuvent différer d'un délai, d'un montant, d'une condition."""
+    ids = [c for c in (clauses or list(source)) if c in source]
+    cibles = list(cible.items())
+    return {c: sorted(((k, sum(map(operator.mul, source[c], v))) for k, v in cibles), key=lambda x: -x[1])[:n]
+            for c in ids}
 
 
 def indexer_phrases(base, contrat_id: str, embed, modele: str = MODELE) -> dict:

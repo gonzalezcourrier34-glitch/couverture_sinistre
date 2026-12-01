@@ -1000,3 +1000,12 @@ accessoire(rc_local_fete).
 exclusion([materiel_multimedia_bris, materiel_multimedia_vol],
     ou([f(delai_declaration, de_16_a_30_jours), f(delai_declaration, plus_de_30_jours)]), tout, oui, '3.1.7.4',
     "En aucun cas, la Compagnie ne répondra des dommages ou pertes qui n’auront pas été portés à sa connaissance dans les quinze jours suivant leur survenance").
+
+% --- Art. 1.27 : la cuisine équipée (7.285, h-b08 de « huit ») --------------------------------------
+%  Le mobilier comprend les cuisines équipées « si mention en est faite aux conditions particulières ». Une cuisine
+%  équipée touchée (fait de la déclaration) engage l'exclusion, et la question des conditions particulières se pose
+%  (règle 6 bis) ; elles l'écartent ou la confirment. Sans cuisine équipée en cause, rien ne se demande.
+exclusion([tempete_grele, degats_electriques, degats_eaux_3_1_4, pluies_inondations, tremblement_terre, bris_vitrages,
+           incendie_base, heurt, degradations_vol, vandalisme, attentats, vol_batiment, vandalisme_vol],
+    et([f(cuisine_equipee, oui), f(cuisine_equipee_aux_cp, non)]), tout, oui, '1.27',
+    "Sont également assimilés au mobilier : n les cuisines équipées si mention en est faite aux conditions particulières").

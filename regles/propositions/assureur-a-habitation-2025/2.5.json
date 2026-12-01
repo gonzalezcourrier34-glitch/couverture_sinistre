@@ -101,7 +101,7 @@
           {
             "condition": {
               "f": [
-                "controle_citerne_respecte",
+                "controle_citerne_conforme",
                 "non"
               ]
             },
@@ -168,7 +168,7 @@
         "plus_proche": "aucune"
       },
       {
-        "variable": "controle_citerne_respecte",
+        "variable": "controle_citerne_conforme",
         "libelle": "Contrôle de la citerne en règle",
         "valeurs": [
           "oui",

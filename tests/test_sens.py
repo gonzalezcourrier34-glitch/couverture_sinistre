@@ -238,3 +238,14 @@ def test_la_contre_verification_ne_retire_le_couvert_que_sur_la_declaration(base
     assert lecture.decision == Decision.COUVERT and lecture.points == ["Les chaises étaient-elles fixées ?"]
     inventee = {**evoquee, "extrait_declaration": "les chaises n'étaient pas attachées"}
     assert lire(inventee).decision == Decision.COUVERT, "un passage qui n'est pas dans la déclaration ne compte pas"
+
+
+def test_la_meme_clause_d_un_contrat_a_l_autre(base):
+    """7.286 : les vecteurs des phrases donnent un vecteur par clause ; la plus proche d'une clause est elle-même."""
+    attendu.enregistrer(base, "c1")
+    sens.indexer_phrases(base, "c1", faux)
+    v = sens.vecteurs_des_clauses(base, "c1")
+    assert v and all(abs(sum(x * x for x in w) - 1) < 1e-6 for w in v.values())
+    c = next(iter(v))
+    proches = sens.correspondances(v, v, n=2, clauses=[c])[c]
+    assert proches[0][0] == c and proches[0][1] > 0.999 and len(proches) == 2

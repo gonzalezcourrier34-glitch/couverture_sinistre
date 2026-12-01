@@ -51,9 +51,9 @@ def test_le_controle_de_la_citerne_se_demande_quand_le_mazout_est_en_cause(a):
     rc = {"evenement": ["mazout", "responsabilite"], "bien": ["plantation"], "lieu": ["jardin"],
           "origine_rc": "immeuble"}
     g = par_garantie(a, rc)["rc_immeuble"]
-    assert g["decision"] == "INCERTAIN" and "controle_citerne_respecte" in g["questions"]
-    assert par_garantie(a, {**rc, "controle_citerne_respecte": "non"})["rc_immeuble"]["decision"] == "NON_COUVERT"
-    assert par_garantie(a, {**rc, "controle_citerne_respecte": "oui"})["rc_immeuble"]["decision"] == "COUVERT"
+    assert g["decision"] == "INCERTAIN" and "controle_citerne_conforme" in g["questions"]
+    assert par_garantie(a, {**rc, "controle_citerne_conforme": "non"})["rc_immeuble"]["decision"] == "NON_COUVERT"
+    assert par_garantie(a, {**rc, "controle_citerne_conforme": "oui"})["rc_immeuble"]["decision"] == "COUVERT"
 
 
 def test_la_corrosion_se_demande_quand_la_canalisation_est_apparente(a, b):

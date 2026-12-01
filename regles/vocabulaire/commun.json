@@ -663,7 +663,13 @@
       "question": "Des travaux au bâtiment (autres que entretien/réparation) sont-ils en cours ?",
       "pour": [
         "bris",
-        "degat_eaux"
+        "degat_eaux",
+        "incendie",
+        "explosion",
+        "foudre",
+        "fumee",
+        "vol",
+        "vandalisme"
       ]
     },
     "vitre_placee": {
