@@ -7733,6 +7733,41 @@ d'avant 7.266 sur le site ; les règles corrigées restent sur la branche `hybri
 avant d'aller sur `main`. « huit » est désormais un jeu vu : il devait confirmer la v4 face à la v2 en trois passages
 (7.256, environ 36 $, refusé comme trop cher) ; cette confirmation demandera un jeu neuf.
 
+### 7.269 Les cinq couverts à tort de « huit », cas par cas (30 nov. 2026)
+
+Les cinq cas où la v4 (Large, contresignée par les règles corrigées) a répondu « couvert » à tort sur « huit »
+(7.268), relus avec la déclaration, les deux avis d'annotation, les réponses de Large, de Medium et des règles, et le
+texte des clauses. Sans appel au modèle. « huit » est vu désormais : ce diagnostic ne mesure rien, il oriente.
+
+**Le mécanisme commun.** Dans les cinq cas, **les règles ont signé le « couvert »** de Large. Le garde-fou (« couvert »
+seulement si les règles le disent aussi) n'arrête une erreur que si les règles voient l'exclusion ; ici, elles ne la
+voyaient pas. Chaque correction de règle qui fait voir une exclusion transforme donc un couvert à tort de la v4 en
+« à préciser » ou en refus, sans toucher à la lecture.
+
+| Cas | Le sinistre | Ce qui a manqué | Cause |
+|---|---|---|---|
+| `h-a01` | l'eau du sèche-linge d'un voisin, branché sur le conduit d'aération, ressort chez l'assuré | A 2.7-b exclut « par la condensation » ; la règle existe (`cause_eau = condensation`), mais Medium a lu une fuite, et Large n'a pas appliqué la clause | lecture : la cause de l'eau |
+| `h-a05` | l'assuré fait refaire cuisine et salle de bains et dort chez sa sœur ; dégât des eaux venu du voisin | A 1.4 exclut le contenu des bâtiments « en cours de construction, transformation ou réparation […] sauf s'ils sont habités ou normalement habitables » : **non traduit** dans les règles | règle absente |
+| `h-a20` | après un vol avec menaces, séances chez la psychologue habituelle de l'épouse | les annotateurs lisent l'assistance (2.13 : psychologue agréé par l'assisteur, après accord) ; Large lit les garanties complémentaires (4 : « frais médicaux et pharmaceutiques à concurrence de 2.000 EUR » en cas de sinistre assuré) | annotation discutable |
+| `h-b08` | la fuite du voisin abîme les meubles de la cuisine aménagée d'un propriétaire | B 1.27 : les cuisines équipées ne sont assimilées au mobilier que « si mention en est faite aux conditions particulières » ; ni le vocabulaire ni les règles ne connaissent la cuisine équipée, et le dossier de Large comptait 290 clauses | règle et vocabulaire absents |
+| `h-d16` | l'ancien locataire revient avec un double des clés fait sans le dire, vole et dégrade, sans effraction | D 2.5-a et 2.6-a ne couvrent sans effraction que le « vol des clés » ; Medium (pour les règles) et Large ont lu le double gardé comme des clés volées | lecture : le vocabulaire « clés volées » |
+
+**Ce que cela donne.**
+
+- **Deux règles absentes** (`h-a05`, `h-b08`) : des notions générales, le logement en travaux et inhabité, la cuisine
+  équipée hors du bâtiment et soumise aux conditions particulières. À traduire, avec la question quand la déclaration
+  évoque la situation (7.266).
+- **Deux lectures de faits** (`h-a01`, `h-d16`) : l'aide du vocabulaire peut dire que la vapeur qui se condense, même
+  venue d'un voisin, est de la condensation, et qu'un double gardé par quelqu'un à qui les clés avaient été confiées
+  n'est pas un vol de clés. Ce sont des précisions de sens, pas des retouches à un cas, mais rien ne garantit que
+  Medium les suive.
+- **Une annotation discutable** (`h-a20`) : la lecture de Large s'appuie sur une clause que les deux annotateurs n'ont
+  pas citée, et le second avis jugeait déjà « couvert » défendable. On ne change pas une annotation après la mesure ;
+  on le note, et le cas compte comme une erreur dans 7.268.
+
+**La suite possible.** Corriger les quatre premiers points (sans frais), puis les mesurer sur un jeu neuf, puisque
+« huit » est vu : écrire ce jeu, comme « sept » et « huit », puis une passe de la v4 avec les règles, environ 5 $.
+
 ## 8. Ce qui reste à faire
 
 Tenu à jour le 28 nov. 2026, après la comparaison à un seul appel. Dans l'ordre où je le ferais (le document de
