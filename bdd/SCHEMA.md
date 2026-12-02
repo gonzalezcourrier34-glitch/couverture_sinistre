@@ -13,6 +13,14 @@ Ce document est la spécification de la base. Chaque table y est décrite avant 
 
 Chaque couche s'appuie sur les couches inférieures. La couche document ne sait rien des contrats : elle décrirait de la même façon un PDF qui n'a rien à voir avec l'assurance.
 
+## Règles générales
+
+Ces règles valent pour toutes les tables ; les tests de schéma les vérifient sur la base migrée.
+
+- **Chaque clé étrangère est indexée**, directement (un index dont elle est la première colonne) ou par une unicité qui commence par elle (par exemple `UNIQUE (lecture_id, numero)` indexe `page.lecture_id`). Un index partiel (`… WHERE …`) ne compte pas, puisqu'il ne couvre qu'une partie des lignes. Sans index, chaque suppression en cascade et chaque recherche « les pages de cette lecture » parcourrait toute la table.
+- **Une coordonnée, une dimension ou une taille est un nombre fini** : ni `NaN` (« pas un nombre »), ni `Infinity`. Cela concerne toutes les colonnes `double precision` : `page.largeur`, `page.hauteur`, les coordonnées de `bloc`, `ligne` et `cellule`, `segment.taille` et `section.y`. Le contrôle s'écrit avec la borne habituelle, par exemple `CHECK (x0 >= 0 AND x0 < 'Infinity')`. La seconde condition est indispensable : pour PostgreSQL, `NaN` est plus grand que tous les nombres, et passerait seul `x0 >= 0` comme `x0 <= x1`.
+- **Un texte obligatoire a au moins un caractère visible** (`CHECK (colonne ~ '\S')`) quand le document le précise : une valeur faite seulement d'espaces est refusée.
+
 ## Diagramme
 
 ```mermaid
@@ -158,7 +166,7 @@ erDiagram
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
 - `empreinte` : obligatoire, **unique**, exactement 64 caractères hexadécimaux en minuscules (`CHECK (empreinte ~ '^[0-9a-f]{64}$')`).
-- `nom_fichier` : obligatoire, non vide.
+- `nom_fichier` : obligatoire, avec au moins un caractère visible (`CHECK (nom_fichier ~ '\S')`).
 - `taille_octets` : obligatoire, strictement positif.
 - `nb_pages` : obligatoire, strictement positif.
 - `ajoute_le` : obligatoire, vaut par défaut l'heure d'insertion (`DEFAULT now()`).
@@ -192,12 +200,13 @@ erDiagram
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
 - `document_id` : obligatoire, clé étrangère vers `document(id)`, `ON DELETE RESTRICT`. On ne peut pas supprimer un document qui a des lectures.
-- `outil`, `version_outil`, `methode` : obligatoires, non vides.
+- `outil`, `version_outil`, `methode` : obligatoires, avec au moins un caractère visible.
 - `lu_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - `nb_pages_lues` : obligatoire, positif ou nul.
 - `active` : obligatoire, `false` par défaut.
 - `avec_segments` : obligatoire, `false` par défaut.
 - **Une seule lecture active par document** : index unique partiel `CREATE UNIQUE INDEX lecture_une_active ON lecture (document_id) WHERE active;`.
+- **Index sur `document_id`** (`CREATE INDEX lecture_document_id ON lecture (document_id);`), selon la règle générale des clés étrangères (voir « Règles générales »). L'index partiel ci-dessus ne suffit pas : il ne couvre que les lectures actives.
 - **Contrôlé par le code d'insertion, pas par la base** (voir « Décisions ») : `nb_pages_lues` ne dépasse pas `document.nb_pages`, et une lecture incomplète n'est jamais active.
 - **Contrôlé par le code d'insertion** : si `avec_segments` est vrai, chaque ligne de la lecture a des segments ; s'il est faux, la lecture n'en a aucun. Tout autre cas est une anomalie.
 
@@ -361,7 +370,7 @@ Dans l'exemple, le segment `debut = 0`, `fin = 9` sur la ligne « Sont exclus le
 - `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`, `ON DELETE CASCADE`.
 - `debut` : obligatoire, positif ou nul ; `fin` : obligatoire, `fin > debut`.
 - **Unique : (`ligne_id`, `debut`)**.
-- `police` : obligatoire, non vide.
+- `police` : obligatoire, avec au moins un caractère visible.
 - `taille` : obligatoire, strictement positive.
 - `gras`, `italique` : obligatoires.
 - `couleur` : facultative (`NULL` si l'outil ne la donne pas) ; si elle est remplie, `CHECK (couleur ~ '^#[0-9A-F]{6}$')` (majuscules).
@@ -459,7 +468,7 @@ Dans l'exemple, le segment `debut = 0`, `fin = 9` sur la ligne « Sont exclus le
 - `parent_id` : facultatif, clé étrangère vers `section(id)`, `ON DELETE CASCADE` ; `CHECK (parent_id <> id)`.
 - `rang` : obligatoire, au moins 1.
 - **Unique : (`lecture_id`, `parent_id`, `rang`), avec `NULLS NOT DISTINCT`**. Sans cette option, PostgreSQL laisserait deux sections de premier niveau prendre le même rang, parce que deux `parent_id` vides ne sont pas considérés comme égaux.
-- `numero` : facultatif ; s'il est rempli, non vide.
+- `numero` : facultatif ; s'il est rempli, avec au moins un caractère visible.
 - `titre` : obligatoire, avec au moins un caractère visible.
 - `page_id` : obligatoire, clé étrangère vers `page(id)`.
 - `y` : obligatoire, positif ou nul.
@@ -502,9 +511,9 @@ Pour `page_id` et `ligne_titre_id`, aucune option de suppression (`NO ACTION`) :
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
 - `lecture_id` : obligatoire, clé étrangère vers `lecture(id)`, `ON DELETE CASCADE`.
 - `rang` : obligatoire, au moins 1 ; **unique : (`lecture_id`, `rang`)**.
-- `numero` : facultatif ; s'il est rempli, non vide.
+- `numero` : facultatif ; s'il est rempli, avec au moins un caractère visible.
 - `titre` : obligatoire, avec au moins un caractère visible.
-- `page_annoncee` : facultative ; si elle est remplie, non vide.
+- `page_annoncee` : facultative ; si elle est remplie, avec au moins un caractère visible.
 - `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`.
 - `section_id` : facultatif, clé étrangère vers `section(id)`, `ON DELETE SET NULL` ; **unique quand il est rempli** (une contrainte `UNIQUE` ordinaire, qui laisse passer plusieurs valeurs vides).
 - **Contrôlé par le code d'insertion** :
@@ -664,11 +673,11 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | Migration | Contenu | État |
 |---|---|---|
 | `000_vector.sql` | Activation de l'extension `vector` (sans effet si elle l'est déjà) | écrite |
-| `001_document_lecture.sql` | `document`, `lecture` | à écrire |
-| `002_page_bloc.sql` | `page`, `bloc` | à écrire |
-| `003_ligne_segment.sql` | `ligne`, `segment`, vue `ligne_numerotee` | à écrire |
-| `004_section_sommaire.sql` | `section`, `entree_sommaire`, vue `table_des_matieres` | à écrire |
-| `005_cellule_renvoi.sql` | `cellule`, `renvoi` | à écrire |
+| `001_document_lecture.sql` | `document`, `lecture` | écrite |
+| `002_page_bloc.sql` | `page`, `bloc` | écrite |
+| `003_ligne_segment.sql` | `ligne`, `segment`, vue `ligne_numerotee` | écrite |
+| `004_section_sommaire.sql` | `section`, `entree_sommaire`, vue `table_des_matieres` | écrite |
+| `005_cellule_renvoi.sql` | `cellule`, `renvoi` | écrite |
 
 **Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
 
@@ -705,6 +714,9 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 20. **La cellule est l'unité de citation dans un tableau**, comme la ligne dans le texte.
 21. **Renvois explicites seulement**, ancrés par position sur la ligne où ils commencent ; `debut` et `fin` repèrent la cible seule ; les renvois de sens relèvent de la couche métier.
 22. **Renvois externes** : seul leur texte est gardé, sans cible dans le document. Seuls les renvois de type `section` ou `annexe` peuvent être rattachés à une section.
+23. **Chaque clé étrangère est indexée**, directement ou par une unicité qui commence par elle (voir « Règles générales »).
+24. **Les textes ont au moins un caractère visible** (`nom_fichier`, `outil`, `version_outil`, `methode`, `segment.police`, et `section.numero`, `entree_sommaire.numero` et `entree_sommaire.page_annoncee` quand ils sont remplis) : une valeur faite seulement d'espaces est refusée.
+25. **Les coordonnées, dimensions et tailles sont des nombres finis** (ni `NaN` ni `Infinity`), dans toutes les colonnes `double precision` (voir « Règles générales »).
 
 ## Questions ouvertes
 

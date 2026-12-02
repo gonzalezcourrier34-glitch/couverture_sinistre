@@ -68,3 +68,18 @@ def base_test():
             admin.execute(f'DROP DATABASE IF EXISTS "{nom}" WITH (FORCE)')
     finally:
         admin.close()
+
+
+@pytest.fixture
+def base_migree(base_test):
+    """Une base jetable où toutes les migrations de bdd/migrations/ sont appliquées. Rend une connexion en
+    autocommit : chaque commande refusée par une contrainte échoue seule, sans bloquer les suivantes."""
+    from pathlib import Path
+
+    from couverture import migrations as mg
+    from couverture import pg
+
+    with pg.ouvrir(base_test) as cx:
+        mg.migrer(cx, Path(__file__).resolve().parents[1] / "bdd" / "migrations", rapporter=lambda _: None)
+        cx.autocommit = True
+        yield cx
