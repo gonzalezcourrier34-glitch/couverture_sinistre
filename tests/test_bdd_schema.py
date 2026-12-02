@@ -24,7 +24,8 @@ def test_migrations_ecrites_et_fichiers_concordent():
 def test_le_document_se_lit():
     """Garde-fou du lecteur : il trouve bien les colonnes et contraintes de document et lecture."""
     t = schema_doc.tables()
-    assert set(t["document"].colonnes) == {"id", "empreinte", "nom_fichier", "taille_octets", "nb_pages", "ajoute_le"}
+    assert set(t["document"].colonnes) == {"id", "empreinte", "nom_fichier", "taille_octets", "nb_pages", "producteur",
+                                           "createur", "chiffre", "ajoute_le"}
     assert t["document"].colonnes["empreinte"].longueur == 64
     assert t["lecture"].etrangeres["document_id"] == ("document", "id", "RESTRICT")
     assert all(c.obligatoire is not None for table in t.values() for c in table.colonnes.values())
@@ -111,10 +112,16 @@ def test_la_base_correspond_a_schema_md(base_migree):
     assert not ecarts, "écarts entre la base et SCHEMA.md :\n" + "\n".join(ecarts)
 
 
+def copier_migrations_sauf(dossier, faussee):
+    """Copie les vraies migrations dans `dossier`, sauf celle que le test va fausser."""
+    for m in mg.lister(MIGRATIONS):
+        if m.chemin.name != faussee:
+            (dossier / m.chemin.name).write_text(m.chemin.read_text(encoding="utf-8"), encoding="utf-8")
+
+
 def test_un_ecart_est_detecte(base_test, tmp_path):
     """Preuve que la comparaison sert : une migration 001 volontairement fausse est prise en défaut, écart par écart."""
-    (tmp_path / "000_vector.sql").write_text((MIGRATIONS / "000_vector.sql").read_text(encoding="utf-8"),
-                                             encoding="utf-8")
+    copier_migrations_sauf(tmp_path, "001_document_lecture.sql")
     juste = (MIGRATIONS / "001_document_lecture.sql").read_text(encoding="utf-8")
     fausse = (juste.replace("char(64) NOT NULL UNIQUE", "char(32) NOT NULL UNIQUE")    # mauvais type
                    .replace("nom_fichier   text NOT NULL", "nom_fichier   text")        # devenu facultatif
@@ -139,8 +146,7 @@ def test_un_ecart_est_detecte(base_test, tmp_path):
 
 def test_un_nombre_non_borne_est_detecte(base_test, tmp_path):
     """Preuve que la règle « nombre fini » est vérifiée : une 002 qui oublie la borne de x0 est prise en défaut."""
-    for nom in ("000_vector.sql", "001_document_lecture.sql"):
-        (tmp_path / nom).write_text((MIGRATIONS / nom).read_text(encoding="utf-8"), encoding="utf-8")
+    copier_migrations_sauf(tmp_path, "002_page_bloc.sql")
     juste = (MIGRATIONS / "002_page_bloc.sql").read_text(encoding="utf-8")
     fausse = juste.replace("CHECK (x0 >= 0 AND x0 < 'Infinity')", "CHECK (x0 >= 0)")
     assert fausse != juste
@@ -148,7 +154,7 @@ def test_un_nombre_non_borne_est_detecte(base_test, tmp_path):
     with pg.ouvrir(base_test) as cx:
         mg.migrer(cx, tmp_path, rapporter=lambda _: None)
         cx.commit()
-        ecarts = ecarts_avec_schema(cx, {"document", "lecture", "page", "bloc"})
+        ecarts = ecarts_avec_schema(cx, set(schema_doc.tables()))
     assert ecarts == ["bloc.x0 : pas de contrôle « nombre fini » (règle générale de SCHEMA.md)"]
 
 

@@ -46,6 +46,9 @@ erDiagram
         text nom_fichier
         bigint taille_octets
         integer nb_pages
+        text producteur "logiciel qui a fabriqué le PDF"
+        text createur "logiciel du document d'origine"
+        boolean chiffre
         timestamptz ajoute_le
     }
     lecture {
@@ -160,6 +163,9 @@ erDiagram
 | `nom_fichier` | `text` | `assureur-a-habitation-2025.pdf` | Nom du fichier quand il est entré dans la base. |
 | `taille_octets` | `bigint` | `1843200` | Taille du fichier. |
 | `nb_pages` | `integer` | `48` | Nombre de pages du fichier. |
+| `producteur` | `text` | `Adobe PDF Library 17.0` | Le logiciel qui a fabriqué le PDF, lu dans le fichier. |
+| `createur` | `text` | `Adobe InDesign 20.2 (Macintosh)` | Le logiciel qui a produit le document d'origine, lu dans le fichier. |
+| `chiffre` | `boolean` | `false` | Le PDF est protégé (chiffré), par exemple contre la copie. |
 | `ajoute_le` | `timestamptz` | `2026-12-02 14:05:00+01` | Date d'entrée dans la base. |
 
 **Contraintes.**
@@ -169,16 +175,25 @@ erDiagram
 - `nom_fichier` : obligatoire, avec au moins un caractère visible (`CHECK (nom_fichier ~ '\S')`).
 - `taille_octets` : obligatoire, strictement positif.
 - `nb_pages` : obligatoire, strictement positif.
+- `producteur`, `createur` : facultatifs ; s'ils sont remplis, avec au moins un caractère visible (`CHECK (producteur ~ '\S')`, de même pour `createur`).
+- `chiffre` : obligatoire, `false` par défaut.
 - `ajoute_le` : obligatoire, vaut par défaut l'heure d'insertion (`DEFAULT now()`).
+- **Ajoutées par la migration 006** : `producteur`, `createur` et `chiffre`.
+- **Contrôlé par le code d'insertion** :
+  - un producteur ou un créateur vide ou fait d'espaces est enregistré `NULL` ; le caractère nul est retiré (PostgreSQL le refuse dans un `text`) ;
+  - si le document est déjà dans la base, une nouvelle lecture qui lit un autre nombre de pages, un autre producteur, un autre créateur ou une autre protection est refusée : c'est le même fichier, il doit se lire pareil.
 
 **Raison des choix.**
 
 - **L'empreinte identifie le document, pas le nom.** Deux fichiers au contenu identique ont la même empreinte : ils ne font qu'un document, même sous deux noms. À l'inverse, un fichier modifié sous le même nom donne une nouvelle empreinte, donc un nouveau document. On ne confond jamais deux éditions des conditions générales.
 - **Une clé numérique en plus de l'empreinte.** Les autres tables pointent vers `id`, plus court et plus lisible que 64 caractères. L'empreinte reste la garantie d'unicité.
-- **`nom_fichier` est un renseignement, pas une identité.** Il n'est pas unique : un fichier renommé reste le même document, et deux éditions peuvent porter le même nom.
+- **`nom_fichier` est un renseignement, pas une identité.** Il n'est pas unique : un fichier renommé reste le même document, et deux éditions peuvent porter le même nom. Le chemin du fichier n'est pas stocké (décision 26).
 - **`char(64)` et un contrôle de format** : une empreinte mal formée (tronquée, en majuscules, d'un autre algorithme) est refusée par la base elle-même.
 - **`timestamptz`** (date avec fuseau) : les dates restent justes si la base est hébergée dans un autre fuseau.
 - **Pas de contenu dans cette table.** Le texte vient d'une lecture (table suivante), parce qu'il dépend de l'outil qui a lu le fichier.
+- **`producteur` et `createur` aident à vérifier qu'un PDF est natif** (décision 27). Ils disent quel logiciel a fabriqué le fichier : un logiciel de mise en page ou de traitement de texte (InDesign, Word) annonce un PDF natif, un logiciel de numérisation annonce un scan. C'est un indice, affiché dans les messages de refus, jamais une règle : ces champs sont facultatifs et faciles à modifier.
+- **`chiffre` dit si le PDF était protégé.** Un PDF protégé contre la copie ou l'impression s'ouvre sans mot de passe et se lit normalement : il est accepté, avec `chiffre = true`. Un PDF qui exige un mot de passe pour s'ouvrir est refusé, et n'entre donc jamais dans la base.
+- **Ni auteur, ni titre, ni sujet, ni mots-clés.** Ce sont des textes libres, écrits par l'auteur du fichier : ils n'aident pas à savoir si le PDF est natif, et peuvent contenir le nom d'un assureur ou d'une personne, ce qui irait contre l'anonymisation.
 
 ### Table `lecture`
 
@@ -678,6 +693,7 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | `003_ligne_segment.sql` | `ligne`, `segment`, vue `ligne_numerotee` | écrite |
 | `004_section_sommaire.sql` | `section`, `entree_sommaire`, vue `table_des_matieres` | écrite |
 | `005_cellule_renvoi.sql` | `cellule`, `renvoi` | écrite |
+| `006_document_natif.sql` | `document` : colonnes `producteur`, `createur`, `chiffre` | écrite |
 
 **Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
 
@@ -717,9 +733,21 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 23. **Chaque clé étrangère est indexée**, directement ou par une unicité qui commence par elle (voir « Règles générales »).
 24. **Les textes ont au moins un caractère visible** (`nom_fichier`, `outil`, `version_outil`, `methode`, `segment.police`, et `section.numero`, `entree_sommaire.numero` et `entree_sommaire.page_annoncee` quand ils sont remplis) : une valeur faite seulement d'espaces est refusée.
 25. **Les coordonnées, dimensions et tailles sont des nombres finis** (ni `NaN` ni `Infinity`), dans toutes les colonnes `double precision` (voir « Règles générales »).
+26. **Le chemin du fichier sur le disque n'est pas stocké.** C'est l'empreinte, pas l'emplacement, qui identifie le document ; un même fichier peut se trouver à plusieurs endroits, ou être déplacé. Seul `nom_fichier` est gardé, à titre de renseignement.
+27. **PDF natifs seulement.** Un PDF scanné est refusé, même s'il a une couche de texte invisible ajoutée par une reconnaissance de caractères : son texte n'est pas celui du contrat, mais ce qu'un logiciel a cru y lire, et une citation « mot pour mot » n'aurait plus de sens. Le contrôle est fait sur la lecture, avant tout enregistrement (une anomalie refuse toute la lecture) :
+
+    | Cas | Effet |
+    |---|---|
+    | Le PDF exige un mot de passe pour s'ouvrir | refusé |
+    | Une page porte du texte invisible (mode de rendu « invisible », celui qu'ajoute une reconnaissance de caractères) | refusé : « page 3 : texte invisible, PDF scanné ? » |
+    | Une image couvre la page (au moins 90 % de sa surface) et aucun texte n'y est lisible | refusé : « page 3 : une image couvre la page et aucun texte n'est lisible, PDF scanné ? » |
+    | Une page sans texte ni image pleine page (page blanche, couverture dessinée) | accepté, signalé |
+    | Une image pleine page avec du texte lisible (image de fond) | accepté, signalé |
+    | Un PDF protégé contre la copie, qui s'ouvre sans mot de passe | accepté, avec `chiffre = true` |
+
+    Les règles sont choisies pour ne refuser aucun PDF natif : sur nos quatre conditions générales, toutes natives, « une page sans texte » aurait refusé deux d'entre elles (couverture, pages blanches), et « une image pleine page » une (images de fond sous le texte). Le producteur et le créateur figurent dans les messages comme indice, jamais comme règle. Les cas signalés sont affichés par la commande, pas enregistrés : ils se retrouvent à partir de la base (une page sans ligne ni cellule ; un bloc `image` qui couvre la page), à condition que le lecteur enregistre chaque image comme un bloc `image`.
 
 ## Questions ouvertes
 
-- **Le chemin du fichier sur le disque** : faut-il le garder, et où ? À noter : c'est l'empreinte, pas l'emplacement, qui identifie le document, et un même fichier peut se trouver à plusieurs endroits.
 - **Un tableau coupé sur deux pages** forme deux blocs `tableau`, un par page : comment les relier (même tableau, rangées qui se suivent, en-têtes répétés ou non).
 - **Les renvois vers un tableau ou une page** ne sont pas rattachés à leur cible : il n'y a ni `bloc_cible_id` ni `page_cible_id`. Seul `cible_texte` est gardé. À revoir si la couche métier en a besoin.
