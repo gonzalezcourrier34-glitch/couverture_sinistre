@@ -17,10 +17,17 @@ def page(cx, lecture_id, numero=1, largeur=595.28, hauteur=841.89, rotation=None
                       " RETURNING id", (lecture_id, numero, largeur, hauteur, rotation)).fetchone()[0]
 
 
-def bloc(cx, page_id, ordre=1, type_bloc="texte", zone="corps", x0=56.7, y0=102.4, x1=538.6, y1=180.0):
-    return cx.execute("INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1)"
-                      " VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-                      (page_id, ordre, type_bloc, zone, x0, y0, x1, y1)).fetchone()[0]
+SELON_TYPE = object()  # source par défaut : aucune pour une image, `natif` sinon (migration 007)
+
+
+def bloc(cx, page_id, ordre=1, type_bloc="texte", zone="corps", x0=56.7, y0=102.4, x1=538.6, y1=180.0,
+         outil="pymupdf", version_outil="2.2", source_texte=SELON_TYPE):
+    if source_texte is SELON_TYPE:
+        source_texte = None if type_bloc == "image" else "natif"
+    return cx.execute("INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,"
+                      " source_texte) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                      (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,
+                       source_texte)).fetchone()[0]
 
 
 @pytest.fixture

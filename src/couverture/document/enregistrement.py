@@ -109,9 +109,14 @@ def _ids(cur) -> list[int]:
 
 def _bloc(cx, page_id: int, ordre: int, bloc: BlocLu) -> None:
     r = bloc.rectangle
+    # Provisoire, jusqu'à ce que la lecture en mémoire dise l'outil et la source de chaque bloc (décision 28) : la
+    # règle de la migration 007 pour les blocs d'avant, l'outil de la lecture et le texte natif (rien pour une image).
+    source = None if bloc.type_bloc == "image" else "natif"
     bloc_id = cx.execute(
-        "INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)"
-        " RETURNING id", (page_id, ordre, bloc.type_bloc, bloc.zone, r.x0, r.y0, r.x1, r.y1)).fetchone()[0]
+        "INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte)"
+        " SELECT p.id, %s, %s, %s, %s, %s, %s, %s, l.outil, l.version_outil, %s"
+        " FROM page p JOIN lecture l ON l.id = p.lecture_id WHERE p.id = %s RETURNING id",
+        (ordre, bloc.type_bloc, bloc.zone, r.x0, r.y0, r.x1, r.y1, source, page_id)).fetchone()[0]
     with cx.cursor() as cur:
         if bloc.lignes:
             cur.executemany(

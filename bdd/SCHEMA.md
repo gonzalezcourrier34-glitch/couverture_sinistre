@@ -6,7 +6,7 @@ Ce document est la spécification de la base. Chaque table y est décrite avant 
 
 | Couche | Ce qu'elle décrit | État |
 |---|---|---|
-| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois | créée (migrations 000 à 005) |
+| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois | créée (migrations 000 à 005) ; 006 et 007 écrites, pas encore appliquées |
 | 2. Métier | Le catalogue des risques, les clauses, leurs phrases et leurs embeddings, le vocabulaire et ses synonymes, les liens entre clauses et risques | à venir |
 | 3. Contrat client (fictif) | L'assuré, son édition des conditions générales, ses conditions particulières et ses avenants | à venir |
 | 4. Sinistres | La déclaration, les faits avec leur preuve, la décision | à venir |
@@ -28,8 +28,11 @@ erDiagram
     document ||--o{ lecture : "est lu par"
     lecture ||--o{ page : "découpe en"
     page ||--o{ bloc : "contient"
+    document ||--o{ reponse_outil : "a ses pages reconnues par"
     bloc ||--o{ ligne : "contient"
     ligne ||--o{ segment : "se découpe en"
+    ligne ||--o{ marque : "porte"
+    reponse_outil |o--o{ bloc : "a donné"
     lecture ||--o{ section : "a pour plan"
     section |o--o{ section : "contient"
     page ||--o{ section : "situe le titre de"
@@ -76,10 +79,32 @@ erDiagram
         integer ordre "ordre de lecture"
         text type_bloc "texte, image, tableau"
         text zone "en_tete, corps, pied"
+        text outil "qui a lu le bloc"
+        text version_outil
+        text source_texte "natif, invisible, reconnu"
+        bigint reponse_outil_id FK "bloc reconnu seulement"
         double x0
         double y0
         double x1
         double y1
+    }
+    reponse_outil {
+        bigint id PK
+        bigint document_id FK
+        integer numero_page "page du fichier"
+        text outil
+        text version_outil
+        jsonb reglages
+        text materiel "cpu, gpu, api"
+        char64 empreinte_image "SHA-256 de l'image envoyée"
+        text contenu "réponse exacte, vide si erreur"
+        text markdown "facultatif"
+        text erreur "vide si réponse"
+        integer duree_ms
+        numeric prix "dollars US"
+        integer pages_facturees "facultatif"
+        char64 empreinte "SHA-256 du contenu"
+        timestamptz recue_le
     }
     ligne {
         bigint id PK
@@ -101,6 +126,14 @@ erDiagram
         boolean gras
         boolean italique
         char7 couleur "#RRGGBB, facultative"
+    }
+    marque {
+        bigint id PK
+        bigint ligne_id FK
+        integer debut "en caractères, à partir de 0"
+        integer fin "non comprise"
+        text nature "titre, gras, italique, liste"
+        integer niveau "titre seulement"
     }
     section {
         bigint id PK
@@ -191,25 +224,25 @@ erDiagram
 - **`char(64)` et un contrôle de format** : une empreinte mal formée (tronquée, en majuscules, d'un autre algorithme) est refusée par la base elle-même.
 - **`timestamptz`** (date avec fuseau) : les dates restent justes si la base est hébergée dans un autre fuseau.
 - **Pas de contenu dans cette table.** Le texte vient d'une lecture (table suivante), parce qu'il dépend de l'outil qui a lu le fichier.
-- **`producteur` et `createur` aident à vérifier qu'un PDF est natif** (décision 27). Ils disent quel logiciel a fabriqué le fichier : un logiciel de mise en page ou de traitement de texte (InDesign, Word) annonce un PDF natif, un logiciel de numérisation annonce un scan. C'est un indice, affiché dans les messages de refus, jamais une règle : ces champs sont facultatifs et faciles à modifier.
+- **`producteur` et `createur` disent d'où vient le fichier.** Un logiciel de mise en page ou de traitement de texte (InDesign, Word) annonce un PDF natif, un logiciel de numérisation annonce un scan. Ajoutés pour la décision 27, ils restent un indice, affiché dans les messages, jamais une règle : ces champs sont facultatifs et faciles à modifier, et le PDF C montre qu'un fichier fait avec InDesign peut contenir des pages scannées (décision 28).
 - **`chiffre` dit si le PDF était protégé.** Un PDF protégé contre la copie ou l'impression s'ouvre sans mot de passe et se lit normalement : il est accepté, avec `chiffre = true`. Un PDF qui exige un mot de passe pour s'ouvrir est refusé, et n'entre donc jamais dans la base.
-- **Ni auteur, ni titre, ni sujet, ni mots-clés.** Ce sont des textes libres, écrits par l'auteur du fichier : ils n'aident pas à savoir si le PDF est natif, et peuvent contenir le nom d'un assureur ou d'une personne, ce qui irait contre l'anonymisation.
+- **Ni auteur, ni titre, ni sujet, ni mots-clés.** Ce sont des textes libres, écrits par l'auteur du fichier : ils n'aident pas à savoir comment le PDF a été fabriqué, et peuvent contenir le nom d'un assureur ou d'une personne, ce qui irait contre l'anonymisation.
 
 ### Table `lecture`
 
-**Rôle.** Une lecture d'un document par un outil. Un document peut avoir plusieurs lectures, par exemple une avec pdfplumber puis une avec Marker. Les tables `page`, `bloc` et les suivantes sont rattachées à une lecture, pas au document : deux outils ne découpent pas un PDF de la même façon, et chaque découpage reste lié à l'outil qui l'a produit.
+**Rôle.** Une lecture d'un document. Elle se fait en deux passes (décision 28) : la première analyse chaque page et choisit l'outil de chaque bloc ; la seconde lit chaque bloc avec son outil. La lecture garde l'outil de la première passe ; chaque bloc garde celui qui l'a lu (table `bloc`). Un document peut avoir plusieurs lectures, par exemple avec deux versions des règles de la première passe. Les tables `page`, `bloc` et les suivantes sont rattachées à une lecture, pas au document : deux outils ne découpent pas un PDF de la même façon, et chaque découpage reste lié à l'outil qui l'a produit.
 
 | Colonne | Type SQL | Exemple | Description |
 |---|---|---|---|
 | `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
 | `document_id` | `bigint` | `1` | Le document lu. |
-| `outil` | `text` | `pdfplumber` | L'outil de lecture. |
-| `version_outil` | `text` | `0.11.4` | Sa version exacte. |
-| `methode` | `text` | `marges-v1` | La méthode qui a découpé les blocs et décidé de leur ordre et de leur zone. |
+| `outil` | `text` | `pymupdf` | L'outil de la première passe, qui analyse les pages et découpe les blocs. |
+| `version_outil` | `text` | `2.2` | Sa version exacte. |
+| `methode` | `text` | `deux-passes-v1` | Les règles qui ont découpé les blocs, décidé de leur ordre et de leur zone, et choisi l'outil de chaque bloc. |
 | `lu_le` | `timestamptz` | `2026-12-02 14:06:12+01` | Date de la lecture. |
 | `nb_pages_lues` | `integer` | `48` | Nombre de pages que l'outil a réellement lues. |
 | `active` | `boolean` | `true` | La lecture qu'utilise la couche métier. |
-| `avec_segments` | `boolean` | `true` | La lecture a produit des segments (mise en forme). |
+| `avec_segments` | `boolean` | `true` | La lecture a produit des segments (mise en forme) pour ses blocs de texte natif. |
 
 **Contraintes.**
 
@@ -223,13 +256,14 @@ erDiagram
 - **Une seule lecture active par document** : index unique partiel `CREATE UNIQUE INDEX lecture_une_active ON lecture (document_id) WHERE active;`.
 - **Index sur `document_id`** (`CREATE INDEX lecture_document_id ON lecture (document_id);`), selon la règle générale des clés étrangères (voir « Règles générales »). L'index partiel ci-dessus ne suffit pas : il ne couvre que les lectures actives.
 - **Contrôlé par le code d'insertion, pas par la base** (voir « Décisions ») : `nb_pages_lues` ne dépasse pas `document.nb_pages`, et une lecture incomplète n'est jamais active.
-- **Contrôlé par le code d'insertion** : si `avec_segments` est vrai, chaque ligne de la lecture a des segments ; s'il est faux, la lecture n'en a aucun. Tout autre cas est une anomalie.
+- **Contrôlé par le code d'insertion** : si `avec_segments` est vrai, chaque ligne d'un bloc `natif` a des segments ; s'il est faux, la lecture n'en a aucun. Une ligne d'un bloc `invisible` ou `reconnu` n'a jamais de segments. Tout autre cas est une anomalie.
 
 **Raison des choix.**
 
 - **Plusieurs lectures par document** : on peut comparer deux outils sur le même fichier, ou relire avec une nouvelle version, sans perdre l'ancienne lecture.
+- **L'outil de la lecture est celui de la première passe** : c'est lui qui décide du découpage, donc de la forme de toute la lecture. Les outils de la seconde passe peuvent changer d'un bloc à l'autre : ils sont gardés dans `bloc`.
 - **`version_outil` obligatoire** : une nouvelle version d'un outil peut lire autrement. Sans la version, on ne saurait pas expliquer pourquoi deux lectures diffèrent.
-- **`methode` à côté de l'outil** : un outil comme pdfplumber donne des caractères et leurs positions, mais ni zone (en-tête, corps, pied) ni ordre de lecture. Ce sont des règles du projet qui les décident. Le nom de la méthode (avec sa version) dit quelles règles ont produit les blocs : si on change de règle, les anciennes lectures restent compréhensibles. `methode` décrit aussi la mise en forme : comment `gras` et `italique` ont été obtenus (par exemple, déduits du nom de la police), et comment la couleur a été convertie en `#RRGGBB`.
+- **`methode` à côté de l'outil** : un outil comme pdfplumber donne des caractères et leurs positions, mais ni zone (en-tête, corps, pied) ni ordre de lecture. Ce sont des règles du projet qui les décident. Le nom de la méthode (avec sa version) dit quelles règles ont produit les blocs : si on change de règle, les anciennes lectures restent compréhensibles. `methode` décrit aussi la mise en forme : comment `gras` et `italique` ont été obtenus (par exemple, déduits du nom de la police), et comment la couleur a été convertie en `#RRGGBB`. Elle décrit enfin le texte reconnu : comment l'outil de reconnaissance a été appelé, comment son texte a été découpé en lignes, et quel outil a donné la position de ces lignes.
 - **`avec_segments` explicite** : sans cette colonne, une lecture qui ne produit pas de segments et une lecture dont les segments ont été perdus se ressembleraient. La colonne dit ce qu'on doit trouver, et le code vérifie qu'on le trouve.
 - **`nb_pages_lues` à côté de `document.nb_pages`** : si l'outil s'arrête en route, la différence le montre (`nb_pages_lues < nb_pages`). On repère une lecture incomplète sans relire le texte.
 - **`active` et l'index unique partiel** : la couche métier doit savoir sans ambiguïté sur quelle lecture elle s'appuie. L'index rend impossible d'avoir deux lectures actives pour un même document. Il permet en revanche zéro lecture active, par exemple pendant qu'on compare deux outils.
@@ -269,7 +303,7 @@ erDiagram
 
 ### Table `bloc`
 
-**Rôle.** Une zone rectangulaire d'une page, d'un seul type physique : du texte, une image ou un tableau. Le bloc décrit la forme, pas le sens : un bloc de texte n'est ni une garantie ni une exclusion, ce rôle appartient à la couche métier. Le texte d'un bloc `texte` est porté par la table `ligne`, celui d'un bloc `tableau` par la table `cellule`.
+**Rôle.** Une zone rectangulaire d'une page, d'un seul type physique : du texte, une image ou un tableau. Le bloc décrit la forme, pas le sens : un bloc de texte n'est ni une garantie ni une exclusion, ce rôle appartient à la couche métier. Le texte d'un bloc `texte` est porté par la table `ligne`, celui d'un bloc `tableau` par la table `cellule`. Chaque bloc est lu par un seul outil, choisi par la première passe de la lecture (décision 28), et dit d'où vient son texte.
 
 | Colonne | Type SQL | Exemple | Description |
 |---|---|---|---|
@@ -278,6 +312,10 @@ erDiagram
 | `ordre` | `integer` | `3` | Rang du bloc dans l'ordre de lecture de la page, à partir de 1. |
 | `type_bloc` | `text` | `texte` | `texte`, `image` ou `tableau`. |
 | `zone` | `text` | `corps` | `en_tete`, `corps` ou `pied`. |
+| `outil` | `text` | `pymupdf` | L'outil qui a lu le bloc, à la seconde passe. |
+| `version_outil` | `text` | `2.2` | Sa version exacte. |
+| `source_texte` | `text` | `natif` | D'où vient le texte du bloc : `natif`, `invisible` ou `reconnu` ; vide pour un bloc `image`. |
+| `reponse_outil_id` | `bigint` | `4` | La réponse de l'outil de reconnaissance dont le bloc est tiré ; vide si le bloc n'est pas `reconnu`. |
 | `x0`, `y0` | `double precision` | `56.7`, `102.4` | Coin haut gauche du rectangle, en points PDF. |
 | `x1`, `y1` | `double precision` | `538.6`, `180.0` | Coin bas droit du rectangle, en points PDF. |
 
@@ -288,9 +326,19 @@ erDiagram
 - `ordre` : obligatoire, au moins 1.
 - `type_bloc` : obligatoire, `CHECK (type_bloc IN ('texte', 'image', 'tableau'))`.
 - `zone` : obligatoire, `CHECK (zone IN ('en_tete', 'corps', 'pied'))`.
+- `outil`, `version_outil` : obligatoires, avec au moins un caractère visible.
+- `source_texte` : facultatif ; s'il est rempli, `CHECK (source_texte IN ('natif', 'invisible', 'reconnu'))`.
+- **Une image n'a pas de source de texte, tout autre bloc en a une** : `CHECK ((type_bloc = 'image') = (source_texte IS NULL))`.
+- `reponse_outil_id` : facultatif, clé étrangère vers `reponse_outil(id)`.
+- **Un bloc reconnu dit de quelle réponse il vient, et lui seul** : `CHECK ((source_texte IS NOT DISTINCT FROM 'reconnu') = (reponse_outil_id IS NOT NULL))`.
+- **Index sur `reponse_outil_id`** (`CREATE INDEX bloc_reponse_outil_id ON bloc (reponse_outil_id);`), selon la règle générale des clés étrangères.
+- **Ajoutée par la migration 008** : `reponse_outil_id`.
+- **Ajoutées par la migration 007** : `outil`, `version_outil` et `source_texte`. Les blocs enregistrés avant elle reçoivent l'outil et la version de leur lecture, et la source `natif` (rien pour une image) : jusque-là, seuls les PDF natifs étaient acceptés (décision 27).
 - `x0`, `y0`, `x1`, `y1` : obligatoires, positifs ou nuls, avec `x0 <= x1` et `y0 <= y1`.
 - **Unique : (`page_id`, `ordre`)**. Deux blocs d'une page n'ont pas le même rang.
-- **Contrôlé par le code d'insertion** : le rectangle tient dans la page (`x1 <= largeur`, `y1 <= hauteur`).
+- **Contrôlé par le code d'insertion** :
+  - le rectangle tient dans la page (`x1 <= largeur`, `y1 <= hauteur`) ;
+  - la réponse d'un bloc reconnu est une réponse réussie (sans `erreur`), du même document et du même numéro de page que le bloc, et de l'outil du bloc (même `outil`, même `version_outil`).
 
 **Raison des choix.**
 
@@ -299,7 +347,90 @@ erDiagram
 - **L'ordre de lecture** : sur une page en deux colonnes, l'ordre de haut en bas ne suffit pas. `ordre` garde l'ordre retenu par la lecture.
 - **La zone** : séparer l'en-tête et le pied de page du corps évite de mêler « Conditions générales – page 7 » au texte d'une clause. La façon de décider la zone et l'ordre est notée dans `lecture.methode`.
 - **Origine en haut à gauche, y vers le bas** : c'est la convention de pdfplumber, et celle de la lecture humaine. Le format PDF lui-même met l'origine en bas à gauche ; la convention est donc écrite ici, pour qu'aucun outil ne l'inverse en silence.
+- **Un outil par bloc** : un PDF peut mêler des pages natives et des pages scannées (décision 28). Chaque bloc garde l'outil qui l'a lu ; deux blocs d'une même page peuvent avoir été lus par deux outils.
+- **`source_texte` à côté de `type_bloc`** : le type dit ce que le bloc contient (du texte, une image, un tableau), la source dit d'où vient ce texte :
+
+    | Source | Sens |
+    |---|---|
+    | `natif` | le texte visible du PDF, tel quel |
+    | `invisible` | une couche de texte invisible déjà présente dans le PDF : la reconnaissance faite par quelqu'un d'autre |
+    | `reconnu` | une reconnaissance de caractères faite par nous, sur l'image de la page |
+
+  Une page scannée et reconnue donne donc des blocs `texte` de source `reconnu`. Seul un texte `natif` est le texte du PDF lui-même ; les deux autres sont ce qu'un outil a cru y lire. La confiance qu'on accorde à une information viendra plus tard de cette source : elle n'est pas stockée.
+- **`reponse_outil_id`** : d'un bloc reconnu, on remonte directement à la réponse exacte de l'outil, donc à son Markdown, à ses scores et à ses réglages. Pas de `ON DELETE` : supprimer une lecture efface ses blocs, mais laisse les réponses, rattachées au document ; on ne peut pas supprimer une réponse dont un bloc est encore tiré.
+- **Pas de valeur par défaut** : chaque bloc doit dire qui l'a lu. Un oubli est refusé par la base, au lieu d'être rempli en silence.
 - **`CHECK` plutôt qu'un type énuméré** : ajouter une valeur à un `CHECK` est simple. Modifier un type énuméré PostgreSQL l'est moins.
+
+### Table `reponse_outil`
+
+**Rôle.** Un appel à un outil de reconnaissance (PaddleOCR-VL, Mistral OCR) pour une page d'un document, avec sa réponse gardée **telle que reçue**, à part des lignes qu'on en tire. **Chaque tentative est une ligne**, réussie ou non, et rien n'est jamais remplacé : chaque outil essayé par la cascade (décision 28) y laisse sa trace. La table est aussi le cache qui évite de payer deux fois : une lecture réutilise la réponse réussie d'un appel identique, au lieu de relancer l'outil. PyMuPDF n'y figure pas : sa source est le PDF lui-même, qu'on peut toujours relire.
+
+| Colonne | Type SQL | Exemple | Description |
+|---|---|---|---|
+| `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
+| `document_id` | `bigint` | `1` | Le document dont une page a été reconnue. |
+| `numero_page` | `integer` | `4` | Le numéro de cette page dans le fichier, à partir de 1 (comme `page.numero`). |
+| `outil` | `text` | `paddleocr-vl` | L'outil qui a répondu. |
+| `version_outil` | `text` | `3.7.0` | Sa version exacte (pour Mistral OCR, le nom exact du modèle, par exemple `mistral-ocr-4-1`). |
+| `reglages` | `jsonb` | `{"dpi": 200, "lang": "fr"}` | Tous les réglages effectifs de l'appel, écrits en entier, valeurs par défaut comprises : résolution de l'image, langue, options. Sous forme normalisée (voir les contrôles). |
+| `materiel` | `text` | `gpu` | Où l'outil a tourné : `cpu`, `gpu` (sur la machine d'ingestion) ou `api` (service distant). |
+| `empreinte_image` | `char(64)` | `5b1e…` | SHA-256 de l'image de la page donnée à l'outil. |
+| `contenu` | `text` | `{"pages": […]}` | La réponse exacte de l'outil, sans rien changer : blocs, rectangles, scores, Markdown ; vide si l'appel a échoué. |
+| `markdown` | `text` | `## Article 4…` | Le Markdown de la page, tel que l'outil le rend ; vide si l'outil n'en rend pas. |
+| `erreur` | `text` | `délai dépassé (120 s)` | Le message d'un appel qui a échoué ; vide si l'outil a répondu. |
+| `duree_ms` | `integer` | `48200` | Le temps de l'appel, en millisecondes. |
+| `prix` | `numeric` | `0.004` | Le prix de l'appel, en dollars US (la monnaie de facturation de Mistral) ; `0` pour un outil local. |
+| `pages_facturees` | `integer` | `1` | Le nombre de pages que le service déclare avoir facturées ; vide pour un outil local. |
+| `empreinte` | `char(64)` | `9f2c…` | SHA-256 de `contenu`, en hexadécimal minuscule ; vide si l'appel a échoué. |
+| `recue_le` | `timestamptz` | `2026-12-02 14:06:12+01` | Date de la réponse. |
+
+**Contraintes.**
+
+- `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
+- `document_id` : obligatoire, clé étrangère vers `document(id)`, `ON DELETE RESTRICT`.
+- `numero_page` : obligatoire, au moins 1.
+- `outil`, `version_outil` : obligatoires, avec au moins un caractère visible.
+- `reglages` : obligatoire, sans valeur par défaut ; `CHECK (jsonb_typeof(reglages) = 'object')` ; `CHECK (reglages = jsonb_strip_nulls(reglages))` (aucune valeur `null`, même à l'intérieur).
+- `materiel` : obligatoire, `CHECK (materiel IN ('cpu', 'gpu', 'api'))`.
+- `empreinte_image` : obligatoire, `CHECK (empreinte_image ~ '^[0-9a-f]{64}$')`.
+- `contenu` : facultatif ; s'il est rempli, avec au moins un caractère visible.
+- `markdown` : facultatif.
+- `erreur` : facultatif ; s'il est rempli, avec au moins un caractère visible.
+- **Une réponse ou une erreur, jamais les deux** : `CHECK ((contenu IS NULL) <> (erreur IS NULL))`.
+- **Un Markdown seulement avec une réponse** : `CHECK (markdown IS NULL OR contenu IS NOT NULL)`.
+- `duree_ms` : obligatoire, positif ou nul.
+- `prix` : obligatoire, positif ou nul et fini (`CHECK (prix >= 0 AND prix < 'Infinity')`).
+- `pages_facturees` : facultatif ; s'il est rempli, positif ou nul.
+- `empreinte` : facultatif ; s'il est rempli, `CHECK (empreinte ~ '^[0-9a-f]{64}$')`.
+- **L'empreinte va avec le contenu** : `CHECK ((empreinte IS NULL) = (contenu IS NULL))`.
+- `recue_le` : obligatoire, vaut par défaut l'heure d'insertion.
+- **Une seule réponse réussie pour un même appel** (le verrou « ne jamais payer deux fois ») : index unique partiel `CREATE UNIQUE INDEX reponse_outil_une_reussie ON reponse_outil (document_id, numero_page, empreinte_image, outil, version_outil, reglages) WHERE erreur IS NULL;`. Les échecs n'y sont pas soumis : on peut réessayer après une erreur, jamais après un succès.
+- **Index sur `document_id`** (`CREATE INDEX reponse_outil_document_id ON reponse_outil (document_id);`), selon la règle générale des clés étrangères : l'index partiel ci-dessus ne compte pas.
+- **Contrôlé par le code d'insertion** :
+  - `numero_page` ne dépasse pas `document.nb_pages` ;
+  - `empreinte` est le SHA-256 de `contenu`, et `empreinte_image` celui de l'image donnée à l'outil ;
+  - `markdown` est recopié de la réponse tel quel, sans retouche ;
+  - avant tout appel, le code cherche une réponse réussie pour le même appel, et la réutilise : l'index refuserait d'en enregistrer une seconde ;
+  - `reglages` passe toujours par une seule fonction de normalisation : elle part de tous les réglages effectifs de l'outil, valeurs par défaut comprises (jamais `{}` pour dire « par défaut ») ; elle vérifie le type de chaque réglage d'après la liste propre à l'outil (une clé inconnue ou un mauvais type est refusé) ; elle met les textes sous la forme Unicode NFC ; elle n'écrit aucune valeur `null` (une clé est présente avec sa valeur, ou absente). Un test vérifie que deux réglages qui ne diffèrent que par l'écriture donnent le même `jsonb`.
+
+**Raison des choix.**
+
+- **La réponse exacte, à part** : les lignes, leurs positions et leur texte sont tirés de cette réponse par des règles du projet (notées dans `lecture.methode`). Si une règle change, on refait les lignes à partir de la réponse gardée, sans relancer l'outil, et sans repayer Mistral. C'est aussi la preuve de ce que l'outil a lu.
+- **`contenu` en `text`, pas en `jsonb`** : `jsonb` réordonne les clés et retire les espaces. `text` garde la réponse octet pour octet, et l'empreinte reste vérifiable.
+- **`markdown` à part, même quand il est aussi dans `contenu`** : PaddleOCR-VL rend son Markdown à côté de son JSON, Mistral OCR dedans. La colonne donne le Markdown au même endroit pour tous les outils. Ses titres, son gras et ses listes sont une information de lecture, qu'on garde telle que lue.
+- **`reglages` en `jsonb`** : les réglages diffèrent d'un outil à l'autre ; ce sont nos propres valeurs, qu'on lit par clé, pas une réponse à garder octet pour octet. Deux réglages différents peuvent donner deux textes différents : sans eux, on ne pourrait pas expliquer l'écart.
+- **La forme des réglages est garantie par `jsonb`, leur sens par le code.** Vérifié sur PostgreSQL 18 : pour `jsonb`, l'ordre des clés, les espaces, une clé en double (la dernière valeur l'emporte) et l'écriture d'un nombre (`200`, `200.0`, `2e2`) ne changent rien ; deux réglages écrits différemment sont égaux, et le verrou n'est pas trompé. Mais `jsonb` distingue `200` de `"200"`, `true` de `"true"`, une valeur `null` d'une clé absente, `{}` de `{"dpi": 200}` même si 200 est la valeur par défaut, et un « ç » composé d'un « ç » décomposé. Ces écarts de sens ne se voient pas dans l'écriture : c'est la fonction de normalisation du code d'insertion qui les empêche, et deux `CHECK` de la base qui en vérifient une partie (un objet, sans `null`).
+- **Pas de valeur par défaut** : un appel enregistré sans ses réglages passerait pour un appel « sans réglage » ; sa réponse ne pourrait plus être retrouvée ni comparée. Un oubli est refusé, comme pour `bloc.outil`.
+- **`duree_ms` et `prix`** : la cascade passe du plus simple au plus lourd ; le temps et le prix réels de chaque outil disent ce que coûte une lecture, et vérifient les estimations annoncées avant un envoi à Mistral.
+- **`numeric` pour le prix** : un prix ne doit pas subir les arrondis d'un nombre à virgule flottante.
+- **`materiel`** : une même page prend environ une minute pour PP-OCR sur le processeur de la machine d'ingestion, et bien moins sur sa carte graphique. Sans le matériel, deux durées ne se comparent pas.
+- **`empreinte_image`** : elle prouve que deux outils ont lu la même image (même page, même résolution). Elle est dans la clé du verrou : si le rendu de la page change (une nouvelle version de PyMuPDF dessine autrement), l'image n'est plus la même, et c'est un autre appel, pas une réponse à réutiliser par erreur.
+- **`pages_facturees`** : ce que le service dit avoir facturé (pour Mistral, `usage_info`) ; il vérifie `prix`, calculé par nous.
+- **`erreur`** : un appel qui échoue (délai dépassé, refus du service) fait aussi passer à l'outil suivant de la cascade ; il doit laisser une trace, avec sa durée et son prix éventuel.
+- **Toutes les tentatives gardées, sans rien remplacer** : un appel payant qui échoue peut être facturé quand même, et une page qui fait toujours échouer un outil se voit en comptant ses lignes en erreur. Le `prix` des échecs compte dans ce qu'une lecture a coûté.
+- **Le verrou est dans la base, pas dans le code** : l'index unique partiel garantit qu'on ne garde qu'une réponse réussie pour un même appel. Deux appels avec des réglages différents ne sont pas le même appel : `reglages` est dans la clé, toujours sous forme normalisée (voir plus haut).
+- **Rattachée au document, pas à la page d'une lecture** : une réponse payée survit à la suppression d'une lecture, et chaque nouvelle lecture du document la réutilise. La base est le cache ; il n'y en a pas d'autre. `ON DELETE RESTRICT`, comme `lecture` : on ne supprime pas sans le vouloir ce qu'on a payé.
+- **Le verrou par page de document, pas par image seule** : une page identique dans deux documents (une couverture commune à deux éditions) serait payée deux fois, quelques dixièmes de centime ; en échange, chaque réponse et chaque échec appartiennent à une page précise d'un document précis. Si des éditions partagent un jour beaucoup de pages, on élargira le verrou par une nouvelle migration.
 
 ### Table `ligne`
 
@@ -310,8 +441,8 @@ erDiagram
 | `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
 | `bloc_id` | `bigint` | `3` | Le bloc qui contient la ligne. |
 | `rang` | `integer` | `2` | Rang de la ligne dans son bloc, à partir de 1. |
-| `texte` | `text` | `Sont exclus les dommages résul-` | Le texte brut, exactement tel que lu. |
-| `x0`, `y0` | `double precision` | `56.7`, `118.2` | Coin haut gauche, en points, sur la page affichée. |
+| `texte` | `text` | `Sont exclus les dommages résul-` | Le texte brut, exactement tel que lu ; pour un texte `reconnu`, sans les marques de Markdown. |
+| `x0`, `y0` | `double precision` | `56.7`, `118.2` | Coin haut gauche, en points, sur la page affichée. Exact pour un texte `natif` (voir plus bas). |
 | `x1`, `y1` | `double precision` | `512.3`, `129.8` | Coin bas droit, en points, sur la page affichée. |
 
 **Contraintes.**
@@ -325,7 +456,8 @@ erDiagram
 - **Contrôlé par le code d'insertion** :
   - les rangs d'un bloc se suivent sans trou (1, 2, 3…) ;
   - la ligne tient dans le rectangle de son bloc ;
-  - seul un bloc de type `texte` contient des lignes.
+  - seul un bloc de type `texte` contient des lignes ;
+  - la ligne d'un bloc `reconnu` qu'on n'a pas pu rapprocher d'une ligne de l'outil de position prend le rectangle de son bloc, et elle est signalée.
 
 **Raison des choix.**
 
@@ -333,6 +465,7 @@ erDiagram
 - **Le texte exactement tel que lu, sans correction** : la citation doit être vérifiable mot pour mot contre le PDF. Les mots coupés en fin de ligne (« résul- / tant ») sont recollés plus tard, dans la couche métier. Si une correction est fausse, la couche document reste juste. Pour la même raison, les ligatures (« ﬁ ») et les espaces sont gardés tels que l'outil les rend.
 - **Pas de lignes vides** : elles n'ont rien à citer. L'espace qu'elles occupaient reste visible dans l'écart entre les coordonnées des lignes voisines.
 - **Rang sans trou** : « la 3e ligne du bloc » doit toujours désigner la même ligne. Une contrainte `CHECK` ne peut pas vérifier une suite d'enregistrements : c'est le code qui la contrôle.
+- **La position d'une ligne reconnue vient d'un second outil.** Un outil de reconnaissance comme Mistral OCR ou PaddleOCR-VL rend le texte et un rectangle par bloc (paragraphe, titre…), pas par ligne. Les lignes et leurs positions viennent d'un outil gratuit qui repère les lignes sur l'image (ou de la couche invisible du PDF, quand elle existe) ; le texte de Mistral y est rapproché mot à mot. Cet outil est noté dans `lecture.methode`. Quand le rapprochement échoue, la ligne garde le rectangle de son bloc : elle reste citable, à l'endroit près.
 - **Coordonnées sur la page, pas dans le bloc** : toutes les positions de la base utilisent le même repère, la page affichée, et peuvent se comparer directement.
 
 ### Vue `ligne_numerotee`
@@ -393,16 +526,77 @@ Dans l'exemple, le segment `debut = 0`, `fin = 9` sur la ligne « Sont exclus le
   - `fin` ne dépasse pas la longueur de `ligne.texte` ;
   - les segments d'une ligne ne se chevauchent pas ;
   - dès qu'une ligne a des segments, ils la couvrent en entier, de 0 à la longueur de `ligne.texte`, sans trou ;
-  - une ligne n'a des segments que si sa lecture a `avec_segments` vrai, et dans ce cas chaque ligne en a.
+  - une ligne n'a des segments que si sa lecture a `avec_segments` vrai et que son bloc est `natif` ; dans ce cas, chaque ligne d'un bloc `natif` en a. Symétrique : seules les lignes d'un bloc `reconnu` ont des marques (table `marque`) ; une ligne d'un bloc `invisible` n'a ni segment ni marque.
 
 **Raison des choix.**
 
 - **Des positions plutôt que le texte recopié** : le texte n'existe qu'à un endroit, `ligne.texte`. Un segment ne peut donc pas contredire sa ligne.
 - **Positions en caractères, début compris, fin non comprise** (comme en Python : `texte[debut:fin]`). La longueur d'un segment vaut `fin - debut`. Attention : en SQL, `substr` compte à partir de 1, et le morceau s'écrit `substr(texte, debut + 1, fin - debut)`.
 - **Couverture complète** : chaque caractère d'une ligne découpée a une mise en forme connue. Un trou voudrait dire qu'un morceau de la ligne a été perdu.
+- **Seulement pour le texte natif** : la police, la taille et la couleur sont lues dans le PDF. Un texte reconnu sur une image n'en a pas ; un texte invisible a la police d'un logiciel de reconnaissance, qui ne dit rien de la mise en page.
 - **Table facultative** : la mise en forme est un indice utile, mais tous les outils ne la donnent pas. Une lecture sans segments reste complète pour la citation.
 - **`gras` et `italique` gardés** : c'est une information fournie par la lecture. Quand l'outil la déduit (du nom de la police, par exemple), la règle est notée dans `lecture.methode`.
 - **Couleur facultative, en `#RRGGBB`** : un format unique et lisible, quel que soit le système de couleurs du PDF. Tous les outils ne la donnent pas ; la conversion (depuis le gris, le RVB ou le CMJN) est un choix, noté dans `lecture.methode`.
+
+### Table `marque`
+
+**Rôle.** Un morceau d'une ligne **reconnue** que l'outil de reconnaissance a marqué dans son Markdown : titre (`#`, `##`…), gras (`**…**`), italique (`*…*`) ou élément de liste (`- `). C'est l'équivalent, pour le texte reconnu, de ce que `segment` est pour le texte natif : un indice de mise en forme, jamais une preuve. Le Markdown lui-même reste tel que reçu dans `reponse_outil.markdown` ; `ligne.texte` garde le texte sans les signes, tel qu'il est imprimé.
+
+| Colonne | Type SQL | Exemple | Description |
+|---|---|---|---|
+| `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
+| `ligne_id` | `bigint` | `1` | La ligne marquée. |
+| `debut` | `integer` | `0` | Position du premier caractère marqué dans `ligne.texte`, à partir de 0. |
+| `fin` | `integer` | `11` | Position juste après le dernier caractère marqué (non comprise). |
+| `nature` | `text` | `gras` | `titre`, `gras`, `italique` ou `liste`. |
+| `niveau` | `integer` | `2` | Le niveau d'un titre (`#` = 1, `##` = 2…) ; vide pour les autres natures. |
+
+**Contraintes.**
+
+- `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
+- `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`, `ON DELETE CASCADE`.
+- `debut` : obligatoire, positif ou nul ; `fin` : obligatoire, `fin > debut`.
+- `nature` : obligatoire, `CHECK (nature IN ('titre', 'gras', 'italique', 'liste'))`.
+- `niveau` : facultatif ; s'il est rempli, `CHECK (niveau BETWEEN 1 AND 6)`.
+- **Un niveau pour un titre, et seulement pour lui** : `CHECK ((nature = 'titre') = (niveau IS NOT NULL))`.
+- **Unique : (`ligne_id`, `nature`, `debut`)**.
+- **Contrôlé par le code d'insertion** :
+  - `fin` ne dépasse pas la longueur de `ligne.texte` ;
+  - deux marques de même nature sur une ligne ne se chevauchent pas ; deux natures différentes le peuvent (un titre en gras) ;
+  - seules les lignes d'un bloc `reconnu` ont des marques (règle symétrique de celle des segments) ;
+  - la règle qui retire les signes de Markdown du texte et en tire les marques est notée dans `lecture.methode`.
+
+**Raison des choix.**
+
+- **Le Markdown est une information de lecture** : un titre ou un gras rendu par l'outil aide la couche métier à retrouver le plan. On le garde deux fois, sous deux formes, sans casser aucune règle : tel que reçu dans `reponse_outil.markdown` (la preuve), et repéré sur les lignes dans `marque` (l'indice, prêt à servir).
+- **Le texte de la ligne reste celui imprimé** : le PDF n'imprime pas `**`. Garder les signes dans `ligne.texte` casserait la citation mot pour mot ; les marques disent où ils étaient.
+- **Ce n'est pas un calcul qu'on pourrait faire en SQL** : retrouver les marques demande de lire le Markdown et de le rapprocher des lignes. Comme les lignes elles-mêmes, ce sont des résultats de lecture ; si la règle change, on les refait à partir de la réponse gardée, sans relancer l'outil (décision 9 : on ne stocke pas ce qu'une requête peut calculer).
+- **Une table à part de `segment`** : leurs règles s'opposent. Un segment couvre toute la ligne, sans chevauchement, avec une police et une taille obligatoires ; une marque ne couvre que le morceau marqué, peut en chevaucher une autre, et n'a ni police ni taille. Une seule table rendrait ces colonnes facultatives, et ses règles dépendraient de la source : la base ne pourrait plus les vérifier. La vue `mise_en_forme` les réunit pour la lecture.
+- **Positions en caractères, début compris, fin non comprise**, comme `segment`.
+
+### Vue `mise_en_forme`
+
+**Rôle.** Réunir, pour la lecture, la mise en forme du texte natif (`segment`) et celle du texte reconnu (`marque`) : la couche métier ne lit qu'un seul endroit, et sait d'où vient chaque indice.
+
+```sql
+CREATE VIEW mise_en_forme AS
+SELECT s.ligne_id, s.debut, s.fin, 'natif' AS source_texte,
+       s.gras, s.italique, NULL::integer AS titre_niveau, NULL::boolean AS liste
+FROM segment s
+UNION ALL
+SELECT m.ligne_id, m.debut, m.fin, 'reconnu' AS source_texte,
+       CASE WHEN m.nature = 'gras' THEN true END,
+       CASE WHEN m.nature = 'italique' THEN true END,
+       m.niveau,
+       CASE WHEN m.nature = 'liste' THEN true END
+FROM marque m;
+```
+
+**À savoir.**
+
+- **`NULL` veut dire « pas d'indication »**, `false` veut dire « non ». Un segment dit toujours si le morceau est en gras ou non (`true` ou `false`) ; une marque ne dit que ce qu'elle marque (une marque `gras` ne dit rien de l'italique).
+- Un segment ne connaît ni titre ni liste : ces colonnes y sont vides. Pour le texte natif, le titre se déduit plus tard de la taille et de la graisse, dans la couche métier.
+- Une ligne peut apparaître plusieurs fois : une fois par segment ou par marque.
 
 ### Table `cellule`
 
@@ -694,6 +888,8 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | `004_section_sommaire.sql` | `section`, `entree_sommaire`, vue `table_des_matieres` | écrite |
 | `005_cellule_renvoi.sql` | `cellule`, `renvoi` | écrite |
 | `006_document_natif.sql` | `document` : colonnes `producteur`, `createur`, `chiffre` | écrite |
+| `007_bloc_source.sql` | `bloc` : colonnes `outil`, `version_outil`, `source_texte` | écrite |
+| `008_reponse_marque.sql` | `reponse_outil`, `marque`, vue `mise_en_forme` ; `bloc` : colonne `reponse_outil_id` | prévue |
 
 **Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
 
@@ -719,7 +915,7 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 9. **On ne stocke pas ce qu'on peut calculer** : le numéro de ligne dans la page vient de la vue `ligne_numerotee`, qui ne numérote que le corps.
 10. **Lignes vides non enregistrées** ; rangs sans trou, contrôlés par le code.
 11. **Seuls les blocs `texte` ont des lignes.**
-12. **Segments facultatifs, signalés par `lecture.avec_segments`** ; si elle est vraie, chaque ligne de la lecture a des segments ; repérés par position dans le texte de la ligne, sans recopier le texte ; sans chevauchement et couvrant toute la ligne.
+12. **Segments facultatifs, signalés par `lecture.avec_segments`** ; si elle est vraie, chaque ligne d'un bloc `natif` a des segments, et seules celles-là en ont (décision 28) ; repérés par position dans le texte de la ligne, sans recopier le texte ; sans chevauchement et couvrant toute la ligne.
 13. **`gras` et `italique` gardés** comme information de la lecture ; leur règle de déduction est notée dans `lecture.methode`.
 14. **Couleur facultative** ; sa règle de conversion en `#RRGGBB` est notée dans `lecture.methode`.
 15. **Sections situées par page et hauteur du haut du titre**, toujours ; la ligne du titre seulement si on la retrouve, et alors sur la même page.
@@ -731,10 +927,10 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 21. **Renvois explicites seulement**, ancrés par position sur la ligne où ils commencent ; `debut` et `fin` repèrent la cible seule ; les renvois de sens relèvent de la couche métier.
 22. **Renvois externes** : seul leur texte est gardé, sans cible dans le document. Seuls les renvois de type `section` ou `annexe` peuvent être rattachés à une section.
 23. **Chaque clé étrangère est indexée**, directement ou par une unicité qui commence par elle (voir « Règles générales »).
-24. **Les textes ont au moins un caractère visible** (`nom_fichier`, `outil`, `version_outil`, `methode`, `segment.police`, et `section.numero`, `entree_sommaire.numero` et `entree_sommaire.page_annoncee` quand ils sont remplis) : une valeur faite seulement d'espaces est refusée.
+24. **Les textes ont au moins un caractère visible** (`nom_fichier`, `outil`, `version_outil` et `methode` de la lecture, `outil` et `version_outil` du bloc, `segment.police`, et `section.numero`, `entree_sommaire.numero` et `entree_sommaire.page_annoncee` quand ils sont remplis) : une valeur faite seulement d'espaces est refusée.
 25. **Les coordonnées, dimensions et tailles sont des nombres finis** (ni `NaN` ni `Infinity`), dans toutes les colonnes `double precision` (voir « Règles générales »).
 26. **Le chemin du fichier sur le disque n'est pas stocké.** C'est l'empreinte, pas l'emplacement, qui identifie le document ; un même fichier peut se trouver à plusieurs endroits, ou être déplacé. Seul `nom_fichier` est gardé, à titre de renseignement.
-27. **PDF natifs seulement.** Un PDF scanné est refusé, même s'il a une couche de texte invisible ajoutée par une reconnaissance de caractères : son texte n'est pas celui du contrat, mais ce qu'un logiciel a cru y lire, et une citation « mot pour mot » n'aurait plus de sens. Le contrôle est fait sur la lecture, avant tout enregistrement (une anomalie refuse toute la lecture) :
+27. ~~**PDF natifs seulement.** Un PDF scanné est refusé, même s'il a une couche de texte invisible ajoutée par une reconnaissance de caractères : son texte n'est pas celui du contrat, mais ce qu'un logiciel a cru y lire, et une citation « mot pour mot » n'aurait plus de sens. Le contrôle est fait sur la lecture, avant tout enregistrement (une anomalie refuse toute la lecture) :~~ **Remplacée par la décision 28.** Seuls le refus du PDF à mot de passe et l'acceptation du PDF protégé contre la copie restent en vigueur. Les règles qui s'appliquaient :
 
     | Cas | Effet |
     |---|---|
@@ -745,9 +941,49 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
     | Une image pleine page avec du texte lisible (image de fond) | accepté, signalé |
     | Un PDF protégé contre la copie, qui s'ouvre sans mot de passe | accepté, avec `chiffre = true` |
 
-    Les règles sont choisies pour ne refuser aucun PDF natif : sur nos quatre conditions générales, toutes natives, « une page sans texte » aurait refusé deux d'entre elles (couverture, pages blanches), et « une image pleine page » une (images de fond sous le texte). Le producteur et le créateur figurent dans les messages comme indice, jamais comme règle. Les cas signalés sont affichés par la commande, pas enregistrés : ils se retrouvent à partir de la base (une page sans ligne ni cellule ; un bloc `image` qui couvre la page), à condition que le lecteur enregistre chaque image comme un bloc `image`.
+    ~~Les règles sont choisies pour ne refuser aucun PDF natif : sur nos quatre conditions générales, toutes natives, « une page sans texte » aurait refusé deux d'entre elles (couverture, pages blanches), et « une image pleine page » une (images de fond sous le texte). Le producteur et le créateur figurent dans les messages comme indice, jamais comme règle. Les cas signalés sont affichés par la commande, pas enregistrés : ils se retrouvent à partir de la base (une page sans ligne ni cellule ; un bloc `image` qui couvre la page), à condition que le lecteur enregistre chaque image comme un bloc `image`.~~
+28. **Tous les types de PDF, lus en deux passes, un outil par bloc.** Elle remplace la décision 27.
+
+    **Raison.** Le PDF C, fabriqué avec un logiciel de mise en page, contient 7 pages qui sont des images portant une couche de texte invisible (une reconnaissance de caractères faite avant nous). « Natif » est donc la propriété d'un morceau de page, pas d'un fichier. Refuser ces PDF ferait perdre des pages entières du contrat (conditions d'assurabilité, dispositions en cas de sinistre, résiliation) ; les accepter en bloc mêlerait, sans le dire, le texte du PDF et ce qu'un logiciel a cru y lire.
+
+    **Les deux passes.**
+    - **Première passe, gratuite** : chaque page est analysée au niveau des blocs (texte visible, texte invisible, images et leur surface), pour comprendre comment elle est construite et choisir l'outil de chaque bloc. Une page est au moins un bloc, elle-même, même entièrement scannée. L'outil et les règles de cette passe sont ceux de la lecture (`lecture.outil`, `lecture.methode`).
+    - **Seconde passe** : chaque bloc est lu par l'outil choisi, puis, si les contrôles le jugent mauvais, par l'outil suivant de la cascade. Le bloc garde l'outil retenu, et un seul (`bloc.outil`, `bloc.version_outil`). Le bloc dit d'où vient son texte (`bloc.source_texte` : `natif`, `invisible` ou `reconnu`) ; `type_bloc` ne change pas.
+
+    **Tout est lu à l'ingestion.** Les conditions générales sont des documents connus, mis à jour en général une fois par an : chaque document est lu en entier quand on l'ajoute à la base, avec tous les outils dont il a besoin. Rien n'est lu au moment d'une question.
+
+    **Les outils de lecture, en cascade.** Chaque bloc est d'abord lu par l'outil le plus simple. On passe à l'outil suivant seulement quand des contrôles automatiques montrent que le résultat est mauvais : PyMuPDF (le texte du PDF), puis PaddleOCR-VL (reconnaissance en local, gratuite), puis Mistral OCR (payant). Avant tout envoi à Mistral, une estimation du coût est annoncée et l'accord de Stéphane attendu. Un bloc encore mauvais après Mistral OCR est enregistré avec le meilleur résultat obtenu, et signalé pour être relu. `bloc.outil` est l'outil retenu. Chaque appel à un outil de reconnaissance est gardé, réussi ou non (table `reponse_outil`) : on voit pourquoi on est passé au suivant, et un index unique de la base interdit de garder deux réponses réussies pour un même appel ; on ne paie jamais deux fois.
+
+    Une page qui a un bloc à reconnaître est donnée en entier à l'outil de reconnaissance (Mistral OCR compte son prix par page) : une page n'est reconnue qu'une fois par outil. Le contrôle, lui, se fait bloc par bloc ; on ne garde que les blocs rendus dans les zones à reconnaître, le reste de la page étant lu en natif.
+
+    **Les contrôles qui font passer à l'outil suivant** (seuils provisoires : ils sont vérifiés sur nos quatre conditions générales avant d'entrer dans le code, avec pour critères qu'aucun bloc natif des PDF A, B et D ne passe à PaddleOCR-VL, et que les 7 pages scannées du PDF C y passent) :
+
+    | N° | Contrôle | Passe à l'outil suivant si |
+    |---|---|---|
+    | | **De PyMuPDF à PaddleOCR-VL** | |
+    | P1 | Texte visible dans une zone couverte par une image | aucun : rien à lire en natif |
+    | P2 | Texte invisible sur la page | il y en a : c'est un scan, et la couche invisible n'est pas fiable |
+    | P3 | Caractères illisibles : caractère de remplacement (U+FFFD), zone privée d'Unicode, caractères de contrôle | plus de 1 % des caractères (une police sans table de correspondance) |
+    | P4 | Lettres isolées (« C o n diti o n s ») | plus de 5 % des mots |
+    | | **De PaddleOCR-VL à Mistral OCR** | |
+    | V1 | Confiance de PP-OCR sur les lignes du bloc | moyenne sous 0,90, ou une ligne sous 0,60 |
+    | V2 | Lettres isolées | plus de 5 % des mots |
+    | V3 | Accord entre PaddleOCR-VL et PP-OCR : part des mots retrouvés, dans l'ordre | moins de 95 % |
+    | V4 | Boucle : la même suite de 5 mots répétée au moins 3 fois | une seule suffit (les modèles de vision se mettent parfois à répéter) |
+    | V5 | Nombre de mots de PaddleOCR-VL comparé à PP-OCR | écart de plus de 10 % (du texte oublié ou inventé) |
+    | V6 | Lignes de PP-OCR qu'aucun bloc de PaddleOCR-VL ne couvre | plus de 5 % des lignes de la page |
+    | | **Après Mistral OCR** | |
+    | M1 | V2, V4 et V5, et la confiance que rend Mistral | sous les seuils : le bloc est signalé, sans autre outil |
+
+    **Le texte invisible déjà présent** n'est pas pris comme texte par défaut : celui du PDF C est mauvais (« C o n diti o n s »), et ces pages sont reconnues par l'outil de reconnaissance. Il peut servir à placer les lignes reconnues (table `ligne`). La source `invisible` reste prévue pour le jour où l'on saura mesurer la qualité d'une couche invisible.
+
+    **Ce qui reste.** Un PDF qui exige un mot de passe pour s'ouvrir est refusé : on ne peut rien en lire. Un PDF protégé contre la copie est accepté, avec `chiffre = true`. Une citation tirée d'un bloc qui n'est pas `natif` n'est pas le texte du PDF mais ce qu'un outil y a lu : sa source le dit, et la couche métier en tiendra compte.
+
+29. **Chaque appel à un outil de reconnaissance est gardé, avec sa réponse telle que reçue** (table `reponse_outil`) : ses réglages, son matériel, sa durée, son prix et son éventuelle erreur. Toutes les tentatives restent, réussies ou non ; rien n'est remplacé. La réponse est rattachée au document et au numéro de page, pas à une lecture : elle survit aux lectures et sert de cache. « Ne jamais payer deux fois » est un verrou de la base : un index unique partiel sur (`document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil`, `reglages`), limité aux réponses réussies. Pour que ce verrou joue, les réglages sont toujours écrits en entier et sous forme normalisée : `jsonb` garantit la forme (ordre des clés, espaces, écriture des nombres), le code d'insertion garantit le sens (types, valeurs par défaut écrites, Unicode NFC, pas de `null`), et deux `CHECK` de la base en vérifient une partie. Chaque bloc reconnu dit de quelle réponse il vient (`bloc.reponse_outil_id`). Les lignes et les marques en sont tirées par des règles notées dans `lecture.methode`, et peuvent être refaites sans relancer l'outil.
+30. **Le Markdown est gardé tel que lu, et repris comme indice.** Il est gardé tel que reçu dans `reponse_outil.markdown` ; ses titres, son gras, son italique et ses listes sont repérés sur les lignes dans la table `marque`. `ligne.texte` garde le texte imprimé, sans les signes. Règle symétrique de celle des segments : seules les lignes d'un bloc `natif` ont des segments, seules celles d'un bloc `reconnu` ont des marques, une ligne d'un bloc `invisible` n'a ni l'un ni l'autre. La vue `mise_en_forme` réunit segments et marques pour la lecture.
 
 ## Questions ouvertes
 
 - **Un tableau coupé sur deux pages** forme deux blocs `tableau`, un par page : comment les relier (même tableau, rangées qui se suivent, en-têtes répétés ou non).
+- **Les PDF inconnus déposés par un utilisateur** (par exemple ses conditions particulières) : quand et comment les lire, sachant qu'ils ne sont pas connus à l'avance et qu'un utilisateur attend la réponse. Tout est lu à l'ingestion pour les conditions générales (décision 28) ; ce cas-là reste à décider.
 - **Les renvois vers un tableau ou une page** ne sont pas rattachés à leur cible : il n'y a ni `bloc_cible_id` ni `page_cible_id`. Seul `cible_texte` est gardé. À revoir si la couche métier en a besoin.

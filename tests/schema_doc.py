@@ -21,10 +21,12 @@ SCHEMA = Path(__file__).resolve().parents[1] / "bdd" / "SCHEMA.md"
 NOMS = re.compile(r"^((?:`\w+`, )*`\w+`) : (.*)$")
 FK = re.compile(r"clé étrangère vers `(\w+)\((\w+)\)`(?:, `ON DELETE ([A-Z ]+)`)?")
 UNIQUE_GROUPE = re.compile(r"\*\*unique : \(([^)]*)\)(, avec `NULLS NOT DISTINCT`)?", re.IGNORECASE)
+AJOUTEES = re.compile(r"\*\*Ajoutées? par la migration (\d{3})\*\* : (.*)$")
 CONTROLE = re.compile(r"non vide|positi|au moins|CHECK|caractère visible|exactement|> ")
 TYPE_CHAR = re.compile(r"char\((\d+)\)")
 TYPES = {"bigint": "bigint", "integer": "integer", "text": "text", "boolean": "boolean",
-         "double precision": "double precision", "timestamptz": "timestamp with time zone"}
+         "double precision": "double precision", "timestamptz": "timestamp with time zone", "jsonb": "jsonb",
+         "numeric": "numeric"}
 
 
 @dataclass
@@ -45,6 +47,14 @@ class Table:
     cle_primaire: tuple[str, ...] = ()
     uniques: set[tuple[tuple[str, ...], bool]] = field(default_factory=set)  # (colonnes, NULLS NOT DISTINCT)
     etrangeres: dict[str, tuple[str, str, str]] = field(default_factory=dict)  # colonne → (table, colonne, ON DELETE)
+    ajoutees: dict[str, str] = field(default_factory=dict)  # colonne → fichier de la migration qui l'ajoute ("007")
+
+    def sans(self, retirees: set[str]) -> Table:
+        """La même table sans les colonnes `retirees` (ni les clés et unicités qui les utilisent)."""
+        return Table(self.nom, {n: c for n, c in self.colonnes.items() if n not in retirees}, self.cle_primaire,
+                     {u for u in self.uniques if not set(u[0]) & retirees},
+                     {n: e for n, e in self.etrangeres.items() if n not in retirees},
+                     {n: m for n, m in self.ajoutees.items() if n not in retirees})
 
 
 def _noms(texte: str) -> list[str]:
@@ -81,6 +91,12 @@ def _table(nom: str, corps: str) -> Table:
         for n in _noms(cellules[0]):
             t.colonnes[n] = Colonne(n, type_sql, longueur, identite="généré automatiquement" in cellules[1])
     for puce in re.findall(r"^- (.*)$", contraintes, flags=re.MULTILINE):
+        if m := AJOUTEES.match(puce):
+            # « **Ajoutées par la migration 007** : `a`, `b` et `c`. Suite… » : les colonnes de la première phrase.
+            for n in _noms(m.group(2).split(". ")[0]):
+                if n in t.colonnes:
+                    t.ajoutees[n] = m.group(1)
+            continue
         for m in UNIQUE_GROUPE.finditer(puce):
             t.uniques.add((tuple(_noms(m.group(1))), bool(m.group(2))))
         noms: list[str] = []
@@ -99,7 +115,7 @@ def _table(nom: str, corps: str) -> Table:
                 elif reste.startswith("facultati"):
                     c.obligatoire = False
                 c.controlee = c.controlee or bool(CONTROLE.search(reste))
-                c.defaut = c.defaut or "par défaut" in reste
+                c.defaut = c.defaut or ("par défaut" in reste and "sans valeur par défaut" not in reste)
             if "clé primaire" in reste:
                 t.cle_primaire = tuple(noms)
             if re.search(r"\*\*unique\*\*|\*\*unique quand", reste):
@@ -112,6 +128,16 @@ def _table(nom: str, corps: str) -> Table:
 def tables(chemin: Path = SCHEMA) -> dict[str, Table]:
     """Toutes les tables décrites dans SCHEMA.md."""
     return {nom: _table(nom, corps) for nom, corps in _sections(chemin.read_text(encoding="utf-8")).items()}
+
+
+def tables_ecrites(chemin: Path = SCHEMA) -> dict[str, Table]:
+    """Les tables des migrations marquées « écrite », sans les colonnes qu'une migration seulement prévue ajoutera :
+    ce que la base migrée doit contenir aujourd'hui."""
+    prevues = migrations_prevues(chemin)
+    ecrites = {f[:3] for f, _, etat in prevues if etat == "écrite"}
+    noms = {t for _, tables, etat in prevues if etat == "écrite" for t in tables}
+    return {n: t.sans({c for c, m in t.ajoutees.items() if m not in ecrites})
+            for n, t in tables(chemin).items() if n in noms}
 
 
 def vues_prevues(chemin: Path = SCHEMA) -> dict[str, str]:

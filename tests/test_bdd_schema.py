@@ -27,8 +27,25 @@ def test_le_document_se_lit():
     assert set(t["document"].colonnes) == {"id", "empreinte", "nom_fichier", "taille_octets", "nb_pages", "producteur",
                                            "createur", "chiffre", "ajoute_le"}
     assert t["document"].colonnes["empreinte"].longueur == 64
+    assert {"outil", "version_outil", "source_texte"} <= set(t["bloc"].colonnes)
+    assert t["bloc"].colonnes["source_texte"].obligatoire is False and t["bloc"].colonnes["outil"].controlee
+    assert t["bloc"].ajoutees == {"outil": "007", "version_outil": "007", "source_texte": "007",
+                                  "reponse_outil_id": "008"}
     assert t["lecture"].etrangeres["document_id"] == ("document", "id", "RESTRICT")
+    assert not t["reponse_outil"].colonnes["reglages"].defaut      # « sans valeur par défaut » n'en annonce pas une
     assert all(c.obligatoire is not None for table in t.values() for c in table.colonnes.values())
+
+
+def test_une_migration_prevue_n_est_pas_attendue_en_base():
+    """Ce qu'une migration seulement « prévue » ajoutera (table, colonne, clé) n'est pas cherché dans la base."""
+    prevues = {f[:3] for f, _, etat in schema_doc.migrations_prevues() if etat != "écrite"}
+    ecrites = schema_doc.tables_ecrites()
+    for nom, table in schema_doc.tables().items():
+        if nom not in ecrites:
+            continue
+        futures = {c for c, m in table.ajoutees.items() if m in prevues}
+        assert not futures & set(ecrites[nom].colonnes)
+        assert not futures & set(ecrites[nom].etrangeres)
 
 
 def _base(cx, table):
@@ -54,7 +71,7 @@ def _base(cx, table):
 
 def ecarts_avec_schema(cx, attendues: set[str]) -> list[str]:
     """Les écarts entre la base et SCHEMA.md, pour les tables `attendues` ; liste vide si tout correspond."""
-    doc = schema_doc.tables()
+    doc = schema_doc.tables_ecrites()  # sans les colonnes qu'une migration seulement prévue ajoutera
     presentes = {n for (n,) in cx.execute("SELECT table_name FROM information_schema.tables "
                                           "WHERE table_schema = 'public' AND table_type = 'BASE TABLE'").fetchall()}
     ecarts = []
@@ -106,9 +123,13 @@ def ecarts_avec_schema(cx, attendues: set[str]) -> list[str]:
     return ecarts
 
 
+def tables_ecrites() -> set[str]:
+    """Les tables créées par les migrations marquées « écrite » (une table seulement prévue n'est pas en base)."""
+    return set(schema_doc.tables_ecrites())
+
+
 def test_la_base_correspond_a_schema_md(base_migree):
-    attendues = {t for _, tables, etat in schema_doc.migrations_prevues() if etat == "écrite" for t in tables}
-    ecarts = ecarts_avec_schema(base_migree, attendues)
+    ecarts = ecarts_avec_schema(base_migree, tables_ecrites())
     assert not ecarts, "écarts entre la base et SCHEMA.md :\n" + "\n".join(ecarts)
 
 
@@ -154,7 +175,7 @@ def test_un_nombre_non_borne_est_detecte(base_test, tmp_path):
     with pg.ouvrir(base_test) as cx:
         mg.migrer(cx, tmp_path, rapporter=lambda _: None)
         cx.commit()
-        ecarts = ecarts_avec_schema(cx, set(schema_doc.tables()))
+        ecarts = ecarts_avec_schema(cx, tables_ecrites())
     assert ecarts == ["bloc.x0 : pas de contrôle « nombre fini » (règle générale de SCHEMA.md)"]
 
 

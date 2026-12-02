@@ -60,6 +60,9 @@ def test_aller_retour_complet(base_migree, fichier):
     ordres = cx.execute("SELECT b.ordre, b.type_bloc, b.zone FROM bloc b JOIN page p ON p.id = b.page_id"
                         " WHERE p.numero = 1 ORDER BY b.ordre").fetchall()
     assert ordres == [(1, "texte", "en_tete"), (2, "texte", "corps"), (3, "tableau", "corps")]
+    # Provisoire (décision 28, migration 007) : chaque bloc reçoit l'outil de la lecture et la source `natif`.
+    assert cx.execute("SELECT DISTINCT outil, version_outil, source_texte FROM bloc").fetchall() == [
+        ("pdfplumber", "0.11.4", "natif")]
 
 
 def test_lecture_sans_segments(base_migree, fichier):
