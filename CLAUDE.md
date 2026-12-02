@@ -36,7 +36,8 @@ Données : `data/golden/` (golden set ; partage apprentissage/test dans `data/le
 ## Conventions à respecter
 
 - **Consignes (prompts) versionnées** (`src/couverture/consignes.py`) : on ne modifie jamais le texte d'une version en service. Pour changer une consigne : modifier le texte, augmenter sa version dans `CONSIGNES`, puis `uv run couverture versions --manifeste` (réécrit `config/versions_consignes.json` et archive le texte dans `docs/consignes/<nom>/<version>.txt`, jamais réécrit). Sinon un test et la CI échouent.
-- **`docs/DEMARCHE.md`** est le journal du projet : chaque changement ou mesure y a sa section numérotée (`### 7.NNN Titre (date)`), citée dans le code, les docs et les messages de commit (« … (7.285, 7.286) »). Un nouveau changement notable prend le numéro suivant. Les résultats chiffrés vont dans `docs/METRIQUES.md`.
+- **`docs/REFONTE.md`** est le journal de la refonte, écrit par Stéphane. Claude peut proposer un brouillon d'entrée dans la conversation, mais n'écrit jamais dans `REFONTE.md` sans son accord. Les résultats chiffrés vont dans `docs/METRIQUES.md`.
+- **`docs/DEMARCHE.md`** est une archive : on ne le modifie plus. Ses numéros de section (`7.NNN`, jusqu'à 7.286) restent cités dans le code, les docs et les anciens commits ; on peut les lire, sans en ajouter.
 - Une règle Prolog porte toujours la phrase du contrat qu'elle traduit, mot pour mot ; une réponse ferme doit reposer sur des faits confirmés, sinon « à préciser ».
 - Ne jamais écrire le vrai nom d'un assureur : les contrats sont anonymisés (« assureur-a… d »), d'après `data/contrats/noms.prive.json` (non versionné). Les PDF des CG ne sont pas versionnés (liens dans `data/contrats/SOURCES.md`).
 - `perso/` est personnel et hors ruff/git : ne pas y toucher.
@@ -46,6 +47,7 @@ Données : `data/golden/` (golden set ; partage apprentissage/test dans `data/le
 - Ne jamais lire ni modifier `.env`, `.env.*` (sauf `.env.example`), `deploiement/enligne.env` ni `.github/` : Stéphane les modifie lui-même.
 - Ne jamais faire de `git commit` ni de `git push` : proposer les commandes, Stéphane les lance.
 - Ne jamais supprimer de fichier sans accord explicite.
+- Ne jamais démarrer, arrêter, redémarrer ni supprimer un conteneur ou un volume Docker (`docker compose up`, `stop`, `start`, `restart`, `down`, `rm`…) sans demander à Stéphane. Ne jamais lancer `docker compose down -v` ni `docker volume rm` : ces commandes effacent les données.
 - Toujours utiliser uv (`uv add`, `uv run`…), jamais pip.
 - Avant tout appel payant à Mistral : annoncer une estimation du coût et attendre l'accord.
 - Mesures : les critères sont écrits avant de mesurer ; un jeu de cas déjà vu ne sert pas de mesure.
