@@ -18,7 +18,7 @@ Je m'inspire de la série « Enterprise Document Intelligence » de Kezhan et An
 
 ## Ce que je change
 
-- **Une base relationnelle en quatre couches** (PostgreSQL + pgvector) : le document, les conditions générales, le contrat du client, le sinistre. Chaque couche ne s'appuie que sur la précédente.
+- **Une base relationnelle en quatre couches** (PostgreSQL + pgvector) : le document, le métier (risques, clauses, vocabulaire), le contrat client (fictif), les sinistres. Chaque couche s'appuie sur les couches inférieures.
 - **Une table à la fois.** Chacune est validée avant qu'une autre ne s'en serve.
 - **Une citation pour chaque réponse.** Sans clause exacte à citer, il n'y a pas de réponse ferme.
 - **Les erreurs mesurées une par une**, en commençant par la plus coûteuse : un sinistre déclaré couvert à tort.
