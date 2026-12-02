@@ -47,7 +47,6 @@ services:
       - "127.0.0.1:5433:5432"   # local seulement : la base n'est pas joignable depuis le réseau
     volumes:
       - pgdata:/var/lib/postgresql   # PostgreSQL 18 : le volume se monte ici, plus sur .../data
-      - ./docker/base:/docker-entrypoint-initdb.d:ro   # init.sql : active pgvector à la création de la base
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U couverture -d couverture"]
       interval: 10s

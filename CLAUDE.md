@@ -48,6 +48,7 @@ Données : `data/golden/` (golden set ; partage apprentissage/test dans `data/le
 - Ne jamais faire de `git commit` ni de `git push` : proposer les commandes, Stéphane les lance.
 - Ne jamais supprimer de fichier sans accord explicite.
 - Ne jamais démarrer, arrêter, redémarrer ni supprimer un conteneur ou un volume Docker (`docker compose up`, `stop`, `start`, `restart`, `down`, `rm`…) sans demander à Stéphane. Ne jamais lancer `docker compose down -v` ni `docker volume rm` : ces commandes effacent les données.
+- Ne jamais lancer `couverture pg --migrer` sans demander à Stéphane. Ne jamais modifier une migration déjà appliquée (`bdd/migrations/`) : pour changer une table, écrire une nouvelle migration.
 - Toujours utiliser uv (`uv add`, `uv run`…), jamais pip.
 - Avant tout appel payant à Mistral : annoncer une estimation du coût et attendre l'accord.
 - Mesures : les critères sont écrits avant de mesurer ; un jeu de cas déjà vu ne sert pas de mesure.
