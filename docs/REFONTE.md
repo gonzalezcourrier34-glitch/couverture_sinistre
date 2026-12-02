@@ -83,3 +83,46 @@ Constaté le 2026-12-02, après la séparation de `initialiser()` : 407 tests pa
 **Non vérifié.** Le message de `connecter()` quand pgvector n'est pas activé : il faudrait retirer l'extension ou créer une base de test.
 
 **Règles de travail ajoutées le même jour.** Ne jamais démarrer, arrêter ni supprimer un conteneur ou un volume Docker sans accord (`CLAUDE.md`). `.claude/settings.json` demande ta permission pour ces commandes et interdit `docker compose down -v` et `docker volume rm`.
+
+### Couche document de la base : schéma et migrations (2026-12-02)
+
+**Quoi.**
+
+- `bdd/SCHEMA.md` : la spécification de la base en quatre couches. La couche document y est décrite table par table (rôle, colonnes avec type et exemple, contraintes, raison des choix), avec un diagramme, des règles générales, 25 décisions et les questions ouvertes. Dix tables : `document`, `lecture`, `page`, `bloc`, `ligne`, `segment`, `cellule`, `section`, `entree_sommaire`, `renvoi` ; deux vues : `ligne_numerotee` et `table_des_matieres`.
+- Un mécanisme de migration maison, sans Alembic (`src/couverture/migrations.py`) :
+  - des fichiers `bdd/migrations/NNN_nom.sql`, appliqués dans l'ordre ;
+  - une table de suivi `migration_appliquee` (numéro, nom, empreinte SHA-256, date) ;
+  - un refus net si une migration appliquée a été modifiée (l'empreinte ignore le BOM et les fins de ligne Windows) ;
+  - une transaction par migration, et un verrou pour qu'un seul `--migrer` tourne à la fois.
+- Les commandes `couverture pg --etat` (n'écrit rien) et `couverture pg --migrer`.
+- Six migrations : `000_vector` (pgvector) puis `001` à `005` pour les dix tables et les deux vues.
+- pgvector n'est plus activé que par la migration 000 : `docker/base/init.sql` est supprimé, `initialiser()` et `--initialiser` sont retirés.
+
+**Règles générales de la base**, écrites dans `SCHEMA.md` et vérifiées par les tests :
+
+- chaque clé étrangère est indexée (directement, ou par une unicité qui commence par elle) ;
+- une coordonnée, une dimension ou une taille est un nombre fini : ni `NaN` ni `Infinity`, que PostgreSQL laisserait passer un simple `x >= 0` ;
+- un texte obligatoire a au moins un caractère visible.
+
+**Pourquoi.** Construire la base table par table, chaque table validée avant d'être utilisée. Les migrations rendent la création de la base reproductible et traçable : on sait ce qui a été appliqué, quand, et si un fichier a changé depuis. On ne retouche jamais une migration appliquée ; on en écrit une nouvelle.
+
+**Comment c'est vérifié.**
+
+- Le test de schéma lit `SCHEMA.md` lui-même et le compare à la base migrée : colonnes, types, obligatoire ou facultatif, clés, unicités, index des clés étrangères, présence des contrôles, valeurs par défaut, bornes des nombres, vues. Des migrations volontairement fausses prouvent qu'il voit les écarts.
+- Des tests de comportement, un fichier par migration, essaient chaque valeur interdite, chaque unicité, chaque suppression en cascade ou refusée, et le calcul des vues, sur des données fictives.
+- Tous ces tests tournent dans une base jetable `couverture_test_…`, supprimée même en cas d'échec ; le code refuse de tester sur la vraie base. Ils sont sautés si PostgreSQL ne répond pas (c'est le cas dans la CI).
+
+```bash
+uv run couverture pg --etat               # 6 appliquées, 0 en attente
+uv run pytest tests/test_bdd_schema.py -q
+```
+
+Constaté le 2026-12-02 : 691 tests passent, 1 sauté (Prolog, sans lien avec la base). Les migrations 000 à 005 ont été appliquées à la vraie base le 2026-12-02 à 14:01 ; `--etat` ne signale aucun problème.
+
+**Ce que la base ne contrôle pas.** Les règles qui comparent plusieurs tables ou plusieurs lignes sont laissées au futur code d'insertion, et listées en tête de chaque migration : une lecture incomplète n'est jamais active, les rangs se suivent sans trou, une ligne tient dans son bloc, les segments couvrent toute la ligne, la grille d'un tableau n'a pas de trou, un plan n'a pas de boucle…
+
+**Reste à faire.**
+
+- Le code qui remplit la couche document à partir d'un PDF, avec ces contrôles.
+- Les questions ouvertes de `SCHEMA.md` : le chemin du fichier sur le disque, le tableau coupé sur deux pages, les renvois vers un tableau ou une page.
+- Les couches métier, contrat client et sinistres.
