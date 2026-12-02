@@ -2,8 +2,11 @@
 #   docker compose up -d --build
 #   API     : http://localhost:8021/docs   (clé COUVERTURE_API_KEY, en-tête x-api-key)
 #   Grafana : http://localhost:3011        (admin / GRAFANA_ADMIN_PASSWORD)
-# Ports choisis pour ne pas gêner SortirIA (3001, 8010) s'il tourne en même temps.
-# Les clés (MISTRAL_API_KEY, COUVERTURE_API_KEY) et GRAFANA_ADMIN_PASSWORD viennent du fichier .env.
+#   Base    : 127.0.0.1:5433               (PostgreSQL + pgvector, utilisateur et base « couverture »)
+# Ports choisis pour ne pas gêner SortirIA (3001, 8010) s'il tourne en même temps ;
+# 5433 pour ne pas gêner un PostgreSQL local sur 5432.
+# Les clés (MISTRAL_API_KEY, COUVERTURE_API_KEY), GRAFANA_ADMIN_PASSWORD et COUVERTURE_PG_MOT_DE_PASSE
+# viennent du fichier .env.
 
 services:
   app:
@@ -33,5 +36,24 @@ services:
       - ./data:/donnees:ro       # la base SQLite, en lecture seule
       - grafanadata:/var/lib/grafana
 
+  base:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    container_name: couverture_base
+    environment:
+      POSTGRES_USER: couverture
+      POSTGRES_DB: couverture
+      POSTGRES_PASSWORD: ${COUVERTURE_PG_MOT_DE_PASSE:?COUVERTURE_PG_MOT_DE_PASSE manque dans .env}
+    ports:
+      - "127.0.0.1:5433:5432"   # local seulement : la base n'est pas joignable depuis le réseau
+    volumes:
+      - pgdata:/var/lib/postgresql   # PostgreSQL 18 : le volume se monte ici, plus sur .../data
+      - ./docker/base:/docker-entrypoint-initdb.d:ro   # init.sql : active pgvector à la création de la base
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U couverture -d couverture"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
 volumes:
   grafanadata:
+  pgdata:
