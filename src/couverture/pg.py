@@ -4,7 +4,8 @@ Les réglages viennent de l'environnement (fichier `.env`, chargé par la ligne 
 par défaut visent la base lancée sur ce PC par `docker compose up -d base` ; depuis le conteneur `app`, mettre
 `COUVERTURE_PG_HOTE=base` et `COUVERTURE_PG_PORT=5432`. Le mot de passe n'a pas de valeur par défaut.
 
-`initialiser()` active pgvector, une fois par base ; `connecter()` ne crée rien. Aucune table n'est créée ici.
+`connecter()` ne crée rien : pgvector est activé par la migration 000 (`couverture pg --migrer`, voir migrations.py).
+`ouvrir()` donne une connexion brute, sans le type `vector`, pour les migrations d'une base neuve.
 """
 
 from __future__ import annotations
@@ -47,7 +48,9 @@ def parametres(env: dict[str, str] | None = None) -> Parametres:
     )
 
 
-def _ouvrir(p: Parametres, delai: int) -> psycopg.Connection:
+def ouvrir(p: Parametres | None = None, delai: int = 5) -> psycopg.Connection:
+    """Connexion brute : sans le type `vector`, utilisable avant que pgvector soit activé (migrations)."""
+    p = p or parametres()
     return psycopg.connect(host=p.hote, port=p.port, user=p.utilisateur, dbname=p.base, password=p.mot_de_passe,
                            connect_timeout=delai)
 
@@ -58,26 +61,14 @@ def vecteur_active(cx: psycopg.Connection) -> str | None:
     return ligne[0] if ligne else None
 
 
-def initialiser(p: Parametres | None = None, delai: int = 5) -> str:
-    """Active pgvector dans la base ; à appeler une fois, à la mise en place d'une base. Rend la version activée.
-
-    Sans effet si l'extension existe déjà. Utile surtout chez un hébergeur, qui n'exécute pas docker/base/init.sql.
-    """
-    p = p or parametres()
-    with _ouvrir(p, delai) as cx:
-        cx.execute("CREATE EXTENSION IF NOT EXISTS vector")
-        cx.commit()
-        return vecteur_active(cx)
-
-
 def connecter(p: Parametres | None = None, delai: int = 5) -> psycopg.Connection:
     """Ouvre une connexion et apprend à psycopg le type `vector`. Ne crée rien dans la base : si pgvector n'y est
-    pas activé, lève ErreurPG (lancer `couverture pg --initialiser`)."""
-    p = p or parametres()
-    cx = _ouvrir(p, delai)
+    pas activé, lève ErreurPG (appliquer les migrations : `couverture pg --migrer`)."""
+    cx = ouvrir(p, delai)
     try:
         if vecteur_active(cx) is None:
-            raise ErreurPG("pgvector n'est pas activé dans la base : lancer « couverture pg --initialiser ».")
+            raise ErreurPG("pgvector n'est pas activé dans la base : appliquer les migrations "
+                           "(« couverture pg --migrer », après accord).")
         register_vector(cx)
     except Exception:
         cx.close()

@@ -2,7 +2,7 @@
 
 Les premiers tests n'ont besoin d'aucune base. Le dernier ouvre la vraie base (`docker compose up -d base`) avec
 `connecter()` seulement, sans rien y créer : il est sauté si le mot de passe manque, si la base ne répond pas ou si
-pgvector n'y est pas activé (`couverture pg --initialiser`), comme les tests Prolog sans swipl.
+pgvector n'y est pas activé (migration 000, `couverture pg --migrer`), comme les tests Prolog sans swipl.
 """
 
 import os

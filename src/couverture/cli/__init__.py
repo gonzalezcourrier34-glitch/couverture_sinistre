@@ -16,7 +16,7 @@
   couverture journal  [--jours 30] [--fichier export.txt]   # le journal des analyses, par jour
   couverture cascade  --paire RAPIDE.json LENT.json         # modèle rapide puis grand modèle, sans appel (7.262)
   couverture sens     --indexer | --mesurer --jeu huit      # garanties par embeddings, mesure de la désignation (7.270)
-  couverture pg                                    # base PostgreSQL + pgvector : test de connexion (REFONTE.md)
+  couverture pg       [--etat | --migrer]          # base PostgreSQL + pgvector : connexion, migrations (bdd/SCHEMA.md)
 """
 
 from __future__ import annotations

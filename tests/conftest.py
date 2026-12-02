@@ -21,3 +21,50 @@ def aucun_appel_au_modele(monkeypatch):
         raise RuntimeError("Un test a voulu appeler le vrai modèle : à remplacer par un modèle factice.")
 
     monkeypatch.setattr(llm.urllib.request, "urlopen", interdit)
+
+
+PREFIXE_BASE_TEST = "couverture_test_"
+
+
+def verifier_nom_base_test(nom: str) -> None:
+    """Refuse tout nom qui n'est pas celui d'une base de test jetable : jamais la vraie base `couverture`."""
+    if nom == "couverture" or not nom.startswith(PREFIXE_BASE_TEST) or len(nom) <= len(PREFIXE_BASE_TEST):
+        raise RuntimeError(f"refus de tester sur la base « {nom} » : seules les bases {PREFIXE_BASE_TEST}… sont permises")
+
+
+@pytest.fixture
+def base_test():
+    """Une base PostgreSQL vide et jetable (`couverture_test_<aléatoire>`), créée pour le test puis supprimée, même en
+    cas d'échec. Rend ses paramètres de connexion. Le test est sauté si le serveur ne répond pas, si le mot de passe
+    manque ou si l'utilisateur n'a pas le droit de créer une base. La vraie base n'est jamais utilisée."""
+    import dataclasses
+    import os
+    import secrets
+
+    import psycopg
+
+    from couverture import pg
+    from couverture.config import lire_env
+
+    try:
+        p = pg.parametres({**lire_env(".env"), **os.environ})
+    except pg.ErreurPG:
+        pytest.skip("COUVERTURE_PG_MOT_DE_PASSE absent")
+    nom = PREFIXE_BASE_TEST + secrets.token_hex(4)
+    verifier_nom_base_test(nom)
+    try:
+        admin = pg.ouvrir(dataclasses.replace(p, base="postgres"), delai=2)
+    except psycopg.OperationalError:
+        pytest.skip("serveur PostgreSQL injoignable (docker compose up -d base)")
+    admin.autocommit = True
+    try:
+        try:
+            admin.execute(f'CREATE DATABASE "{nom}"')
+        except psycopg.errors.InsufficientPrivilege:
+            pytest.skip("droit de créer une base absent")
+        try:
+            yield dataclasses.replace(p, base=nom)
+        finally:
+            admin.execute(f'DROP DATABASE IF EXISTS "{nom}" WITH (FORCE)')
+    finally:
+        admin.close()

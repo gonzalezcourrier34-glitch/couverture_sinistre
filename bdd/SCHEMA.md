@@ -634,6 +634,44 @@ LEFT JOIN entree_sommaire e ON e.section_id = s.id;
 
 **À savoir.** `page_fin` est la page où **commence** la section suivante, sans correction. Si celle-ci commence tout en haut d'une page, la section courante a en fait fini à la page d'avant. La vue ne le corrige pas : il faudrait un seuil arbitraire (« moins de 10 % de la hauteur »), et elle ne lit pas les lignes. C'est un choix de simplicité.
 
+## Migrations
+
+Les tables décrites ici sont créées par des **migrations** : des fichiers SQL numérotés, appliqués dans l'ordre par un petit programme du projet (`src/couverture/migrations.py`), sans outil extérieur.
+
+**Les fichiers.** Ils sont dans `bdd/migrations/`, nommés `NNN_nom.sql` en minuscules (`000_vector.sql`, `001_document_lecture.sql`…). Les numéros vont de 000 à N, sans trou ni doublon ; sinon le programme refuse de continuer.
+
+**La table de suivi `migration_appliquee`.** Elle note chaque migration appliquée : `numero`, `nom`, `empreinte` (SHA-256 du fichier) et `appliquee_le`. Seul `--migrer` la crée, à sa première exécution.
+
+**Les règles.**
+
+- **Une migration appliquée ne se modifie jamais.** Si son fichier a changé (empreinte différente), le programme refuse de continuer et dit lequel. Pour changer une table, on écrit une nouvelle migration.
+- **L'empreinte ignore la forme du fichier** : elle se calcule après avoir retiré un éventuel BOM en début de fichier et converti les fins de ligne Windows (CRLF) en LF. Un fichier réenregistré par un éditeur Windows n'est donc pas pris pour une modification.
+- **Une transaction par migration**, avec sa ligne de suivi : en cas d'erreur, rien n'est gardé de cette migration, et les suivantes ne sont pas tentées.
+- **Un seul `--migrer` à la fois**, grâce à un verrou PostgreSQL (`pg_advisory_lock`).
+- **Pas de retour en arrière** pour l'instant.
+- **Le code SQL suit ce document** : chaque migration commence par un commentaire qui renvoie aux tables de `SCHEMA.md` qu'elle crée. Les contrôles marqués « contrôlé par le code d'insertion » ne sont pas dans les migrations : ils viennent avec le code qui remplit les tables.
+
+**Les commandes.**
+
+| Commande | Effet |
+|---|---|
+| `uv run couverture pg` | Vérifie la connexion, la version de PostgreSQL et celle de pgvector. N'écrit rien. |
+| `uv run couverture pg --etat` | Liste les migrations appliquées (avec leur date), celles en attente, et les problèmes. N'écrit rien : si la table de suivi manque, il le dit et compte toutes les migrations en attente. |
+| `uv run couverture pg --migrer` | Applique les migrations en attente. Écrit dans la base : jamais sans l'accord de Stéphane. |
+
+**Les migrations prévues.**
+
+| Migration | Contenu | État |
+|---|---|---|
+| `000_vector.sql` | Activation de l'extension `vector` (sans effet si elle l'est déjà) | écrite |
+| `001_document_lecture.sql` | `document`, `lecture` | à écrire |
+| `002_page_bloc.sql` | `page`, `bloc` | à écrire |
+| `003_ligne_segment.sql` | `ligne`, `segment`, vue `ligne_numerotee` | à écrire |
+| `004_section_sommaire.sql` | `section`, `entree_sommaire`, vue `table_des_matieres` | à écrire |
+| `005_cellule_renvoi.sql` | `cellule`, `renvoi` | à écrire |
+
+**Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
+
 ## Inspirations
 
 La décomposition du document en tables relationnelles, et l'ancrage des sections par page et par position, s'inspirent de la série « Enterprise Document Intelligence » de K. Shi et A. Shi (Towards Data Science). Ce schéma s'en écarte sur quatre points :
