@@ -6,7 +6,7 @@ Ce document est la spécification de la base. Chaque table y est décrite avant 
 
 | Couche | Ce qu'elle décrit | État |
 |---|---|---|
-| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois | conçue, à créer |
+| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois | créée (migrations 000 à 005) |
 | 2. Métier | Le catalogue des risques, les clauses, leurs phrases et leurs embeddings, le vocabulaire et ses synonymes, les liens entre clauses et risques | à venir |
 | 3. Contrat client (fictif) | L'assuré, son édition des conditions générales, ses conditions particulières et ses avenants | à venir |
 | 4. Sinistres | La déclaration, les faits avec leur preuve, la décision | à venir |
