@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(./.env)",
+      "Read(./.env.local)",
+      "Read(./.env.*.local)",
+      "Read(./deploiement/enligne.env)",
+      "Read(./.github/**)",
+      "Edit(./.env)",
+      "Edit(./.env.local)",
+      "Edit(./.env.*.local)",
+      "Edit(./deploiement/enligne.env)",
+      "Edit(./.github/**)",
+      "Bash(git push:*)",
+      "Bash(git commit:*)"
+    ]
+  }
+}

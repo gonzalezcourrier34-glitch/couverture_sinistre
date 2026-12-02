@@ -1,0 +1,56 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+Tout le projet (code, identifiants, docs, messages de commit) est en **français** : garder cette langue.
+
+## Commandes
+
+```bash
+uv sync --extra dev                       # installation (Python 3.12) ; .env depuis .env.example (MISTRAL_API_KEY…)
+uv run pytest -q                          # tests : sans clé ni réseau
+uv run pytest tests/test_jugement.py -q -k <motif>   # un seul fichier / un seul test
+uvx ruff check                            # style (règles et exclusions dans pyproject.toml)
+uv run couverture versions                # garde-fou des consignes (fait aussi par la CI)
+uv run couverture <commande> --help       # ingerer, analyser, regles, rediger, banc, juger, sens, api, journal…
+cd frontend && npm install && npm start   # interface Angular sur http://localhost:4220 (l'API doit tourner : uv run couverture api, port 8001)
+```
+
+La CI (`.github/workflows/`) fait : `uv sync --extra dev --locked`, `uvx ruff@0.16.9 check`, `uv run couverture versions`, `uv run pytest -q`. Les tests qui comparent le moteur Prolog à l'oracle Python (`tests/moteur_reference.py`) sont sautés sans SWI-Prolog (`swipl`) ; ceux qui lisent les PDF de CG sont sautés si les PDF (non versionnés) manquent.
+
+Les commandes `banc`, `juger`, `sens --mesurer --appeler`, `rediger`, `analyser` appellent Mistral et **coûtent** (une passe `juger` : 8 à 9 centimes par cas) : ne pas les lancer sans accord. `juger --rejouer` ne paie que les appels nouveaux. Lancer les bancs l'un après l'autre, jamais en parallèle (les temps mesurés sont faussés).
+
+## Architecture
+
+Le système dit si un sinistre est couvert par un contrat habitation (couvert / non couvert / à préciser), en citant le contrat mot pour mot. Deux méthodes coexistent (README, `docs/COMPRENDRE.md`) :
+
+1. **Chaîne de règles** (rapide, ~5 s) : `analyse/lecture.py` (Mistral Medium traduit la déclaration en faits d'un vocabulaire fermé) → vérification des faits par un autre modèle (Mistral Small) → `analyse/prolog.py` appelle le moteur `regles/moteur.pl` (logique à trois valeurs) avec les règles du contrat `regles/<contrat>.pl` → `analyse/chaine.py` compose la réponse et l'arbre de preuve.
+2. **Lecture des clauses** (méthode par défaut, 2-3 min) : `analyse/clauses.py` (Mistral Large désigne les chapitres, puis juge chaque clause) ; `dossier.py` compose le dossier ; `attendu.py` liste les clauses qu'un gestionnaire doit relire et le code vérifie qu'elles ont été jugées ; `jugement.py` contrôle les citations et **calcule** la décision par une logique fixe ; la chaîne de règles **contresigne** tout « couvert ». Le modèle ne répond jamais lui-même « est-ce couvert ? ». `brut.py` est la référence « tout le contrat en un appel ».
+
+Autres paquets de `src/couverture/` : `contrat/` (PDF → clauses, anonymisation, base SQLite `data/base.sqlite`, non versionnée), `redaction/` (Mistral Large rédige les règles d'un contrat, le code les contrôle ; propositions dans `regles/propositions/<contrat>/`), `mesure/` (jeux de cas, banc, jeu fermé, désignation), `cli/` et `api/` (une commande par fichier dans `cli/`, chacune avec `ajouter(sous)` / `executer(a, base, donnees)` enregistrée dans `COMMANDES` de `cli/__init__.py` ; une route FastAPI par fichier dans `api/routes/`). `llm.py` enveloppe les appels Mistral ; modèles choisis par variables `COUVERTURE_MODELE*` dans `.env`.
+
+Vocabulaire des faits : `regles/vocabulaire/commun.json` + un fichier par contrat. Toute variable utilisée par une règle doit y exister.
+
+Données : `data/golden/` (golden set ; partage apprentissage/test dans `data/lecture/partage.json`), jeux de mesure `data/<jeu>/` (« quatre », « cinq »… « dix ») dont certains ne doivent être lus qu'au moment d'une mesure finale (`--mesure-finale`) ; rapports de bancs dans `data/bancs/`.
+
+## Conventions à respecter
+
+- **Consignes (prompts) versionnées** (`src/couverture/consignes.py`) : on ne modifie jamais le texte d'une version en service. Pour changer une consigne : modifier le texte, augmenter sa version dans `CONSIGNES`, puis `uv run couverture versions --manifeste` (réécrit `config/versions_consignes.json` et archive le texte dans `docs/consignes/<nom>/<version>.txt`, jamais réécrit). Sinon un test et la CI échouent.
+- **`docs/DEMARCHE.md`** est le journal du projet : chaque changement ou mesure y a sa section numérotée (`### 7.NNN Titre (date)`), citée dans le code, les docs et les messages de commit (« … (7.285, 7.286) »). Un nouveau changement notable prend le numéro suivant. Les résultats chiffrés vont dans `docs/METRIQUES.md`.
+- Une règle Prolog porte toujours la phrase du contrat qu'elle traduit, mot pour mot ; une réponse ferme doit reposer sur des faits confirmés, sinon « à préciser ».
+- Ne jamais écrire le vrai nom d'un assureur : les contrats sont anonymisés (« assureur-a… d »), d'après `data/contrats/noms.prive.json` (non versionné). Les PDF des CG ne sont pas versionnés (liens dans `data/contrats/SOURCES.md`).
+- `perso/` est personnel et hors ruff/git : ne pas y toucher.
+
+## Règles de travail (Stéphane pilote)
+
+- Ne jamais lire ni modifier `.env`, `.env.*` (sauf `.env.example`), `deploiement/enligne.env` ni `.github/` : Stéphane les modifie lui-même.
+- Ne jamais faire de `git commit` ni de `git push` : proposer les commandes, Stéphane les lance.
+- Ne jamais supprimer de fichier sans accord explicite.
+- Toujours utiliser uv (`uv add`, `uv run`…), jamais pip.
+- Avant tout appel payant à Mistral : annoncer une estimation du coût et attendre l'accord.
+- Mesures : les critères sont écrits avant de mesurer ; un jeu de cas déjà vu ne sert pas de mesure.
+- Pas de rustine : corriger la cause, de façon générale.
+- Pas de déploiement ni de nouvelle version du site : le site reste en v4.
+- Ne jamais versionner les PDF des assureurs.
+- Avant toute modification : proposer un plan court et attendre la validation de Stéphane. Une étape à la fois.
+- Expliquer chaque changement en termes simples : quoi, pourquoi, et comment le vérifier.
