@@ -14,7 +14,7 @@ Je construis un assistant pour l'expert, pas un juge à sa place.
 
 Le système parle la langue du métier : le vocabulaire des assureurs, la structure de leurs contrats (conditions générales, conditions particulières, garanties, exclusions), leur façon de raisonner d'une clause à l'autre.
 
-Je m'appuie sur la série « Enterprise Document Intelligence » de Kezhan et Angela Shi (Towards Data Science), que j'apprends étape par étape en l'appliquant à un cas réel.
+Je m'inspire de la série « Enterprise Document Intelligence » de Kezhan et Angela Shi (Towards Data Science), sans chercher à l'appliquer.
 
 ## Ce que je change
 
