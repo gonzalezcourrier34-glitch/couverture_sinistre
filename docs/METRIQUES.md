@@ -146,6 +146,23 @@ Les plus récentes d'abord. Les premières sont les mesures qui comptent : les d
 code figé, une seule fois. Dessous, l'historique complet de la chaîne de règles depuis le 17 novembre : il n'est pas à
 lire d'un trait, il sert à retrouver ce qu'une modification a déplacé.
 
+**3 déc. 2026 : la première passe, natif ou à reconnaître (contrôles P1 à P4 de la décision 28 de
+`bdd/SCHEMA.md`)** (critères écrits avant, script jetable, toutes les pages de A, B, C et D, rien dans le code du
+projet). Vérité : A, B et D natifs ; dans C, 7 pages scannées (4, 6, 7, 8, 31, 36, 53), les autres natives. Critère :
+aucune page native classée « à reconnaître », les 7 scans trouvés. **Échoué** : 7 scans sur 7 trouvés, mais 65 pages
+natives sur 275 classées à reconnaître.
+- **P2** (texte invisible) : les 7 scans, aucune autre page. **P3** (caractères illisibles) : jamais déclenché.
+- **P1** (image sans texte par-dessus), 59 pages : les logos de A (48 pages), des icônes de D (5), et les photos
+  d'intercalaire de C (3). Ces photos portent le titre du chapitre, qu'aucun texte du PDF ne donne : pour elles, la
+  reconnaissance est juste. Pour les logos, elle est inutile et coûteuse.
+- **P4** (lettres isolées), 9 pages : des puces de la police Wingdings dans B, l'abréviation « p » de page dans D.
+  Aucune suite de 3 lettres isolées ou plus sur ces pages. Une partie des cas de B vient du script de mesure, qui
+  coupait un mot écrit en deux morceaux de police différente.
+- **Erreur de méthode** : la mesure classait des pages entières, alors que la décision 28 décide bloc par bloc. Sur
+  une page de A, seul le logo partait en reconnaissance ; le texte natif n'était pas touché.
+- **Suite** : P1 réécrit (PP-OCR regarde d'abord s'il y a du texte dans l'image) et P4 réécrit (suites d'au moins 3
+  lettres isolées). Ces règles sont à vérifier, bloc par bloc, sur des conditions générales jamais vues.
+
 **2–3 déc. 2026 : reconnaissance des pages scannées, PaddleOCR-VL et PP-OCR** (refonte, couche document, décision 28
 de `bdd/SCHEMA.md` ; critères écrits avant chaque mesure, scripts jetables, rien dans le code du projet).
 - **Durée**, sur les 7 pages scannées du PDF C : processeur seul, 13,5 min par page pour PaddleOCR-VL et 2,3 min pour
