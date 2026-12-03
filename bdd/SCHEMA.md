@@ -968,12 +968,14 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
     | | **De PaddleOCR-VL à Mistral OCR** | |
     | V1 | Confiance de PP-OCR sur les lignes du bloc | moyenne sous 0,90, ou une ligne sous 0,60 |
     | V2 | Lettres isolées | plus de 5 % des mots |
-    | V3 | Accord entre PaddleOCR-VL et PP-OCR : part des mots retrouvés, dans l'ordre | moins de 95 % |
+    | V3 | Désaccord de lecture entre PaddleOCR-VL et PP-OCR dans le bloc, une fois écartés les écarts seulement typographiques (apostrophe, ligature), les mots coupés en fin de ligne et les mots seulement rangés ailleurs | un seul suffit |
     | V4 | Boucle : la même suite de 5 mots répétée au moins 3 fois | une seule suffit (les modèles de vision se mettent parfois à répéter) |
     | V5 | Nombre de mots de PaddleOCR-VL comparé à PP-OCR | écart de plus de 10 % (du texte oublié ou inventé) |
     | V6 | Lignes de PP-OCR qu'aucun bloc de PaddleOCR-VL ne couvre | plus de 5 % des lignes de la page |
     | | **Après Mistral OCR** | |
     | M1 | V2, V4 et V5, et la confiance que rend Mistral | sous les seuils : le bloc est signalé, sans autre outil |
+
+    **Le désaccord est un signal, pas un choix.** Sur les vrais scans du PDF C, aucun des deux outils locaux n'a plus souvent raison que l'autre (9 désaccords tranchés en faveur de chacun, sur 18 ; mesure du 2026-12-03, référence `data/lecture/verite-desaccords-pdf-c.prive.json`). On ne choisit donc pas l'un d'eux : un bloc où ils ne sont pas d'accord passe à Mistral OCR, avec estimation du coût et accord de Stéphane. Après Mistral OCR, une lecture partagée par deux outils sur trois est retenue ; sinon le bloc est signalé pour être relu.
 
     **Le texte invisible déjà présent** n'est pas pris comme texte par défaut : celui du PDF C est mauvais (« C o n diti o n s »), et ces pages sont reconnues par l'outil de reconnaissance. Il peut servir à placer les lignes reconnues (table `ligne`). La source `invisible` reste prévue pour le jour où l'on saura mesurer la qualité d'une couche invisible.
 

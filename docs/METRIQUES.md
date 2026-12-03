@@ -146,6 +146,20 @@ Les plus récentes d'abord. Les premières sont les mesures qui comptent : les d
 code figé, une seule fois. Dessous, l'historique complet de la chaîne de règles depuis le 17 novembre : il n'est pas à
 lire d'un trait, il sert à retrouver ce qu'une modification a déplacé.
 
+**2–3 déc. 2026 : reconnaissance des pages scannées, PaddleOCR-VL et PP-OCR** (refonte, couche document, décision 28
+de `bdd/SCHEMA.md` ; critères écrits avant chaque mesure, scripts jetables, rien dans le code du projet).
+- **Durée**, sur les 7 pages scannées du PDF C : processeur seul, 13,5 min par page pour PaddleOCR-VL et 2,3 min pour
+  PP-OCR ; carte graphique RTX 4050, 46 s et 2 s.
+- **Choix des réglages**, sur 30 pages natives de A, B et D (tirées au hasard, graine fixe) dessinées en image, avec
+  le texte du PDF pour vérité : réglage retenu 200 dpi, sans orientation des lignes. Erreurs : 3,43 % pour
+  PaddleOCR-VL, dont 28 fautes d'accent, et 1,20 % pour PP-OCR, dont 2 fautes d'accent. L'orientation des lignes ne
+  change rien. 300 dpi ne gagne pas 0,5 point et prend deux fois plus de temps.
+- **Mesure finale**, sur les vrais scans du PDF C : 21 désaccords tranchés à la main. 9 donnent raison à PaddleOCR-VL,
+  9 à PP-OCR, et 3 viennent d'une découpe trop étroite. PaddleOCR-VL coupe parfois un mot en morceaux (5 cas, PP-OCR
+  juste les 5 fois). Conséquence : le désaccord des deux outils est un signal (contrôle V3), pas un choix.
+- Critère Q4 (au moins 95 % des mots rapprochés) échoué sur 5 pages sur 7, surtout à cause de la méthode de
+  rapprochement (apostrophes, rattachement aux blocs) ; seulement 0,8 % de vrais désaccords.
+
 **29 nov. 2026, 22 h 15 à 23 h 50, jeu « sept » : la consigne v7 (la v4 plus « une question, un seul fait »)**
 (deux passes, avec les règles, DEMARCHE 7.254 et 7.255) : 39 puis 37 réponses justes, 4 puis 6 couverts à tort, 0 puis
 1 refus à tort ; sur 120 analyses, **63 % [54–71] et 10 couverts à tort, contre 71 % et 3 pour la v4**. Non retenue.

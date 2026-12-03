@@ -17,5 +17,7 @@ data/debug/
 data/contrats/SOURCES.prive.md
 # La liste des vrais noms à masquer dans le texte des contrats (DEMARCHE 7.160)
 data/contrats/*.prive.*
+# Les références de lecture tranchées à la main : elles contiennent du texte et des images des CG
+data/lecture/*.prive.*
 # Les secrets de l'image en ligne (DEMARCHE 7.161) ; le modèle enligne.env.exemple, lui, est versionné
 deploiement/*.env
