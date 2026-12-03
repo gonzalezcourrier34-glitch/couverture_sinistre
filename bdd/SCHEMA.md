@@ -6,7 +6,7 @@ Ce document est la spécification de la base. Chaque table y est décrite avant 
 
 | Couche | Ce qu'elle décrit | État |
 |---|---|---|
-| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois | créée (migrations 000 à 005) ; 006 et 007 écrites, pas encore appliquées |
+| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois | créée (migrations 000 à 005) ; 006, 007 et 008 écrites, pas encore appliquées |
 | 2. Métier | Le catalogue des risques, les clauses, leurs phrases et leurs embeddings, le vocabulaire et ses synonymes, les liens entre clauses et risques | à venir |
 | 3. Contrat client (fictif) | L'assuré, son édition des conditions générales, ses conditions particulières et ses avenants | à venir |
 | 4. Sinistres | La déclaration, les faits avec leur preuve, la décision | à venir |
@@ -33,6 +33,7 @@ erDiagram
     ligne ||--o{ segment : "se découpe en"
     ligne ||--o{ marque : "porte"
     reponse_outil |o--o{ bloc : "a donné"
+    reponse_outil |o--o{ reponse_outil : "est doublée par"
     lecture ||--o{ section : "a pour plan"
     section |o--o{ section : "contient"
     page ||--o{ section : "situe le titre de"
@@ -100,6 +101,7 @@ erDiagram
         text contenu "réponse exacte, vide si erreur"
         text markdown "facultatif"
         text erreur "vide si réponse"
+        bigint doublon_de FK "réussite payée deux fois"
         integer duree_ms
         numeric prix "dollars US"
         integer pages_facturees "facultatif"
@@ -330,7 +332,7 @@ erDiagram
 - `source_texte` : facultatif ; s'il est rempli, `CHECK (source_texte IN ('natif', 'invisible', 'reconnu'))`.
 - **Une image n'a pas de source de texte, tout autre bloc en a une** : `CHECK ((type_bloc = 'image') = (source_texte IS NULL))`.
 - `reponse_outil_id` : facultatif, clé étrangère vers `reponse_outil(id)`.
-- **Un bloc reconnu dit de quelle réponse il vient, et lui seul** : `CHECK ((source_texte IS NOT DISTINCT FROM 'reconnu') = (reponse_outil_id IS NOT NULL))`.
+- **Un bloc reconnu dit de quelle réponse il vient, et lui seul** : `CONSTRAINT bloc_reconnu_a_sa_reponse CHECK ((source_texte IS NOT DISTINCT FROM 'reconnu') = (reponse_outil_id IS NOT NULL))`.
 - **Index sur `reponse_outil_id`** (`CREATE INDEX bloc_reponse_outil_id ON bloc (reponse_outil_id);`), selon la règle générale des clés étrangères.
 - **Ajoutée par la migration 008** : `reponse_outil_id`.
 - **Ajoutées par la migration 007** : `outil`, `version_outil` et `source_texte`. Les blocs enregistrés avant elle reçoivent l'outil et la version de leur lecture, et la source `natif` (rien pour une image) : jusque-là, seuls les PDF natifs étaient acceptés (décision 27).
@@ -338,7 +340,7 @@ erDiagram
 - **Unique : (`page_id`, `ordre`)**. Deux blocs d'une page n'ont pas le même rang.
 - **Contrôlé par le code d'insertion** :
   - le rectangle tient dans la page (`x1 <= largeur`, `y1 <= hauteur`) ;
-  - la réponse d'un bloc reconnu est une réponse réussie (sans `erreur`), du même document et du même numéro de page que le bloc, et de l'outil du bloc (même `outil`, même `version_outil`).
+  - la réponse d'un bloc reconnu est une réponse retenue (sans `erreur` ni `doublon_de`), du même document et du même numéro de page que le bloc, et de l'outil du bloc (même `outil`, même `version_outil`).
 
 **Raison des choix.**
 
@@ -375,9 +377,10 @@ erDiagram
 | `reglages` | `jsonb` | `{"dpi": 200, "lang": "fr"}` | Tous les réglages effectifs de l'appel, écrits en entier, valeurs par défaut comprises : résolution de l'image, langue, options. Sous forme normalisée (voir les contrôles). |
 | `materiel` | `text` | `gpu` | Où l'outil a tourné : `cpu`, `gpu` (sur la machine d'ingestion) ou `api` (service distant). |
 | `empreinte_image` | `char(64)` | `5b1e…` | SHA-256 de l'image de la page donnée à l'outil. |
-| `contenu` | `text` | `{"pages": […]}` | La réponse exacte de l'outil, sans rien changer : blocs, rectangles, scores, Markdown ; vide si l'appel a échoué. |
+| `contenu` | `text` | `{"pages": […]}` | La réponse exacte de l'outil, sans rien changer : blocs, rectangles, scores, Markdown ; vide si l'appel a échoué. C'est la réponse entière, jamais le seul texte : une page blanche reconnue a un contenu (un JSON sans bloc) et un Markdown vide. |
 | `markdown` | `text` | `## Article 4…` | Le Markdown de la page, tel que l'outil le rend ; vide si l'outil n'en rend pas. |
 | `erreur` | `text` | `délai dépassé (120 s)` | Le message d'un appel qui a échoué ; vide si l'outil a répondu. |
+| `doublon_de` | `bigint` | `12` | Pour une réussite payée alors qu'une réponse réussie existait déjà pour le même appel : la réponse retenue. Vide sinon. |
 | `duree_ms` | `integer` | `48200` | Le temps de l'appel, en millisecondes. |
 | `prix` | `numeric` | `0.004` | Le prix de l'appel, en dollars US (la monnaie de facturation de Mistral) ; `0` pour un outil local. |
 | `pages_facturees` | `integer` | `1` | Le nombre de pages que le service déclare avoir facturées ; vide pour un outil local. |
@@ -396,6 +399,8 @@ erDiagram
 - `contenu` : facultatif ; s'il est rempli, avec au moins un caractère visible.
 - `markdown` : facultatif.
 - `erreur` : facultatif ; s'il est rempli, avec au moins un caractère visible.
+- `doublon_de` : facultatif, clé étrangère vers `reponse_outil(id)`.
+- **Un doublon est une réussite** : `CONSTRAINT reponse_outil_doublon_reussi CHECK (doublon_de IS NULL OR contenu IS NOT NULL)` ; **jamais de lui-même** : `CONSTRAINT reponse_outil_doublon_d_une_autre CHECK (doublon_de <> id)`.
 - **Une réponse ou une erreur, jamais les deux** : `CHECK ((contenu IS NULL) <> (erreur IS NULL))`.
 - **Un Markdown seulement avec une réponse** : `CHECK (markdown IS NULL OR contenu IS NOT NULL)`.
 - `duree_ms` : obligatoire, positif ou nul.
@@ -404,13 +409,14 @@ erDiagram
 - `empreinte` : facultatif ; s'il est rempli, `CHECK (empreinte ~ '^[0-9a-f]{64}$')`.
 - **L'empreinte va avec le contenu** : `CHECK ((empreinte IS NULL) = (contenu IS NULL))`.
 - `recue_le` : obligatoire, vaut par défaut l'heure d'insertion.
-- **Une seule réponse réussie pour un même appel** (le verrou « ne jamais payer deux fois ») : index unique partiel `CREATE UNIQUE INDEX reponse_outil_une_reussie ON reponse_outil (document_id, numero_page, empreinte_image, outil, version_outil, reglages) WHERE erreur IS NULL;`. Les échecs n'y sont pas soumis : on peut réessayer après une erreur, jamais après un succès.
-- **Index sur `document_id`** (`CREATE INDEX reponse_outil_document_id ON reponse_outil (document_id);`), selon la règle générale des clés étrangères : l'index partiel ci-dessus ne compte pas.
+- **Une seule réponse réussie pour un même appel** (le verrou « ne jamais payer deux fois ») : index unique partiel `CREATE UNIQUE INDEX reponse_outil_une_reussie ON reponse_outil (document_id, numero_page, empreinte_image, outil, version_outil, reglages) WHERE erreur IS NULL AND doublon_de IS NULL;`. Les échecs et les doublons n'y sont pas soumis : on peut réessayer après une erreur, jamais après un succès ; une seconde réussite payée quand même est gardée comme doublon.
+- **Index sur `document_id`** (`CREATE INDEX reponse_outil_document_id ON reponse_outil (document_id);`), selon la règle générale des clés étrangères : l'index partiel ci-dessus ne compte pas. De même sur `doublon_de` (`CREATE INDEX reponse_outil_doublon_de ON reponse_outil (doublon_de);`).
 - **Contrôlé par le code d'insertion** :
   - `numero_page` ne dépasse pas `document.nb_pages` ;
   - `empreinte` est le SHA-256 de `contenu`, et `empreinte_image` celui de l'image donnée à l'outil ;
   - `markdown` est recopié de la réponse tel quel, sans retouche ;
   - avant tout appel, le code cherche une réponse réussie pour le même appel, et la réutilise : l'index refuserait d'en enregistrer une seconde ;
+  - `doublon_de` désigne une réponse retenue (réussie, elle-même sans `doublon_de`) du même appel : même `document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil` et `reglages` ;
   - chaque réponse, réussie ou non, est enregistrée **tout de suite après l'appel, dans sa propre transaction**, avant la lecture qui s'en servira ; elle crée le document s'il n'est pas encore dans la base. À l'enregistrement de la lecture, chaque bloc `reconnu` retrouve sa réponse par la clé du verrou ; une réponse introuvable refuse la lecture ;
   - `reglages` passe toujours par une seule fonction de normalisation : elle part de tous les réglages effectifs de l'outil, valeurs par défaut comprises (jamais `{}` pour dire « par défaut ») ; elle vérifie le type de chaque réglage d'après la liste propre à l'outil (une clé inconnue ou un mauvais type est refusé) ; elle met les textes sous la forme Unicode NFC ; elle n'écrit aucune valeur `null` (une clé est présente avec sa valeur, ou absente). Un test vérifie que deux réglages qui ne diffèrent que par l'écriture donnent le même `jsonb`.
 
@@ -428,6 +434,8 @@ erDiagram
 - **`empreinte_image`** : elle prouve que deux outils ont lu la même image (même page, même résolution). Elle est dans la clé du verrou : si le rendu de la page change (une nouvelle version de PyMuPDF dessine autrement), l'image n'est plus la même, et c'est un autre appel, pas une réponse à réutiliser par erreur.
 - **`pages_facturees`** : ce que le service dit avoir facturé (pour Mistral, `usage_info`) ; il vérifie `prix`, calculé par nous.
 - **`erreur`** : un appel qui échoue (délai dépassé, refus du service) fait aussi passer à l'outil suivant de la cascade ; il doit laisser une trace, avec sa durée et son prix éventuel.
+- **Une page blanche est une réussite** : l'outil a répondu, et l'on a payé. Son contenu est la réponse entière (un JSON sans bloc), son Markdown est vide : `markdown` n'exige pas de caractère visible. Seule une réponse de zéro octet est une erreur (« réponse vide du service »).
+- **`doublon_de` plutôt qu'une erreur** : si deux ingestions paient le même appel en même temps, le verrou refuse la seconde réussite. La perdre ferait disparaître son prix ; la ranger dans `erreur` fausserait la cascade (qui lit une erreur comme « l'outil a échoué » et passerait à l'outil suivant) et les comptes d'échecs, et perdrait son contenu. Marquée doublon, elle garde contenu, durée et prix, hors du verrou ; ses deux réponses mesurent au passage la stabilité de l'outil. Si les doublons deviennent fréquents, on les évitera par un verrou posé avant l'appel (`pg_advisory_lock` sur la clé de l'appel).
 - **Toutes les tentatives gardées, sans rien remplacer** : un appel payant qui échoue peut être facturé quand même, et une page qui fait toujours échouer un outil se voit en comptant ses lignes en erreur. Le `prix` des échecs compte dans ce qu'une lecture a coûté.
 - **Le verrou est dans la base, pas dans le code** : l'index unique partiel garantit qu'on ne garde qu'une réponse réussie pour un même appel. Deux appels avec des réglages différents ne sont pas le même appel : `reglages` est dans la clé, toujours sous forme normalisée (voir plus haut).
 - **Rattachée au document, pas à la page d'une lecture** : une réponse payée survit à la suppression d'une lecture, et chaque nouvelle lecture du document la réutilise. La base est le cache ; il n'y en a pas d'autre. `ON DELETE RESTRICT`, comme `lecture` : on ne supprime pas sans le vouloir ce qu'on a payé.
@@ -891,7 +899,7 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | `005_cellule_renvoi.sql` | `cellule`, `renvoi` | écrite |
 | `006_document_natif.sql` | `document` : colonnes `producteur`, `createur`, `chiffre` | écrite |
 | `007_bloc_source.sql` | `bloc` : colonnes `outil`, `version_outil`, `source_texte` | écrite |
-| `008_reponse_marque.sql` | `reponse_outil`, `marque`, vue `mise_en_forme` ; `bloc` : colonne `reponse_outil_id` | prévue |
+| `008_reponse_marque.sql` | `reponse_outil`, `marque`, vue `mise_en_forme` ; `bloc` : colonne `reponse_outil_id` | écrite |
 
 **Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
 
@@ -983,7 +991,7 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 
     **Ce qui reste.** Un PDF qui exige un mot de passe pour s'ouvrir est refusé : on ne peut rien en lire. Un PDF protégé contre la copie est accepté, avec `chiffre = true`. Une citation tirée d'un bloc qui n'est pas `natif` n'est pas le texte du PDF mais ce qu'un outil y a lu : sa source le dit, et la couche métier en tiendra compte.
 
-29. **Chaque appel à un outil de reconnaissance est gardé, avec sa réponse telle que reçue** (table `reponse_outil`) : ses réglages, son matériel, sa durée, son prix et son éventuelle erreur. Toutes les tentatives restent, réussies ou non ; rien n'est remplacé. La réponse est rattachée au document et au numéro de page, pas à une lecture : elle survit aux lectures et sert de cache. « Ne jamais payer deux fois » est un verrou de la base : un index unique partiel sur (`document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil`, `reglages`), limité aux réponses réussies. Pour que ce verrou joue, les réglages sont toujours écrits en entier et sous forme normalisée : `jsonb` garantit la forme (ordre des clés, espaces, écriture des nombres), le code d'insertion garantit le sens (types, valeurs par défaut écrites, Unicode NFC, pas de `null`), et deux `CHECK` de la base en vérifient une partie. Chaque bloc reconnu dit de quelle réponse il vient (`bloc.reponse_outil_id`). Les lignes et les marques en sont tirées par des règles notées dans `lecture.methode`, et peuvent être refaites sans relancer l'outil.
+29. **Chaque appel à un outil de reconnaissance est gardé, avec sa réponse telle que reçue** (table `reponse_outil`) : ses réglages, son matériel, sa durée, son prix et son éventuelle erreur. Toutes les tentatives restent, réussies ou non ; rien n'est remplacé. La réponse est rattachée au document et au numéro de page, pas à une lecture : elle survit aux lectures et sert de cache. « Ne jamais payer deux fois » est un verrou de la base : un index unique partiel sur (`document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil`, `reglages`), limité aux réponses réussies et retenues ; une seconde réussite payée quand même est gardée, marquée doublon (`doublon_de`), avec son prix. Une page blanche reconnue est une réussite : un contenu, un Markdown vide. Pour que ce verrou joue, les réglages sont toujours écrits en entier et sous forme normalisée : `jsonb` garantit la forme (ordre des clés, espaces, écriture des nombres), le code d'insertion garantit le sens (types, valeurs par défaut écrites, Unicode NFC, pas de `null`), et deux `CHECK` de la base en vérifient une partie. Chaque bloc reconnu dit de quelle réponse il vient (`bloc.reponse_outil_id`). Les lignes et les marques en sont tirées par des règles notées dans `lecture.methode`, et peuvent être refaites sans relancer l'outil.
 30. **Le Markdown est gardé tel que lu, et repris comme indice.** Il est gardé tel que reçu dans `reponse_outil.markdown` ; ses titres, son gras, son italique et ses listes sont repérés sur les lignes dans la table `marque`. `ligne.texte` garde le texte imprimé, sans les signes. Règle symétrique de celle des segments : seules les lignes d'un bloc `natif` ont des segments, seules celles d'un bloc `reconnu` ont des marques, une ligne d'un bloc `invisible` n'a ni l'un ni l'autre. La vue `mise_en_forme` réunit segments et marques pour la lecture.
 
 ## Questions ouvertes

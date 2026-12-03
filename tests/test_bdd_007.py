@@ -8,6 +8,7 @@ from couverture import migrations as mg
 from couverture import pg
 from test_bdd_001 import document, lecture
 from test_bdd_002 import bloc, page
+from test_bdd_008 import reponse
 from test_bdd_schema import MIGRATIONS
 
 
@@ -24,7 +25,10 @@ def colonnes(cx, bloc_id):
 @pytest.mark.parametrize("source", ["natif", "invisible", "reconnu"])
 def test_sources_permises(une_page, type_bloc, source):
     cx, p = une_page
-    b = bloc(cx, p, type_bloc=type_bloc, source_texte=source, outil="mistral-ocr", version_outil="mistral-ocr-4-1")
+    # Un bloc reconnu dit de quelle réponse il est tiré (migration 008).
+    rep = reponse(cx, cx.execute("SELECT id FROM document").fetchone()[0]) if source == "reconnu" else None
+    b = bloc(cx, p, type_bloc=type_bloc, source_texte=source, outil="mistral-ocr", version_outil="mistral-ocr-4-1",
+             reponse_outil_id=rep)
     assert colonnes(cx, b) == ("mistral-ocr", "mistral-ocr-4-1", source)
 
 

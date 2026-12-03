@@ -21,13 +21,14 @@ SELON_TYPE = object()  # source par défaut : aucune pour une image, `natif` sin
 
 
 def bloc(cx, page_id, ordre=1, type_bloc="texte", zone="corps", x0=56.7, y0=102.4, x1=538.6, y1=180.0,
-         outil="pymupdf", version_outil="2.2", source_texte=SELON_TYPE):
+         outil="pymupdf", version_outil="2.2", source_texte=SELON_TYPE, reponse_outil_id=None):
     if source_texte is SELON_TYPE:
         source_texte = None if type_bloc == "image" else "natif"
     return cx.execute("INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,"
-                      " source_texte) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-                      (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,
-                       source_texte)).fetchone()[0]
+                      " source_texte, reponse_outil_id) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
+                      " RETURNING id",
+                      (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte,
+                       reponse_outil_id)).fetchone()[0]
 
 
 @pytest.fixture
