@@ -971,10 +971,10 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
     | N° | Contrôle | Passe à l'outil suivant si |
     |---|---|---|
     | | **De PyMuPDF à PaddleOCR-VL** | |
-    | P1 | Texte visible dans une zone couverte par une image | aucun : rien à lire en natif |
+    | P1 | Image sans texte visible par-dessus : PP-OCR lit la page une fois, et l'on regarde ses lignes dans le rectangle de l'image | au moins une ligne de confiance ≥ 0,60 : l'image est reconnue (cascade normale) ; sinon elle reste un bloc `image`, sans source de texte |
     | P2 | Texte invisible sur la page | il y en a : c'est un scan, et la couche invisible n'est pas fiable |
     | P3 | Caractères illisibles : caractère de remplacement (U+FFFD), zone privée d'Unicode, caractères de contrôle | plus de 1 % des caractères (une police sans table de correspondance) |
-    | P4 | Lettres isolées (« C o n diti o n s ») | plus de 5 % des mots |
+    | P4 | Lettres isolées en suites (« C o n diti o n s ») : mots reconstitués d'après leur position sur la page | plus de 5 % des mots font partie d'une suite d'au moins 3 lettres isolées |
     | | **De PaddleOCR-VL à Mistral OCR** | |
     | V1 | Confiance de PP-OCR sur les lignes du bloc | moyenne sous 0,90, ou une ligne sous 0,60 |
     | V2 | Lettres isolées | plus de 5 % des mots |
@@ -984,6 +984,12 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
     | V6 | Lignes de PP-OCR qu'aucun bloc de PaddleOCR-VL ne couvre | plus de 5 % des lignes de la page |
     | | **Après Mistral OCR** | |
     | M1 | V2, V4 et V5, et la confiance que rend Mistral | sous les seuils : le bloc est signalé, sans autre outil |
+
+    **Le texte des images est lu.** Une image peut porter du texte du contrat que le PDF n'écrit nulle part ailleurs : dans le PDF C, les pages d'intercalaire (1, 11, 41) sont des photos portant le titre du chapitre, seule trace de ce titre. Pour ne pas passer chaque logo ou pictogramme à PaddleOCR-VL (46 s par page), PP-OCR (2 s) regarde d'abord s'il y a du texte dans l'image (P1) ; seulement si oui, la cascade normale suit. Le texte trouvé devient un bloc `texte` `reconnu` posé à l'endroit de l'image, qui reste un bloc `image`. L'appel à PP-OCR est gardé dans `reponse_outil`, comme tout appel à un outil de reconnaissance.
+
+    **Le texte reconnu est anonymisé comme le texte natif** : le texte d'un logo est souvent le vrai nom de l'assureur.
+
+    **P1 et P4 ont été réécrits après une première vérification (2026-12-03, `docs/METRIQUES.md`).** Lus à la lettre, ils faisaient passer en reconnaissance tout logo (P1) et des blocs natifs justes (P4 : une puce de la police Wingdings, l'abréviation « p » de page) ; P2 avait trouvé les 7 scans de C sans erreur, P3 ne s'était jamais déclenché. Les règles réécrites sont à vérifier sur des conditions générales jamais vues : A, B, C et D ont servi à trouver les causes.
 
     **Le désaccord est un signal, pas un choix.** Sur les vrais scans du PDF C, aucun des deux outils locaux n'a plus souvent raison que l'autre (9 désaccords tranchés en faveur de chacun, sur 18 ; mesure du 2026-12-03, référence `data/lecture/verite-desaccords-pdf-c.prive.json`). On ne choisit donc pas l'un d'eux : un bloc où ils ne sont pas d'accord passe à Mistral OCR, avec estimation du coût et accord de Stéphane. Après Mistral OCR, une lecture partagée par deux outils sur trois est retenue ; sinon le bloc est signalé pour être relu.
 
