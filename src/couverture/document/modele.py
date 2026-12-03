@@ -14,15 +14,23 @@ la rangée et la colonne d'une cellule : c'est sa place dans la grille.
 
 Coordonnées en points PDF, origine en haut à gauche, y vers le bas, sur la page telle qu'elle s'affiche (après
 rotation), comme dans SCHEMA.md. Rien n'est vérifié ici : c'est le rôle du contrôle.
+
+Les réponses des outils de reconnaissance (`ReponseOutilLue`, table `reponse_outil`) ne font pas partie de la
+lecture : elles sont enregistrées tout de suite après chaque appel, pour qu'une lecture refusée n'efface pas ce qui a
+été payé (SCHEMA.md, décision 29). Un bloc reconnu désigne la sienne.
 """
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from typing import Literal
+from dataclasses import KW_ONLY, dataclass, field
+from decimal import Decimal
+from typing import Any, Literal
 
 TypeBloc = Literal["texte", "image", "tableau"]
 Zone = Literal["en_tete", "corps", "pied"]
+SourceTexte = Literal["natif", "invisible", "reconnu"]
+Nature = Literal["titre", "gras", "italique", "liste"]
+Materiel = Literal["cpu", "gpu", "api"]
 
 
 @dataclass(frozen=True)
@@ -48,13 +56,48 @@ class SegmentLu:
     couleur: str | None = None   # « #RRGGBB » en majuscules ; None si l'outil ne la donne pas
 
 
+@dataclass(frozen=True)
+class MarqueLue:
+    """Un morceau de ligne reconnue que l'outil a marqué dans son Markdown : `ligne.texte[debut:fin]` (table
+    `marque`). `niveau` : celui d'un titre (`#` = 1…), None pour les autres natures."""
+
+    debut: int
+    fin: int
+    nature: Nature
+    niveau: int | None = None
+
+
 @dataclass
 class LigneLue:
-    """Une ligne d'un bloc `texte`, avec son texte exactement tel que lu (table `ligne`)."""
+    """Une ligne d'un bloc `texte`, avec son texte exactement tel que lu (table `ligne`). Les segments sont pour le
+    texte natif, les marques pour le texte reconnu (SCHEMA.md, décision 30)."""
 
     texte: str
     rectangle: Rectangle
     segments: list[SegmentLu] = field(default_factory=list)
+    marques: list[MarqueLue] = field(default_factory=list)
+
+
+@dataclass
+class ReponseOutilLue:
+    """Un appel à un outil de reconnaissance pour une page, avec sa réponse telle que reçue (table `reponse_outil`).
+
+    `contenu` ou `erreur`, jamais les deux. `reglages` : tous les réglages effectifs de l'appel, normalisés
+    (reglages.py). `prix` en dollars US, en `Decimal` pour éviter les arrondis. L'empreinte du contenu n'est pas
+    saisie : l'enregistrement la calcule. Aucune valeur par défaut : un appel se décrit en entier."""
+
+    numero_page: int
+    outil: str
+    version_outil: str
+    reglages: dict[str, Any]
+    materiel: Materiel
+    empreinte_image: str
+    contenu: str | None
+    markdown: str | None
+    erreur: str | None
+    duree_ms: int
+    prix: Decimal
+    pages_facturees: int | None
 
 
 @dataclass
@@ -72,35 +115,39 @@ class CelluleLue:
 
 @dataclass
 class BlocLu:
-    """Une zone d'une page, d'un seul type : ses lignes (bloc `texte`) ou ses cellules (bloc `tableau`)."""
+    """Une zone d'une page, d'un seul type : ses lignes (bloc `texte`) ou ses cellules (bloc `tableau`).
+
+    `outil`, `version_outil` et `source_texte` (None pour une image) se donnent par leur nom et n'ont pas de valeur
+    par défaut : chaque bloc dit qui l'a lu et d'où vient son texte (SCHEMA.md, décision 28). `reponse` : la réponse
+    d'outil dont un bloc `reconnu` est tiré, None pour les autres."""
 
     type_bloc: TypeBloc
     zone: Zone
     rectangle: Rectangle
     lignes: list[LigneLue] = field(default_factory=list)
     cellules: list[CelluleLue] = field(default_factory=list)
+    _: KW_ONLY
+    outil: str
+    version_outil: str
+    source_texte: SourceTexte | None
+    reponse: ReponseOutilLue | None = None
 
 
 @dataclass
 class PageLue:
-    """Une page telle que la lecture l'a vue ; ses blocs dans l'ordre de lecture (table `page`).
-
-    `caracteres_invisibles` compte les caractères en mode de rendu « invisible » (celui qu'ajoute une reconnaissance
-    de caractères) : non enregistré, il sert au contrôle « PDF natifs seulement » (SCHEMA.md, décision 27). Il n'a pas
-    de valeur par défaut : un lecteur qui ne le mesure pas ne peut pas passer le contrôle sans le dire. Les images de
-    la page sont des blocs `image` : le contrôle y cherche une image pleine page."""
+    """Une page telle que la lecture l'a vue ; ses blocs dans l'ordre de lecture (table `page`)."""
 
     numero: int
     largeur: float
     hauteur: float
-    caracteres_invisibles: int
     rotation: int = 0
     blocs: list[BlocLu] = field(default_factory=list)
 
 
 @dataclass
 class LectureLue:
-    """Une lecture complète d'un fichier par un outil (table `lecture`), avant son enregistrement.
+    """Une lecture complète d'un fichier (table `lecture`), avant son enregistrement. `outil` et `methode` sont ceux
+    de la première passe, qui découpe les blocs et choisit l'outil de chacun (SCHEMA.md, décision 28).
 
     `nb_pages_document` est le nombre de pages du fichier selon l'outil : il remplit `document.nb_pages` quand le
     document entre dans la base, et sert au contrôle (une lecture qui s'arrête en route est incomplète). De même,

@@ -4,12 +4,13 @@ Une lecture fictive valide passe sans constat ; puis chaque règle est prise en 
 où et quoi."""
 
 import math
+from decimal import Decimal
 
 import pytest
 
-from couverture.document.controle import (SEUIL_IMAGE_PLEINE_PAGE, comparer_au_document, controler, indice,
-                                          nettoyer_metadonnee)
-from couverture.document.modele import BlocLu, CelluleLue, LectureLue, LigneLue, PageLue, Rectangle, SegmentLu
+from couverture.document.controle import comparer_au_document, controler, controler_reponse, nettoyer_metadonnee
+from couverture.document.modele import (BlocLu, CelluleLue, LectureLue, LigneLue, MarqueLue, PageLue, Rectangle,
+                                        ReponseOutilLue, SegmentLu)
 
 L, H = 595.28, 841.89
 TEXTE = "Sont exclus les dommages"
@@ -25,12 +26,18 @@ def ligne(texte=TEXTE, y=120.0, segments=None):
                     [seg(0, len(texte))] if segments is None else segments)
 
 
-def bloc_texte(*lignes, zone="corps"):
-    return BlocLu("texte", zone, Rectangle(56.7, 100, 538.6, 200), lignes=list(lignes) or [ligne()])
+def bloc(type_bloc, rect, source="natif", outil="pymupdf", version="2.2", **champs):
+    """Un bloc de test lu par PyMuPDF dans le texte natif (aucune source pour une image)."""
+    return BlocLu(type_bloc, champs.pop("zone", "corps"), rect, outil=outil, version_outil=version,
+                  source_texte=None if type_bloc == "image" else source, **champs)
+
+
+def bloc_texte(*lignes, zone="corps", source="natif"):
+    return bloc("texte", Rectangle(56.7, 100, 538.6, 200), source, zone=zone, lignes=list(lignes) or [ligne()])
 
 
 def tableau(*cellules):
-    return BlocLu("tableau", "corps", Rectangle(56.7, 300, 538.6, 360), cellules=list(cellules) or [
+    return bloc("tableau", Rectangle(56.7, 300, 538.6, 360), cellules=list(cellules) or [
         CelluleLue(1, 1, "Garantie", Rectangle(56.7, 300, 300, 330), entete=True),
         CelluleLue(1, 2, "Plafond", Rectangle(300, 300, 538.6, 330), entete=True),
         CelluleLue(2, 1, "Vol", Rectangle(56.7, 330, 300, 360)),
@@ -38,8 +45,8 @@ def tableau(*cellules):
     ])
 
 
-def page(numero=1, *blocs, invisibles=0):
-    return PageLue(numero, L, H, caracteres_invisibles=invisibles, blocs=list(blocs) or [bloc_texte(), tableau()])
+def page(numero=1, *blocs):
+    return PageLue(numero, L, H, blocs=list(blocs) or [bloc_texte(), tableau()])
 
 
 def lecture(*pages, nb_pages=2, avec_segments=True, producteur="Adobe PDF Library 17.0", createur=None):
@@ -64,7 +71,7 @@ def test_une_lecture_valide_passe_sans_constat():
 
 
 def test_une_lecture_sans_segments_valide():
-    sans = lecture(page(1, BlocLu("texte", "corps", Rectangle(56.7, 100, 538.6, 200), lignes=[ligne(segments=[])])),
+    sans = lecture(page(1, bloc_texte(ligne(segments=[]))),
                    nb_pages=1, avec_segments=False)
     assert controler(sans).acceptee
 
@@ -136,12 +143,12 @@ def test_type_ou_zone_inconnus(champ, valeur, attendu):
     (Rectangle(538.6, 100, 56.7, 200), "rectangle à l'envers"),
 ])
 def test_rectangle_de_bloc(rect, attendu):
-    b = BlocLu("image", "corps", rect)
+    b = bloc("image", rect)
     une_anomalie(lecture(page(1, bloc_texte(), b), nb_pages=1), "page 1, bloc 2", attendu)
 
 
 def test_lignes_hors_d_un_bloc_texte():
-    b = BlocLu("image", "corps", Rectangle(56.7, 100, 538.6, 200), lignes=[ligne()])
+    b = bloc("image", Rectangle(56.7, 100, 538.6, 200), lignes=[ligne()])
     une_anomalie(lecture(page(1, b), nb_pages=1), "page 1, bloc 1", "seul un bloc « texte » en a")
 
 
@@ -232,61 +239,49 @@ def test_grilles_fautives(cases, attendu):
     une_anomalie(lecture(page(1, bloc_texte(), tableau(*cases)), nb_pages=1), "page 1, bloc 2", attendu)
 
 
-# --- PDF natifs seulement (décision 27) ---------------------------------------------------------------------------
+# --- tous les types de PDF (décision 28) ---------------------------------------------------------------------------
 
 def image(part=1.0):
     """Une image centrée qui couvre `part` de la surface de la page."""
     cote = math.sqrt(part)
     x0, y0 = L * (1 - cote) / 2, H * (1 - cote) / 2
-    return BlocLu("image", "corps", Rectangle(x0, y0, L - x0, H - y0))
+    return bloc("image", Rectangle(x0, y0, L - x0, H - y0))
 
 
-def test_texte_invisible_refuse_avec_indice():
-    une_anomalie(lecture(page(1, invisibles=1250), nb_pages=1, createur="Adobe InDesign 20.2"),
-                 "page 1 : texte invisible (1250 caractères), PDF scanné ? (PDF fabriqué par « Adobe PDF Library 17.0 »,"
-                 " créé avec « Adobe InDesign 20.2 »)")
+def reponse(**champs):
+    """Une réponse réussie de PaddleOCR-VL pour la page 1."""
+    valeurs = {"numero_page": 1, "outil": "paddleocr-vl", "version_outil": "3.7.0",
+               "reglages": {"dpi": 200, "orientation_lignes": False}, "materiel": "gpu", "empreinte_image": "a" * 64,
+               "contenu": '{"parsing_res_list": []}', "markdown": "## Article 1", "erreur": None, "duree_ms": 46000,
+               "prix": Decimal("0"), "pages_facturees": None}
+    return ReponseOutilLue(**{**valeurs, **champs})
 
 
-def test_texte_invisible_sans_metadonnees():
-    une_anomalie(lecture(page(1, invisibles=3), nb_pages=1, producteur=None),
-                 "page 1 : texte invisible (3 caractères), PDF scanné ?")
-    assert anomalies(lecture(page(1, invisibles=3), nb_pages=1, producteur=None))[0].endswith("PDF scanné ?")
+def reconnu(*lignes, rep=None, **champs):
+    """Un bloc reconnu par PaddleOCR-VL, tiré de `rep` (une réponse réussie de la page 1 par défaut)."""
+    return bloc("texte", Rectangle(56.7, 100, 538.6, 200), "reconnu", outil="paddleocr-vl", version="3.7.0",
+                lignes=list(lignes) or [ligne(segments=[])], reponse=reponse() if rep is None else rep, **champs)
 
 
-def test_nombre_d_invisibles_negatif():
-    une_anomalie(lecture(page(1, invisibles=-1), nb_pages=1), "caractères invisibles invalide")
+def test_page_scannee_reconnue_acceptee():
+    """Une image pleine page sous des blocs reconnus : le cas du PDF C, accepté depuis la décision 28."""
+    r = controler(lecture(page(1, image(), reconnu(ligne("Article 1", segments=[]), ligne(segments=[]))),
+                          nb_pages=1))
+    assert r.acceptee and r.signalements == []
 
 
-def test_image_pleine_page_sans_texte_refusee():
-    une_anomalie(lecture(page(1, image()), nb_pages=1),
-                 "page 1 : une image couvre la page et aucun texte n'est lisible, PDF scanné ? (PDF fabriqué par")
+def test_texte_invisible_accepte():
+    assert controler(lecture(page(1, bloc_texte(ligne(segments=[]), source="invisible")), nb_pages=1)).acceptee
 
 
-def test_image_pleine_page_et_cases_vides_refusee():
-    """Des cases vides ne sont pas du texte lisible."""
-    une_anomalie(lecture(page(1, image(), tableau(case(1, 1, texte=" "))), nb_pages=1),
-                 "une image couvre la page et aucun texte n'est lisible")
-
-
-def test_seuil_de_l_image_pleine_page():
-    juste_dessous = controler(lecture(page(1, image(SEUIL_IMAGE_PLEINE_PAGE - 0.01)), nb_pages=1))
-    assert juste_dessous.acceptee
-    une_anomalie(lecture(page(1, image(SEUIL_IMAGE_PLEINE_PAGE + 0.01)), nb_pages=1), "une image couvre la page")
-
-
-def test_image_de_fond_sous_du_texte_signalee():
-    r = controler(lecture(page(1, image(), bloc_texte()), nb_pages=1))
+def test_image_seule_signalee_pas_refusee():
+    r = controler(lecture(page(1, image()), nb_pages=1))
     assert r.acceptee
-    assert [str(s) for s in r.signalements] == ["page 1 : une image couvre la page, sous du texte lisible "
-                                                "(image de fond ?)"]
-
-
-def test_texte_d_un_tableau_suffit_sous_une_image():
-    assert controler(lecture(page(1, image(), tableau()), nb_pages=1)).acceptee
+    assert [str(s) for s in r.signalements] == ["page 1 : aucun texte (page blanche ou dessinée ?)"]
 
 
 def test_page_blanche_signalee():
-    r = controler(lecture(page(1), PageLue(2, L, H, caracteres_invisibles=0)))
+    r = controler(lecture(page(1), PageLue(2, L, H)))
     assert r.acceptee
     assert [str(s) for s in r.signalements] == ["page 2 : aucun texte (page blanche ou dessinée ?)"]
 
@@ -297,16 +292,161 @@ def test_pdf_protege_accepte():
     assert controler(lect).acceptee
 
 
+# --- outil et source de chaque bloc -----------------------------------------------------------------------------
+
+@pytest.mark.parametrize("nom", ["outil", "version_outil"])
+@pytest.mark.parametrize("valeur", ["", " ", "a\x00b", None])
+def test_outil_du_bloc(nom, valeur):
+    b = bloc_texte()
+    setattr(b, nom, valeur)
+    une_anomalie(lecture(page(1, b), nb_pages=1), "page 1, bloc 1", nom)
+
+
+def test_outil_et_source_obligatoires():
+    """Un lecteur ne peut pas oublier de dire qui a lu le bloc ni d'où vient son texte."""
+    with pytest.raises(TypeError):
+        BlocLu("texte", "corps", Rectangle(0, 0, 1, 1), outil="pymupdf", version_outil="2.2")
+    with pytest.raises(TypeError):
+        BlocLu("texte", "corps", Rectangle(0, 0, 1, 1), source_texte="natif")
+
+
+def test_source_inconnue():
+    une_anomalie(lecture(page(1, bloc_texte(source="scan")), nb_pages=1), "page 1, bloc 1",
+                 "source du texte inconnue « scan »")
+
+
+def test_image_avec_une_source():
+    b = image(0.2)
+    b.source_texte = "natif"
+    une_anomalie(lecture(page(1, bloc_texte(), b), nb_pages=1), "page 1, bloc 2", "une image n'a pas de source")
+
+
+@pytest.mark.parametrize("type_bloc", ["texte", "tableau"])
+def test_bloc_de_texte_sans_source(type_bloc):
+    b = bloc_texte() if type_bloc == "texte" else tableau()
+    b.source_texte = None
+    une_anomalie(lecture(page(1, b), nb_pages=1), "page 1, bloc 1", f"un bloc « {type_bloc} » doit dire")
+
+
+# --- bloc reconnu et sa réponse ---------------------------------------------------------------------------------
+
+def test_bloc_reconnu_sans_reponse():
+    b = reconnu()
+    b.reponse = None
+    une_anomalie(lecture(page(1, b), nb_pages=1), "page 1, bloc 1", "sans la réponse d'outil")
+
+
+def test_reponse_pour_un_bloc_natif():
+    b = bloc_texte()
+    b.reponse = reponse()
+    une_anomalie(lecture(page(1, b), nb_pages=1), "page 1, bloc 1", "qui n'est pas « reconnu »")
+
+
+@pytest.mark.parametrize("champs, attendu", [
+    ({"contenu": None, "markdown": None, "erreur": "délai dépassé"}, "appel en erreur"),
+    ({"numero_page": 2}, "réponse de la page 2"),
+    ({"outil": "pp-ocr"}, "tiré de la réponse de « pp-ocr 3.7.0 »"),
+    ({"version_outil": "3.6.0"}, "tiré de la réponse de « paddleocr-vl 3.6.0 »"),
+])
+def test_reponse_qui_ne_va_pas_avec_le_bloc(champs, attendu):
+    une_anomalie(lecture(page(1, reconnu(rep=reponse(**champs))), nb_pages=1), "page 1, bloc 1", attendu)
+
+
+def test_ligne_reconnue_sans_position_signalee():
+    b = reconnu(LigneLue("Article 1", Rectangle(56.7, 100, 538.6, 200)))
+    r = controler(lecture(page(1, b), nb_pages=1))
+    assert r.acceptee
+    assert [str(s) for s in r.signalements] == ["page 1, bloc 1, ligne 1 : ligne reconnue sans position propre "
+                                                "(rectangle de son bloc) : le rapprochement avec l'outil de position "
+                                                "a échoué"]
+
+
+# --- segments et marques : règle symétrique (décision 30) -------------------------------------------------------
+
+def test_segments_hors_du_natif():
+    une_anomalie(lecture(page(1, reconnu(ligne())), nb_pages=1), "des segments dans un bloc « reconnu »")
+    une_anomalie(lecture(page(1, bloc_texte(ligne(), source="invisible")), nb_pages=1),
+                 "des segments dans un bloc « invisible »")
+
+
+@pytest.mark.parametrize("source", ["natif", "invisible"])
+def test_marques_hors_du_reconnu(source):
+    li = ligne(segments=[] if source == "invisible" else None)
+    li.marques = [MarqueLue(0, 4, "gras")]
+    une_anomalie(lecture(page(1, bloc_texte(li, source=source)), nb_pages=1),
+                 f"des marques dans un bloc « {source} »")
+
+
+def avec_marques(*marques, texte=TEXTE):
+    return LigneLue(texte, Rectangle(60, 120, 500, 131), marques=list(marques))
+
+
+def test_marques_valides():
+    """Un titre de niveau 2, en gras sur un morceau ; deux natures différentes peuvent se chevaucher."""
+    li = avec_marques(MarqueLue(0, 24, "titre", 2), MarqueLue(0, 11, "gras"), MarqueLue(5, 11, "italique"),
+                      MarqueLue(11, 24, "gras"))
+    assert controler(lecture(page(1, reconnu(li)), nb_pages=1)).acceptee
+
+
+@pytest.mark.parametrize("marques, attendu", [
+    ([MarqueLue(0, 30, "gras")], "dépasse la ligne (24 caractères)"),
+    ([MarqueLue(4, 4, "gras")], "positions invalides"),
+    ([MarqueLue(-1, 4, "gras")], "positions invalides"),
+    ([MarqueLue(0, 12, "gras"), MarqueLue(10, 20, "gras")], "chevauche la marque « gras » précédente"),
+    ([MarqueLue(0, 4, "souligne")], "nature inconnue « souligne »"),
+    ([MarqueLue(0, 24, "titre")], "niveau de titre invalide (None)"),
+    ([MarqueLue(0, 24, "titre", 7)], "niveau de titre invalide (7)"),
+    ([MarqueLue(0, 4, "gras", 1)], "un niveau (1) pour une marque « gras »"),
+])
+def test_marques_fautives(marques, attendu):
+    une_anomalie(lecture(page(1, reconnu(avec_marques(*marques))), nb_pages=1), "page 1, bloc 1, ligne 1",
+                 attendu)
+
+
+# --- réponse d'un outil, contrôlée à part ------------------------------------------------------------------------
+
+def constats_reponse(**champs):
+    return [str(c) for c in controler_reponse(reponse(**champs), nb_pages_document=3).anomalies]
+
+
+def test_reponse_valide():
+    assert constats_reponse() == []
+    assert constats_reponse(contenu=None, markdown=None, erreur="HTTP 503") == []
+    assert constats_reponse(materiel="api", prix=Decimal("0.004"), pages_facturees=1) == []
+
+
+@pytest.mark.parametrize("champs, attendu", [
+    ({"numero_page": 4}, "page 4 hors du document (3 pages)"),
+    ({"numero_page": 0}, "page 0 hors du document"),
+    ({"outil": " "}, "outil sans caractère visible"),
+    ({"materiel": "tpu"}, "matériel inconnu « tpu »"),
+    ({"empreinte_image": "A" * 64}, "empreinte de l'image invalide"),
+    ({"empreinte_image": "a" * 63}, "empreinte de l'image invalide"),
+    ({"erreur": "HTTP 503"}, "jamais les deux ni aucune"),
+    ({"contenu": None, "markdown": None}, "jamais les deux ni aucune"),
+    ({"contenu": " "}, "contenu sans caractère visible"),
+    ({"contenu": None, "erreur": "HTTP 503"}, "un Markdown sans réponse"),
+    ({"duree_ms": -1}, "durée invalide"),
+    ({"prix": Decimal("-0.01")}, "prix invalide"),
+    ({"prix": Decimal("NaN")}, "prix invalide"),
+    ({"prix": 0.004}, "prix invalide"),
+    ({"pages_facturees": -1}, "pages facturées invalides"),
+    ({"reglages": {"orientation_lignes": False, "dpi": 200}}, "réglages non normalisés"),
+    ({"reglages": {"dpi": 200, "langue": None}}, "réglages non normalisés"),
+    ({"reglages": {"dpi": math.inf}}, "réglages invalides"),
+    ({"reglages": "dpi=200"}, "réglages invalides"),
+])
+def test_reponse_fautive(champs, attendu):
+    c = constats_reponse(**champs)
+    assert len(c) == 1 and attendu in c[0] and c[0].startswith("réponse « "), c
+
+
 # --- métadonnées et document déjà enregistré --------------------------------------------------------------------
 
 @pytest.mark.parametrize("brut, net", [(None, None), ("", None), ("  \t", None), ("\x00", None),
                                        ("Adobe\x00 PDF", "Adobe PDF"), (" iLovePDF ", " iLovePDF ")])
 def test_nettoyer_metadonnee(brut, net):
     assert nettoyer_metadonnee(brut) == net
-
-
-def test_indice_ignore_les_valeurs_vides():
-    assert indice(lecture(producteur="  ", createur=None)) == ""
 
 
 def test_meme_document_lu_pareil():
@@ -330,6 +470,6 @@ def test_meme_document_lu_autrement():
 
 def test_plusieurs_anomalies_toutes_rapportees():
     """Une lecture fautive à plusieurs endroits : chaque faute est rapportée, pas seulement la première."""
-    lect = lecture(page(1, bloc_texte(ligne(" ", segments=[]))), page(3, invisibles=2), nb_pages=3)
+    lect = lecture(page(1, bloc_texte(ligne(" ", segments=[]))), page(3, bloc_texte(source="scan")), nb_pages=3)
     a = anomalies(lect)
-    assert len(a) == 4, a   # ligne vide, puis segments manquants, page mal numérotée, texte invisible
+    assert len(a) == 4, a   # ligne vide, puis segments manquants, page mal numérotée, source inconnue

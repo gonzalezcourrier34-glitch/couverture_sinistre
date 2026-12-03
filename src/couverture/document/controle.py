@@ -3,13 +3,18 @@
 Deux sortes de constats :
 
 - une **anomalie** refuse toute la lecture : rien n'est écrit. Ce sont les règles « Contrôlé par le code
-  d'insertion » de SCHEMA.md, les refus de la décision 27 (PDF natifs seulement), et, pour un message lisible plutôt
-  qu'une erreur SQL, ce que la base refuserait elle-même (texte vide, nombre non fini…) ;
-- un **signalement** n'empêche rien : il est affiché par la commande, pas enregistré (décision 27).
+  d'insertion » de SCHEMA.md et, pour un message lisible plutôt qu'une erreur SQL, ce que la base refuserait
+  elle-même (texte vide, nombre non fini…) ;
+- un **signalement** n'empêche rien : il est affiché par la commande, pas enregistré.
 
 Chaque constat dit où il se trouve (« page 3, bloc 2, ligne 1 ») et quoi, en clair. Aucune base, aucun outil :
 seulement la lecture en mémoire (modele.py). La comparaison avec un document déjà dans la base est faite par
-`comparer_au_document`, que l'enregistrement appelle avec les valeurs lues dans la base.
+`comparer_au_document`, que l'enregistrement appelle avec les valeurs lues dans la base. Une réponse d'outil de
+reconnaissance, enregistrée à part, se contrôle avec `controler_reponse`.
+
+Tous les types de PDF sont acceptés (décision 28) : un texte invisible ou une image pleine page ne refusent plus rien,
+ils servent à la première passe à choisir l'outil de chaque bloc. Un PDF qui exige un mot de passe ne donne pas de
+lecture : il est refusé avant.
 """
 
 from __future__ import annotations
@@ -17,15 +22,20 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass, field
+from decimal import Decimal
 
-from .modele import BlocLu, CelluleLue, LectureLue, LigneLue, PageLue, Rectangle
+from .modele import BlocLu, CelluleLue, LectureLue, LigneLue, MarqueLue, PageLue, Rectangle, ReponseOutilLue
+from .reglages import ReglagesInvalides, normaliser_reglages
 
 TYPES_BLOC = ("texte", "image", "tableau")
 ZONES = ("en_tete", "corps", "pied")
 ROTATIONS = (0, 90, 180, 270)
+SOURCES = ("natif", "invisible", "reconnu")
+NATURES = ("titre", "gras", "italique", "liste")
+MATERIELS = ("cpu", "gpu", "api")
 COULEUR = re.compile(r"#[0-9A-F]{6}")
+EMPREINTE = re.compile(r"[0-9a-f]{64}")
 VISIBLE = re.compile(r"\S")
-SEUIL_IMAGE_PLEINE_PAGE = 0.9   # part de la surface de la page couverte par une image (SCHEMA.md, décision 27)
 
 
 @dataclass(frozen=True)
@@ -55,18 +65,8 @@ def nettoyer_metadonnee(valeur: str | None) -> str | None:
     return valeur if VISIBLE.search(valeur) else None
 
 
-def indice(lecture: LectureLue) -> str:
-    """Le producteur et le créateur, à joindre à un message de refus : un indice, jamais une règle."""
-    morceaux = []
-    if p := nettoyer_metadonnee(lecture.producteur):
-        morceaux.append(f"fabriqué par « {p} »")
-    if c := nettoyer_metadonnee(lecture.createur):
-        morceaux.append(f"créé avec « {c} »")
-    return f" (PDF {', '.join(morceaux)})" if morceaux else ""
-
-
 class _Controle:
-    def __init__(self, lecture: LectureLue):
+    def __init__(self, lecture: LectureLue | None = None):
         self.lecture = lecture
         self.r = Resultat()
 
@@ -136,10 +136,14 @@ class _Controle:
             self.anomalie(ici, f"rotation {page.rotation} (attendu : 0, 90, 180 ou 270)")
         cadre = Rectangle(0, 0, page.largeur, page.hauteur)
         for j, bloc in enumerate(page.blocs, start=1):
-            self.bloc(f"{ici}, bloc {j}", bloc, cadre)
-        self.natif(ici, page, cadre)
+            self.bloc(f"{ici}, bloc {j}", bloc, cadre, page.numero)
+        texte = any(isinstance(ligne.texte, str) and VISIBLE.search(ligne.texte)
+                    for b in page.blocs for ligne in b.lignes) or \
+            any(isinstance(c.texte, str) and VISIBLE.search(c.texte) for b in page.blocs for c in b.cellules)
+        if not texte:
+            self.signalement(ici, "aucun texte (page blanche ou dessinée ?)")
 
-    def bloc(self, ici: str, bloc: BlocLu, page: Rectangle) -> None:
+    def bloc(self, ici: str, bloc: BlocLu, page: Rectangle, numero_page: int) -> None:
         if bloc.type_bloc not in TYPES_BLOC:
             self.anomalie(ici, f"type inconnu « {bloc.type_bloc} »")
         if bloc.zone not in ZONES:
@@ -151,15 +155,65 @@ class _Controle:
             self.anomalie(ici, f"des lignes dans un bloc « {bloc.type_bloc} » : seul un bloc « texte » en a")
         if connu and bloc.cellules and bloc.type_bloc != "tableau":
             self.anomalie(ici, f"des cellules dans un bloc « {bloc.type_bloc} » : seul un bloc « tableau » en a")
+        source = self.source(ici, bloc, connu, numero_page)
         for k, ligne in enumerate(bloc.lignes, start=1):
-            self.ligne(f"{ici}, ligne {k}", ligne, bloc.rectangle)
+            self.ligne(f"{ici}, ligne {k}", ligne, bloc.rectangle, source)
         if bloc.cellules:
             self.grille(ici, bloc.cellules, bloc.rectangle)
 
-    def ligne(self, ici: str, ligne: LigneLue, bloc: Rectangle) -> None:
+    def source(self, ici: str, bloc: BlocLu, connu: bool, numero_page: int) -> str | None:
+        """Outil, version, source du texte et réponse d'outil du bloc. Rend la source si elle est valide (les règles
+        des segments et des marques en dépendent), None sinon."""
+        self.texte_visible(ici, "outil", bloc.outil)
+        self.texte_visible(ici, "version_outil", bloc.version_outil)
+        source = bloc.source_texte
+        if source is not None and source not in SOURCES:
+            self.anomalie(ici, f"source du texte inconnue « {source} » (attendu : natif, invisible ou reconnu)")
+            return None
+        if connu and bloc.type_bloc == "image" and source is not None:
+            self.anomalie(ici, f"une image n'a pas de source de texte (ici « {source} »)")
+        if connu and bloc.type_bloc != "image" and source is None:
+            self.anomalie(ici, f"un bloc « {bloc.type_bloc} » doit dire d'où vient son texte (source absente)")
+        if source == "reconnu":
+            self.reponse_du_bloc(ici, bloc, numero_page)
+        elif bloc.reponse is not None:
+            self.anomalie(ici, "une réponse d'outil pour un bloc qui n'est pas « reconnu »")
+        return source
+
+    def reponse_du_bloc(self, ici: str, bloc: BlocLu, numero_page: int) -> None:
+        """Le bloc reconnu désigne une réponse réussie, de la même page et du même outil (SCHEMA.md, table `bloc`)."""
+        rep = bloc.reponse
+        if not isinstance(rep, ReponseOutilLue):
+            self.anomalie(ici, "bloc « reconnu » sans la réponse d'outil dont il est tiré")
+            return
+        if rep.erreur is not None or rep.contenu is None:
+            self.anomalie(ici, "bloc tiré d'un appel en erreur : seule une réponse réussie peut donner un bloc")
+        if rep.numero_page != numero_page:
+            self.anomalie(ici, f"bloc tiré de la réponse de la page {rep.numero_page}")
+        if (rep.outil, rep.version_outil) != (bloc.outil, bloc.version_outil):
+            self.anomalie(ici, f"bloc lu par « {bloc.outil} {bloc.version_outil} », tiré de la réponse de "
+                               f"« {rep.outil} {rep.version_outil} »")
+
+    def ligne(self, ici: str, ligne: LigneLue, bloc: Rectangle, source: str | None) -> None:
         self.texte_visible(ici, "texte", ligne.texte)
         if self.rectangle(ici, ligne.rectangle):
             self.contenu_dans(ici, ligne.rectangle, bloc, "son bloc")
+        if source is None:
+            return   # source fautive ou absente : déjà rapportée, les règles qui en dépendent sont sautées
+        if source == "reconnu" and ligne.rectangle == bloc:
+            self.signalement(ici, "ligne reconnue sans position propre (rectangle de son bloc) : le rapprochement "
+                                  "avec l'outil de position a échoué")
+        # Règle symétrique (décision 30) : segments pour le natif, marques pour le reconnu, rien pour l'invisible.
+        if source != "natif" and ligne.segments:
+            self.anomalie(ici, f"des segments dans un bloc « {source} » : seules les lignes d'un bloc natif en ont")
+        if source != "reconnu" and ligne.marques:
+            self.anomalie(ici, f"des marques dans un bloc « {source} » : seules les lignes d'un bloc reconnu en ont")
+        if source == "natif":
+            self.segments(ici, ligne)
+        elif source == "reconnu" and ligne.marques:
+            self.marques(ici, ligne)
+
+    def segments(self, ici: str, ligne: LigneLue) -> None:
         if not self.lecture.avec_segments:
             if ligne.segments:
                 self.anomalie(ici, "des segments alors que la lecture est annoncée sans segments")
@@ -190,6 +244,32 @@ class _Controle:
         if 0 < attendu < longueur:
             self.anomalie(ici, f"segments incomplets : les caractères {attendu} à {longueur} n'en ont pas")
 
+    def marques(self, ici: str, ligne: LigneLue) -> None:
+        longueur = len(ligne.texte) if isinstance(ligne.texte, str) else 0
+        fin_par_nature: dict[str, int] = {}
+        for m in sorted(ligne.marques, key=lambda m: (str(m.nature), m.debut, m.fin)):
+            ou = f"{ici}, marque {m.nature} [{m.debut}:{m.fin}]"
+            if m.nature not in NATURES:
+                self.anomalie(ou, f"nature inconnue « {m.nature} » (attendu : titre, gras, italique ou liste)")
+                continue
+            if not _entier(m.debut) or not _entier(m.fin) or m.debut < 0 or m.fin <= m.debut:
+                self.anomalie(ou, "positions invalides (il faut 0 <= début < fin)")
+                continue
+            if m.fin > longueur:
+                self.anomalie(ou, f"dépasse la ligne ({longueur} caractères)")
+            if m.debut < fin_par_nature.get(m.nature, 0):
+                self.anomalie(ou, f"chevauche la marque « {m.nature} » précédente (qui finit en "
+                                  f"{fin_par_nature[m.nature]})")
+            fin_par_nature[m.nature] = max(fin_par_nature.get(m.nature, 0), m.fin)
+            self.niveau(ou, m)
+
+    def niveau(self, ou: str, m: MarqueLue) -> None:
+        if m.nature == "titre":
+            if not (_entier(m.niveau) and 1 <= m.niveau <= 6):
+                self.anomalie(ou, f"niveau de titre invalide ({m.niveau}) : de 1 à 6")
+        elif m.niveau is not None:
+            self.anomalie(ou, f"un niveau ({m.niveau}) pour une marque « {m.nature} » : seul un titre en a")
+
     def grille(self, ici: str, cellules: list[CelluleLue], bloc: Rectangle) -> None:
         occupees: dict[tuple[int, int], tuple[int, int]] = {}
         for c in cellules:
@@ -215,44 +295,60 @@ class _Controle:
             liste = ", ".join(f"({r}, {k})" for r, k in trous[:5]) + (" …" if len(trous) > 5 else "")
             self.anomalie(ici, f"grille de {rangees} × {colonnes} avec des positions vides : {liste}")
 
-    # --- PDF natifs seulement (SCHEMA.md, décision 27) ---------------------------------------------------------
+    # --- réponse d'un outil de reconnaissance (table `reponse_outil`) -----------------------------------------
 
-    def natif(self, ici: str, page: PageLue, cadre: Rectangle) -> None:
-        if not isinstance(page.caracteres_invisibles, int) or page.caracteres_invisibles < 0:
-            self.anomalie(ici, f"nombre de caractères invisibles invalide ({page.caracteres_invisibles})")
-        elif page.caracteres_invisibles > 0:
-            self.anomalie(ici, f"texte invisible ({page.caracteres_invisibles} caractères), PDF scanné ?"
-                               f"{indice(self.lecture)}")
-        texte_lisible = any(isinstance(ligne.texte, str) and VISIBLE.search(ligne.texte)
-                            for b in page.blocs for ligne in b.lignes) or \
-            any(isinstance(c.texte, str) and VISIBLE.search(c.texte) for b in page.blocs for c in b.cellules)
-        pleine = any(b.type_bloc == "image" and _part_couverte(b.rectangle, cadre) >= SEUIL_IMAGE_PLEINE_PAGE
-                     for b in page.blocs)
-        if pleine and not texte_lisible:
-            self.anomalie(ici, f"une image couvre la page et aucun texte n'est lisible, PDF scanné ?"
-                               f"{indice(self.lecture)}")
-        elif pleine:
-            self.signalement(ici, "une image couvre la page, sous du texte lisible (image de fond ?)")
-        elif not texte_lisible:
-            self.signalement(ici, "aucun texte (page blanche ou dessinée ?)")
+    def reponse(self, rep: ReponseOutilLue, nb_pages_document: int) -> Resultat:
+        ici = f"réponse « {rep.outil} » de la page {rep.numero_page}"
+        if not _entier(rep.numero_page) or not 1 <= rep.numero_page <= nb_pages_document:
+            self.anomalie(ici, f"page {rep.numero_page} hors du document ({nb_pages_document} pages)")
+        self.texte_visible(ici, "outil", rep.outil)
+        self.texte_visible(ici, "version_outil", rep.version_outil)
+        try:
+            if normaliser_reglages(rep.reglages) != rep.reglages or \
+                    list(rep.reglages) != list(normaliser_reglages(rep.reglages)):
+                self.anomalie(ici, "réglages non normalisés : passer par normaliser_reglages")
+        except ReglagesInvalides as e:
+            self.anomalie(ici, f"réglages invalides : {e}")
+        if rep.materiel not in MATERIELS:
+            self.anomalie(ici, f"matériel inconnu « {rep.materiel} » (attendu : cpu, gpu ou api)")
+        if not (isinstance(rep.empreinte_image, str) and EMPREINTE.fullmatch(rep.empreinte_image)):
+            self.anomalie(ici, "empreinte de l'image invalide (attendu : SHA-256, 64 caractères hexadécimaux en "
+                               "minuscules)")
+        if (rep.contenu is None) == (rep.erreur is None):
+            self.anomalie(ici, "il faut une réponse ou une erreur, jamais les deux ni aucune")
+        if rep.contenu is not None:
+            self.texte_visible(ici, "contenu", rep.contenu)
+        if rep.erreur is not None:
+            self.texte_visible(ici, "erreur", rep.erreur)
+        if rep.markdown is not None:
+            self.texte_brut(ici, "markdown", rep.markdown)
+            if rep.contenu is None:
+                self.anomalie(ici, "un Markdown sans réponse")
+        if not _entier(rep.duree_ms) or rep.duree_ms < 0:
+            self.anomalie(ici, f"durée invalide ({rep.duree_ms} ms)")
+        if not (isinstance(rep.prix, Decimal) and rep.prix.is_finite() and rep.prix >= 0):
+            self.anomalie(ici, f"prix invalide ({rep.prix!r}) : un Decimal positif ou nul, fini")
+        if rep.pages_facturees is not None and (not _entier(rep.pages_facturees) or rep.pages_facturees < 0):
+            self.anomalie(ici, f"pages facturées invalides ({rep.pages_facturees})")
+        return self.r
 
 
 def _fini(v) -> bool:
     return isinstance(v, int | float) and not isinstance(v, bool) and math.isfinite(v)
 
 
-def _part_couverte(r: Rectangle, cadre: Rectangle) -> float:
-    """Part de la surface de `cadre` couverte par `r`."""
-    largeur = min(r.x1, cadre.x1) - max(r.x0, cadre.x0)
-    hauteur = min(r.y1, cadre.y1) - max(r.y0, cadre.y0)
-    if largeur <= 0 or hauteur <= 0 or not (_fini(largeur) and _fini(hauteur)):
-        return 0.0
-    return largeur * hauteur / ((cadre.x1 - cadre.x0) * (cadre.y1 - cadre.y0))
+def _entier(v) -> bool:
+    return isinstance(v, int) and not isinstance(v, bool)
 
 
 def controler(lecture: LectureLue) -> Resultat:
     """Tous les constats d'une lecture : anomalies (refus) et signalements (affichés)."""
     return _Controle(lecture).tout()
+
+
+def controler_reponse(reponse: ReponseOutilLue, nb_pages_document: int) -> Resultat:
+    """Les constats d'une réponse d'outil, avant son enregistrement (fait à part, tout de suite après l'appel)."""
+    return _Controle().reponse(reponse, nb_pages_document)
 
 
 def comparer_au_document(lecture: LectureLue, nb_pages: int, producteur: str | None, createur: str | None,

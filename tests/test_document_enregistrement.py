@@ -8,7 +8,7 @@ import pytest
 
 from couverture.document import enregistrement as en
 from couverture.document.enregistrement import ActivationRefusee, LectureRefusee, activer, enregistrer
-from test_document_controle import bloc_texte, case, ligne, lecture, page, seg, tableau
+from test_document_controle import bloc, bloc_texte, case, image, ligne, lecture, page, reconnu, seg, tableau
 
 CONTENU = b"%PDF-1.7\n% fichier fictif pour les tests\n"
 
@@ -60,14 +60,30 @@ def test_aller_retour_complet(base_migree, fichier):
     ordres = cx.execute("SELECT b.ordre, b.type_bloc, b.zone FROM bloc b JOIN page p ON p.id = b.page_id"
                         " WHERE p.numero = 1 ORDER BY b.ordre").fetchall()
     assert ordres == [(1, "texte", "en_tete"), (2, "texte", "corps"), (3, "tableau", "corps")]
-    # Provisoire (décision 28, migration 007) : chaque bloc reçoit l'outil de la lecture et la source `natif`.
+    # Chaque bloc garde l'outil qui l'a lu et la source de son texte (décision 28).
     assert cx.execute("SELECT DISTINCT outil, version_outil, source_texte FROM bloc").fetchall() == [
-        ("pdfplumber", "0.11.4", "natif")]
+        ("pymupdf", "2.2", "natif")]
+
+
+def test_outil_et_source_de_chaque_bloc(base_migree, fichier):
+    """Une image (sans source), un bloc de texte invisible lu par un autre outil : chacun garde les siens."""
+    invisible = bloc("texte", bloc_texte().rectangle, "invisible", outil="autre", version="1.0",
+                     lignes=[ligne(segments=[])])
+    enregistrer(base_migree, fichier, lecture(page(1, image(0.2), invisible), nb_pages=1))
+    assert base_migree.execute("SELECT ordre, type_bloc, outil, version_outil, source_texte FROM bloc"
+                               " ORDER BY ordre").fetchall() == [(1, "image", "pymupdf", "2.2", None),
+                                                                 (2, "texte", "autre", "1.0", "invisible")]
+
+
+def test_bloc_reconnu_pas_encore_enregistrable(base_migree, fichier):
+    """Les réponses d'outil et les marques attendent la migration 008 : refusées clairement, rien d'écrit."""
+    with pytest.raises(LectureRefusee, match="migration 008"):
+        enregistrer(base_migree, fichier, lecture(page(1, reconnu()), nb_pages=1))
+    assert compter(base_migree, *TOUTES) == (0,) * len(TOUTES)
 
 
 def test_lecture_sans_segments(base_migree, fichier):
-    from couverture.document.modele import BlocLu, Rectangle
-    b = BlocLu("texte", "corps", Rectangle(56.7, 100, 538.6, 200), lignes=[ligne(segments=[])])
+    b = bloc_texte(ligne(segments=[]))
     enregistrer(base_migree, fichier, lecture(page(1, b), nb_pages=1, avec_segments=False))
     assert compter(base_migree, "ligne", "segment") == (1, 0)
 
@@ -119,11 +135,11 @@ def test_meme_fichier_protection_differente_refuse(base_migree, fichier):
 # --- refus : rien n'est écrit -----------------------------------------------------------------------------------
 
 def test_lecture_fautive_refusee_sans_rien_ecrire(base_migree, fichier):
-    fautive = lecture(page(1, invisibles=40), page(3), nb_pages=3)
+    fautive = lecture(page(1, bloc_texte(source="scan")), page(3), nb_pages=3)
     with pytest.raises(LectureRefusee) as refus:
         enregistrer(base_migree, fichier, fautive)
     assert [str(c) for c in refus.value.constats] == [
-        "page 1 : texte invisible (40 caractères), PDF scanné ? (PDF fabriqué par « Adobe PDF Library 17.0 »)",
+        "page 1, bloc 1 : source du texte inconnue « scan » (attendu : natif, invisible ou reconnu)",
         "page 2 de la lecture : numérotée 3 : les pages doivent se suivre à partir de 1",
     ]
     assert compter(base_migree, *TOUTES) == (0,) * len(TOUTES)

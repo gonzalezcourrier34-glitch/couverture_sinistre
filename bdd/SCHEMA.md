@@ -411,6 +411,7 @@ erDiagram
   - `empreinte` est le SHA-256 de `contenu`, et `empreinte_image` celui de l'image donnée à l'outil ;
   - `markdown` est recopié de la réponse tel quel, sans retouche ;
   - avant tout appel, le code cherche une réponse réussie pour le même appel, et la réutilise : l'index refuserait d'en enregistrer une seconde ;
+  - chaque réponse, réussie ou non, est enregistrée **tout de suite après l'appel, dans sa propre transaction**, avant la lecture qui s'en servira ; elle crée le document s'il n'est pas encore dans la base. À l'enregistrement de la lecture, chaque bloc `reconnu` retrouve sa réponse par la clé du verrou ; une réponse introuvable refuse la lecture ;
   - `reglages` passe toujours par une seule fonction de normalisation : elle part de tous les réglages effectifs de l'outil, valeurs par défaut comprises (jamais `{}` pour dire « par défaut ») ; elle vérifie le type de chaque réglage d'après la liste propre à l'outil (une clé inconnue ou un mauvais type est refusé) ; elle met les textes sous la forme Unicode NFC ; elle n'écrit aucune valeur `null` (une clé est présente avec sa valeur, ou absente). Un test vérifie que deux réglages qui ne diffèrent que par l'écriture donnent le même `jsonb`.
 
 **Raison des choix.**
@@ -430,6 +431,7 @@ erDiagram
 - **Toutes les tentatives gardées, sans rien remplacer** : un appel payant qui échoue peut être facturé quand même, et une page qui fait toujours échouer un outil se voit en comptant ses lignes en erreur. Le `prix` des échecs compte dans ce qu'une lecture a coûté.
 - **Le verrou est dans la base, pas dans le code** : l'index unique partiel garantit qu'on ne garde qu'une réponse réussie pour un même appel. Deux appels avec des réglages différents ne sont pas le même appel : `reglages` est dans la clé, toujours sous forme normalisée (voir plus haut).
 - **Rattachée au document, pas à la page d'une lecture** : une réponse payée survit à la suppression d'une lecture, et chaque nouvelle lecture du document la réutilise. La base est le cache ; il n'y en a pas d'autre. `ON DELETE RESTRICT`, comme `lecture` : on ne supprime pas sans le vouloir ce qu'on a payé.
+- **Enregistrée tout de suite, pas avec la lecture** : une lecture s'écrit en entier ou pas du tout. Si les réponses en faisaient partie, une lecture refusée effacerait ce qui a déjà été payé, et la relecture le repaierait. La règle devient : une lecture refusée ne laisse rien d'elle-même ; les réponses d'outil déjà enregistrées restent, et le document qui les porte aussi. Un document qui n'a que des réponses, sans lecture, n'est donc pas un orphelin : il porte ce qu'on a payé.
 - **Le verrou par page de document, pas par image seule** : une page identique dans deux documents (une couverture commune à deux éditions) serait payée deux fois, quelques dixièmes de centime ; en échange, chaque réponse et chaque échec appartiennent à une page précise d'un document précis. Si des éditions partagent un jour beaucoup de pages, on élargira le verrou par une nouvelle migration.
 
 ### Table `ligne`

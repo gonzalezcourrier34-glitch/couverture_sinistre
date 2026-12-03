@@ -8,6 +8,10 @@
    même un document créé pour l'occasion ;
 3. la lecture est enregistrée **inactive** : l'activation est une action à part (`activer`).
 
+Les réponses des outils de reconnaissance ne font pas partie de cette transaction : elles sont enregistrées à part,
+tout de suite après chaque appel, et restent si la lecture est refusée (SCHEMA.md, table `reponse_outil`). Tant que
+la migration 008 n'existe pas, un bloc reconnu ou des marques sont refusés.
+
 Les rangs et les ordres viennent de la position dans les listes de la lecture en mémoire (modele.py).
 """
 
@@ -59,6 +63,8 @@ def enregistrer(cx, chemin: str | Path, lecture: LectureLue) -> Enregistrement:
     resultat = controler(lecture)
     if not resultat.anomalies and not chemin.name.strip():
         resultat.anomalies.append(Constat("document", "nom de fichier sans caractère visible"))
+    if not resultat.anomalies:
+        resultat.anomalies.extend(_pas_encore_enregistrable(lecture))
     if resultat.anomalies:
         raise LectureRefusee(resultat.anomalies)
     empreinte, taille = empreinte_fichier(chemin)
@@ -90,6 +96,18 @@ def enregistrer(cx, chemin: str | Path, lecture: LectureLue) -> Enregistrement:
     return Enregistrement(document_id, lecture_id, document_cree, resultat.signalements)
 
 
+def _pas_encore_enregistrable(lecture: LectureLue) -> list[Constat]:
+    """Les blocs reconnus et les marques attendent la migration 008 (tables `reponse_outil` et `marque`, colonne
+    `bloc.reponse_outil_id`) : refusés clairement plutôt qu'écrits à moitié."""
+    constats = []
+    for page in lecture.pages:
+        for j, bloc in enumerate(page.blocs, start=1):
+            if bloc.source_texte == "reconnu" or any(li.marques for li in bloc.lignes):
+                constats.append(Constat(f"page {page.numero}, bloc {j}", "bloc reconnu ou marques : pas encore "
+                                        "enregistrables (migration 008 à venir)"))
+    return constats
+
+
 def _page(cx, lecture_id: int, page: PageLue) -> None:
     page_id = cx.execute(
         "INSERT INTO page (lecture_id, numero, largeur, hauteur, rotation) VALUES (%s, %s, %s, %s, %s) RETURNING id",
@@ -109,14 +127,11 @@ def _ids(cur) -> list[int]:
 
 def _bloc(cx, page_id: int, ordre: int, bloc: BlocLu) -> None:
     r = bloc.rectangle
-    # Provisoire, jusqu'à ce que la lecture en mémoire dise l'outil et la source de chaque bloc (décision 28) : la
-    # règle de la migration 007 pour les blocs d'avant, l'outil de la lecture et le texte natif (rien pour une image).
-    source = None if bloc.type_bloc == "image" else "natif"
     bloc_id = cx.execute(
         "INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte)"
-        " SELECT p.id, %s, %s, %s, %s, %s, %s, %s, l.outil, l.version_outil, %s"
-        " FROM page p JOIN lecture l ON l.id = p.lecture_id WHERE p.id = %s RETURNING id",
-        (ordre, bloc.type_bloc, bloc.zone, r.x0, r.y0, r.x1, r.y1, source, page_id)).fetchone()[0]
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+        (page_id, ordre, bloc.type_bloc, bloc.zone, r.x0, r.y0, r.x1, r.y1, bloc.outil, bloc.version_outil,
+         bloc.source_texte)).fetchone()[0]
     with cx.cursor() as cur:
         if bloc.lignes:
             cur.executemany(
