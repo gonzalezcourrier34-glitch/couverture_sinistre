@@ -152,16 +152,23 @@ du projet). Vérité tranchée à la main : aucune page scannée ; 22 images, do
 un jugement à l'aveugle de 288 blocs (`data/lecture/verite-blocs-hij.prive.json`) : les 144 blocs envoyés en
 reconnaissance par P3 ou P4, mélangés à 144 blocs non envoyés tirés au hasard (graine 20261204), sans dire lesquels.
 212 pages, 5 777 blocs de texte. **Échoué** (critère 1).
-- **Critère 1, aucun bloc natif propre envoyé en reconnaissance : échoué.** P3 envoie 144 blocs, tous dans H ; 122
-  sont jugés propres, 22 abîmés. P4 n'envoie rien. Cause : un seul caractère, U+F0EB (zone privée d'Unicode), 219
+- **Critère 1, aucun bloc natif propre envoyé en reconnaissance : échoué.** P3 envoie 144 blocs, tous dans H ; les
+  144 ont des lettres justes (22 avaient d'abord été marqués « abîmés », tous pour l'ordre d'un tableau, voir plus
+  bas). P4 n'envoie rien. Cause : un seul caractère, U+F0EB (zone privée d'Unicode), 219
   fois : un pictogramme de punaise de la police Webdings, que H place dans ses phrases comme repère. PyMuPDF ne rend
   pas d'espace autour de lui : il tombe « au milieu d'un mot », et P3 le compte.
 - **Critère 2, pages scannées : non testé** (aucun PDF scanné dans cette série). Il reste ouvert.
 - **Critère 3, images avec texte reconnues : réussi** (84 placements sur 84).
 - **Critère 4, images sans texte reconnues : réussi** (0 placement sur 22).
-- **Blocs jugés abîmés** : 22 parmi les envoyés, 11 parmi les non envoyés (sur 144 tirés). Selon Stéphane, ce sont
-  surtout des tableaux dont le texte extrait met les cases à la suite, et non comme dans le tableau : un défaut
-  d'ordre de lecture, que P3 et P4 ne cherchent pas. Le partage entre ce défaut et des lettres fausses reste à faire.
+- **Blocs marqués « abîmés » : 33** (22 envoyés, 11 non envoyés sur 144 tirés). Selon Stéphane, après l'export, tous
+  le sont pour une seule raison : un tableau dont le texte extrait met les cases à la suite, et non comme dans le
+  tableau. Les mots y sont justes. Selon la définition écrite sur la page de jugement (lettres ou mots faux), **aucun
+  bloc n'a de texte abîmé** : P3 n'attrape aucun vrai défaut, et le sondage des 144 blocs non envoyés n'en trouve
+  aucun raté. L'ordre des tableaux relève de la mesure de structure (partie 2) : 11 tableaux mal ordonnés sur 144
+  blocs tirés au hasard.
+- **Bilan de P3 sur dix CG (A à J)** : jamais déclenché sur A à D ; 789 blocs de E (puces Wingdings) et 144 de H
+  (punaise Webdings), tous propres. Aucun texte réellement abîmé trouvé : le défaut qu'il vise (police sans table de
+  correspondance) n'est présent dans aucune de ces CG.
 - PP-OCR, pour P1 : 89 pages lues, 2 minutes en tout.
 
 **3 déc. 2026, soir : la première passe vérifiée bloc par bloc sur trois CG jamais vues (E, F, G)** (P1 et P4
