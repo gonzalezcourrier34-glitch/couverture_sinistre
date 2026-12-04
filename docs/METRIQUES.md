@@ -146,6 +146,23 @@ Les plus récentes d'abord. Les premières sont les mesures qui comptent : les d
 code figé, une seule fois. Dessous, l'historique complet de la chaîne de règles depuis le 17 novembre : il n'est pas à
 lire d'un trait, il sert à retrouver ce qu'une modification a déplacé.
 
+**3 déc. 2026, soir : la première passe vérifiée bloc par bloc sur trois CG jamais vues (E, F, G)** (P1 et P4
+réécrits, P2 et P3 inchangés, décision 28 de `bdd/SCHEMA.md` ; critères validés avant, script jetable, rien dans le
+code du projet). Vérité tranchée à la main (`data/lecture/verite-premiere-passe.prive.json`) : aucune page scannée ;
+9 images différentes, dont une seule avec du texte (E, un paragraphe). 326 pages, 8 320 blocs de texte, 452
+placements d'images. **Échoué** (critère 1).
+- **Critère 1, aucun bloc natif envoyé en reconnaissance : échoué.** 789 blocs de E envoyés par P3 ; aucun dans F et
+  G. Cause : sur 302 936 caractères visibles de E, 1 627 « illisibles », tous des signes de liste : 819 puces carrées
+  (police Wingdings, U+F06E, zone privée d'Unicode) et 808 caractères de contrôle U+0007, toujours juste après la
+  puce (un espacement de 2 points avant le premier mot). Le texte lui-même est propre ; dans un bloc court qui
+  commence par une puce, ces deux signes dépassent 1 %.
+- **Critère 2, toutes les pages scannées envoyées : non mis à l'épreuve** (aucune page scannée dans E, F, G).
+- **Critère 3, toutes les images avec texte reconnues : réussi** (1 sur 1, par P1 réécrit).
+- **Critère 4, au plus 5 % des images sans texte reconnues : réussi** (2 sur 450, 0,4 % : une icône de 7,6 × 5,7
+  points de G, sur deux pages).
+- P4 réécrit (suites de lettres isolées) : aucun bloc envoyé à tort. P2 : aucune page. PP-OCR, pour P1 : 92 pages
+  lues, 1,3 s par page en moyenne.
+
 **3 déc. 2026 : la première passe, natif ou à reconnaître (contrôles P1 à P4 de la décision 28 de
 `bdd/SCHEMA.md`)** (critères écrits avant, script jetable, toutes les pages de A, B, C et D, rien dans le code du
 projet). Vérité : A, B et D natifs ; dans C, 7 pages scannées (4, 6, 7, 8, 31, 36, 53), les autres natives. Critère :
