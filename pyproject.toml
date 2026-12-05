@@ -40,7 +40,7 @@ testpaths = ["tests"]
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["frontend", "perso"]
+extend-exclude = ["frontend", "perso", "essais"]  # essais/ : scripts jetables gardés comme trace, tels quels
 src = ["src", "tests"]
 
 [tool.ruff.lint]

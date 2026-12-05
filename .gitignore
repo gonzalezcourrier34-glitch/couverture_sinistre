@@ -11,6 +11,7 @@ data/mlflow/
 
 #les dossiers persos
 perso/
+inspiration/
 garde/.venv/
 data/debug/
 # Les vrais noms et liens des CG (anonymisation, DEMARCHE 7.70)
@@ -19,5 +20,7 @@ data/contrats/SOURCES.prive.md
 data/contrats/*.prive.*
 # Les références de lecture tranchées à la main : elles contiennent du texte et des images des CG
 data/lecture/*.prive.*
+# Les sorties des essais (blocs, images de pages, vérités) : texte et images des CG ; les scripts sont dans essais/
+data/essais/
 # Les secrets de l'image en ligne (DEMARCHE 7.161) ; le modèle enligne.env.exemple, lui, est versionné
 deploiement/*.env
