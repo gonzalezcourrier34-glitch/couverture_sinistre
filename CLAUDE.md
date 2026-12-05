@@ -31,7 +31,7 @@ Autres paquets de `src/couverture/` : `contrat/` (PDF → clauses, anonymisation
 
 Vocabulaire des faits : `regles/vocabulaire/commun.json` + un fichier par contrat. Toute variable utilisée par une règle doit y exister.
 
-Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et la refonte, dans `data/jeux_cas/` : `golden/` (golden set ; partage apprentissage/test dans `golden/partage.json`), `mise_au_point/`, jeux de mesure `<jeu>/` (« quatre », « cinq »… « dix ») dont certains ne doivent être lus qu'au moment d'une mesure finale (`--mesure-finale`) ; rapports de bancs dans `data/bancs/`.
+Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et la refonte, dans `data/jeux_cas/` : `golden/` (golden set ; partage apprentissage/test dans `golden/partage.json`), `mise_au_point/`, jeux de mesure `<jeu>/` (« quatre », « cinq »… « dix ») dont certains ne doivent être lus qu'au moment d'une mesure finale (`--mesure-finale`) ; rapports de bancs de la v4 dans `data/v4/bancs/`.
 
 ## Conventions à respecter
 

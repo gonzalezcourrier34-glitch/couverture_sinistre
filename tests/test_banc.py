@@ -213,7 +213,7 @@ def test_commande_banc_regles_sans_swipl(monkeypatch, capsys, tmp_path):
     monkeypatch.setattr(prolog, "swipl", lambda: None)
     code = cli.main(["--donnees", str(tmp_path), "banc", "--contrat", CONTRAT, "--couches", "regles"])
     sortie = capsys.readouterr().out
-    assert "SWI-Prolog absent" in sortie and code == 0 and list((tmp_path / "bancs").glob("*.md"))
+    assert "SWI-Prolog absent" in sortie and code == 0 and list((tmp_path / "v4" / "bancs").glob("*.md"))
 
 
 def test_fiche_de_validation():

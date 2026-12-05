@@ -4,7 +4,7 @@
     regles/cas/golden/<contrat>.jsonl                           les faits « idéaux » de chaque cas
     data/jeux_cas/golden/version.json                                    version et empreinte : le banc est figé
     data/jeux_cas/golden/seuils.json                                     les portes (seuils à franchir)
-    data/bancs/<date>-<contrat>-<méthode>.{json,md}             chaque passage, pour comparer dans le temps
+    data/v4/bancs/<date>-<contrat>-<méthode>.{json,md}          chaque passage, pour comparer dans le temps
 
 Trois couches, pour savoir **où** une erreur naît :
   1. règles : les faits idéaux passent dans le moteur Prolog, sans modèle. Une erreur ici est une erreur
@@ -487,9 +487,9 @@ def passer(donnees: Path, contrat_id: str, methode: str, couches: list[str], rep
 
 
 def enregistrer(donnees: Path, resultat: dict, dossier: Path | None = None) -> tuple[Path, Path]:
-    """Écrit le passage dans `data/bancs` : le JSON complet et le rapport Markdown. Le nom porte la date, le contrat,
+    """Écrit le passage dans `data/v4/bancs` : le JSON complet et le rapport Markdown. Le nom porte la date, le contrat,
     le modèle, le jeu et la partie ; le rapport se compare au dernier passage de même configuration."""
-    dossier = dossier or Path(donnees) / "bancs"
+    dossier = dossier or Path(donnees) / "v4" / "bancs"
     dossier.mkdir(parents=True, exist_ok=True)
     modele = (resultat.get("modele") or "").split(":")[-1].replace("-latest", "")
     nom = f"{datetime.now():%Y%m%d-%H%M%S}-{resultat['contrat']}-{resultat['methode']}" + (f"-{modele}" if modele else "") \
