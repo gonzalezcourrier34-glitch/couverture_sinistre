@@ -96,11 +96,21 @@ franchise.
   **aucune ligne manquante, aucune erreur grave** (chiffre, `€`, `%` : tolérance zéro sur l'argent) ; 2 % pour N5
   quand il sera mesuré ;
 - O : au plus **2 %** de lignes à déplacer ;
-- G : **tous les tableaux trouvés**, au plus 1 faux tableau ; GriTS-Top **au moins 0,95** pour chaque tableau
-  (assoupli, décision de Stéphane : une case fusionnée ratée sans effet sur les valeurs ne doit pas recaler un outil,
-  puisque C mesure ce qui compte). La valeur 0,95 est vérifiée avant la mesure sur les 3 grilles d'essai écrites à
-  la main : une case fusionnée ratée dans un tableau de 5 × 6 doit passer ; une rangée décalée doit échouer. Si ce
-  n'est pas le cas, la valeur est revue **avant** le tirage, avec l'accord de Stéphane ;
+- G : **tous les tableaux trouvés**, au plus 1 faux tableau ; et pour chaque tableau, les **deux** conditions :
+  - **même nombre de rangées et de colonnes** que la grille vraie (positions de la grille, cases fusionnées
+    comprises), exactement : une rangée ou une colonne perdue ou ajoutée échoue toujours, quelle que soit la taille
+    du tableau (décision de Stéphane, 5 déc. 2026, après la vérification ci-dessous) ;
+  - GriTS-Top **au moins 0,95** (assoupli, décision de Stéphane : une case fusionnée ratée sans effet sur les valeurs
+    ne doit pas recaler un outil, puisque C mesure ce qui compte).
+
+  **Vérification du seuil, faite avant le tirage** (`grits_essai.py`, grilles inventées, sans texte de CG ; grille
+  vraie de 5 × 6 avec deux cases fusionnées) : copie exacte 1,000 ; une case d'en-tête sur 2 colonnes rendue en 2
+  cases 0,967 (passe) ; deux rangées confondues en une 0,889 (échoue) ; une case sur 2 rangées rendue une rangée trop
+  haut 0,944 (échoue, de justesse). Les 3 essais prévus sont conformes ; 0,95 est gardé. **Limite constatée** : le
+  score dépend de la taille du tableau. À 15 rangées, deux rangées confondues donnent 0,966 et passeraient le seuil
+  seul : c'est la raison de la règle de compte. Elle ne rattrape pas une case fusionnée décalée dans un grand
+  tableau (0,972 à 10 rangées), et une case d'en-tête ratée sur 3 colonnes ou plus échoue dans un petit (0,933).
+  GriTS-Top ne voit que la forme de la grille : un contenu glissé d'une rangée à l'autre relève de C ;
 - C : **toutes les cases justes** (tolérance zéro sur l'argent : une case fausse, c'est citer le plafond d'une autre
   garantie) ;
 - T : **tous les titres de niveau 1 et 2 trouvés** ; au plus 1 faux titre par page.
