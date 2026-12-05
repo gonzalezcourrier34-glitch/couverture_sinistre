@@ -170,7 +170,7 @@ def test_exemples_ajoutes_conformes_et_loin_des_cas_de_mesure():
 def test_seuls_les_exemples_valides_entrent_dans_la_banque(tmp_path):
     donnees = tmp_path / "data"
     shutil.copytree(DONNEES / "jeux_cas" / "golden", donnees / "jeux_cas" / "golden")
-    shutil.copytree(DONNEES / "lecture", donnees / "lecture")
+    shutil.copytree(DONNEES / "v4" / "lecture", donnees / "v4" / "lecture")
     ex = {"id": "ex-x1", "contrat": "c", "declaration": "Mon perroquet s'est envolé par la lucarne du grenier et n'est jamais revenu.",
           "faits": {"evenement": ["autre"], "bien": ["animal"], "lieu": ["grenier"]}, "statut": "propose"}
     hors = ex | {"id": "ex-x2", "faits": {"evenement": ["autre"], "cause_eau": "gel"}}
@@ -187,13 +187,13 @@ def test_seuls_les_exemples_valides_entrent_dans_la_banque(tmp_path):
 
 def test_une_ressemblance_declaree_ne_bloque_pas_mais_elle_seule(tmp_path):
     """7.185. Un exemple antérieur à un jeu écrit à l'aveugle peut lui ressembler par hasard : le couple est déclaré
-    dans lecture/proches_declares.json, pas effacé. Tout autre exemple trop proche reste refusé."""
+    dans v4/lecture/proches_declares.json, pas effacé. Tout autre exemple trop proche reste refusé."""
     import shutil
 
-    shutil.copytree(DONNEES / "lecture", tmp_path / "lecture")
+    shutil.copytree(DONNEES / "v4" / "lecture", tmp_path / "v4" / "lecture")
     for nom in ("golden", "aveugle", "ferme"):
         shutil.copytree(DONNEES / "jeux_cas" / nom, tmp_path / "jeux_cas" / nom)
     assert ("ex-d14", "av-d13") in exemples.proches_declares(tmp_path)
     assert exemples.controler_ajoutes(tmp_path) == []
-    (tmp_path / "lecture" / "proches_declares.json").write_text("[]", encoding="utf-8")
+    (tmp_path / "v4" / "lecture" / "proches_declares.json").write_text("[]", encoding="utf-8")
     assert any("ex-d14" in p and "av-d13" in p for p in exemples.controler_ajoutes(tmp_path))

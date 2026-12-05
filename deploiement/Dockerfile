@@ -37,7 +37,7 @@ COPY config ./config
 COPY regles ./regles
 # Installation « éditable » : le code cherche regles/ et config/ à côté de src/, donc dans /app.
 RUN pip install --no-cache-dir -e .
-COPY data/lecture ./data/lecture
+COPY data/v4/lecture ./data/v4/lecture
 COPY --from=donnees /prep/base.sqlite ./data/base.sqlite
 COPY --from=ecran /ecran/dist/couverture-front/browser ./ecran
 # Le journal des analyses sort aussi sur la sortie standard : la base du conteneur ne survit pas à un réveil.

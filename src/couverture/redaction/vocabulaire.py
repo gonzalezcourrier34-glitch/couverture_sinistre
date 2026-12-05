@@ -129,8 +129,8 @@ def fusionner_variables(ancienne: str, nouvelle: str, donnees: Path | None = Non
                 impliques[nouvelle] = impliques.pop(ancienne)
                 faits_changes.append(f"{v} = {x} : implique {nouvelle}")
     fichiers = sorted((Path(regles) / "cas").rglob("*.jsonl"))
-    if donnees is not None and (Path(donnees) / "lecture" / "exemples.jsonl").exists():
-        fichiers.append(Path(donnees) / "lecture" / "exemples.jsonl")
+    if donnees is not None and (Path(donnees) / "v4" / "lecture" / "exemples.jsonl").exists():
+        fichiers.append(Path(donnees) / "v4" / "lecture" / "exemples.jsonl")
     for f in fichiers:
         lignes, n = [], 0
         brut = f.read_bytes().decode("utf-8")

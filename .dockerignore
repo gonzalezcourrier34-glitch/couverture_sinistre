@@ -11,7 +11,9 @@ frontend/dist
 frontend/.angular
 data/debug
 data/mlflow
-data/bancs
+data/v4/bancs
+data/lecture
+data/essais
 data/contrats/*.prive.*
 deploiement/*.env
 regles/propositions

@@ -126,7 +126,7 @@ def evenements(faits: dict) -> list[str]:
 
 def banque(donnees: Path) -> list[dict]:
     """Les exemples : les cas de mise au point, jamais un cas de test, ni une déclaration identique à un cas de test ;
-    et les exemples ajoutés (`data/lecture/exemples.jsonl`) une fois validés (7.144)."""
+    et les exemples ajoutés (`data/v4/lecture/exemples.jsonl`) une fois validés (7.144)."""
     p = charger_partage(donnees)
     test = set(p["test"])
     tous = cas_golden(donnees)
@@ -150,8 +150,8 @@ MOTS_VIDES = set("le la les un une des de du et ou a au aux en dans par pour sur
 
 
 def chemin_ajoutes(donnees: Path) -> Path:
-    """Le fichier des exemples ajoutés à la main (`lecture/exemples.jsonl`)."""
-    return Path(donnees) / "lecture" / "exemples.jsonl"
+    """Le fichier des exemples ajoutés à la main (`v4/lecture/exemples.jsonl`)."""
+    return Path(donnees) / "v4" / "lecture" / "exemples.jsonl"
 
 
 def exemples_ajoutes(donnees: Path) -> list[dict]:
@@ -185,10 +185,10 @@ def cas_de_mesure(donnees: Path) -> list[dict]:
 
 def proches_declares(donnees: Path) -> set[tuple[str, str]]:
     """Les couples (exemple, cas de mesure) qui se ressemblent et qu'on a déclarés au lieu de les effacer
-    (`lecture/proches_declares.json`). Le cas d'usage : un jeu écrit à l'aveugle après la banque d'exemples peut
+    (`v4/lecture/proches_declares.json`). Le cas d'usage : un jeu écrit à l'aveugle après la banque d'exemples peut
     tomber par hasard sur une déclaration voisine d'un exemple. Retirer l'exemple changerait la lecture déjà mesurée,
     retirer le cas retoucherait le jeu après la mesure : on garde les deux, et on le dit à côté des chiffres."""
-    chemin = Path(donnees) / "lecture" / "proches_declares.json"
+    chemin = Path(donnees) / "v4" / "lecture" / "proches_declares.json"
     if not chemin.exists():
         return set()
     return {(d["exemple"], d["cas"]) for d in json.loads(chemin.read_text(encoding="utf-8"))}

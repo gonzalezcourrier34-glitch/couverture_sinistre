@@ -2,8 +2,8 @@
 
 Le site v4 est arrêté depuis le 5 déc. 2026 (archive : étiquette Git `v4-archive`) ; son code reste dans la branche
 `refonte` pour l'instant. Ce fichier classe les données en trois : **partagé** (sert à la v4 et servira à la refonte),
-**refonte**, **v4 seulement**. Le rangement se fait par étapes (`git mv`, aucune suppression) : la colonne
-« Destination » dit où chaque dossier va ; elle devient l'emplacement une fois l'étape faite.
+**refonte**, **v4 seulement**. Le rangement a été fait en cinq étapes le 5 déc. 2026 (`git mv`, aucune
+suppression, un commit par étape) ; « reste (plus tard) » marque ce qui n'a pas encore bougé.
 
 | Emplacement | Contenu | Classe | Suivi par Git | Destination |
 |---|---|---|---|---|
@@ -18,7 +18,7 @@ Le site v4 est arrêté depuis le 5 déc. 2026 (archive : étiquette Git `v4-arc
 | `essais/` | Sorties des essais de la refonte (blocs lus, images de pages) ; les scripts sont dans `essais/` à la racine | refonte | non (privé) | reste |
 | `v4/bancs/` | Rapports des bancs de la v4 | v4 | oui (sauf les plus récents) | fait (étape 3) |
 | `v4/profils/` | Profils de lecture des PDF par assureur (ingestion v4) | v4 | oui | fait (étape 4) |
-| `lecture/exemples.jsonl`, `lecture/proches_declares.json` | Exemples de lecture de la chaîne de règles | v4 | oui | `v4/lecture/` |
+| `v4/lecture/exemples.jsonl`, `v4/lecture/proches_declares.json` | Exemples de lecture de la chaîne de règles | v4 | oui | fait (étape 5) |
 | `v4/externes/` | LegalBench (essai du 18 nov.) | v4 | oui | fait (étape 2) |
 | `v4/libre/` | Déclarations libres | v4 | oui | fait (étape 2) |
 | `base.sqlite` | Base SQLite de la v4 | v4 | non | reste (plus tard) |

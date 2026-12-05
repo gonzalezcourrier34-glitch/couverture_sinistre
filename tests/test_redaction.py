@@ -755,8 +755,8 @@ def test_fusionner_deux_variables_qui_posent_la_meme_question(tmp_path, monkeypa
     monkeypatch.setattr(prolog, "MOTEUR", regles / "moteur.pl")
     monkeypatch.setattr(prolog, "VOCABULAIRE", regles / "vocabulaire")
     donnees = tmp_path / "data"
-    (donnees / "lecture").mkdir(parents=True)
-    (donnees / "lecture" / "exemples.jsonl").write_text(
+    (donnees / "v4" / "lecture").mkdir(parents=True)
+    (donnees / "v4" / "lecture" / "exemples.jsonl").write_text(
         json.dumps({"id": "x", "faits": {"evenement": ["tempete"], "vent_100_kmh": "oui"}}) + "\n", encoding="utf-8")
     voc = prolog.vocabulaire()
     b, d = "assureur-b-habitation-2017", "assureur-d-habitation-2026"
@@ -776,7 +776,7 @@ def test_fusionner_deux_variables_qui_posent_la_meme_question(tmp_path, monkeypa
     assert "vent_80_kmh_irm" in prolog.variables_employees(d) and "vent_100_kmh" not in prolog.variables_employees(d)
     octets_apres = (regles / f"{d}.pl").read_bytes()
     assert octets_apres.count(b"\r\n") == octets_avant.count(b"\r\n"), "les fins de ligne des règles ne bougent pas"
-    assert json.loads((donnees / "lecture" / "exemples.jsonl").read_text(encoding="utf-8"))["faits"] == {
+    assert json.loads((donnees / "v4" / "lecture" / "exemples.jsonl").read_text(encoding="utf-8"))["faits"] == {
         "evenement": ["tempete"], "vent_80_kmh_irm": "oui"}
     assert redaction.mal_rangees() == []
     with pytest.raises(ValueError, match="mêmes valeurs"):

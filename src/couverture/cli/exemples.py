@@ -20,7 +20,7 @@ def ajouter(sous) -> None:
     p.add_argument("-k", type=int, default=4)
     p.add_argument("--seuil", type=float, default=None, help="Avec --proches : score minimal (défaut : exemples.SEUIL)")
     p.add_argument("--valider", metavar="IDS", help="Valider des exemples ajoutés après relecture : « tout », ou des "
-                   "identifiants séparés par des virgules (data/lecture/exemples.jsonl)")
+                   "identifiants séparés par des virgules (data/v4/lecture/exemples.jsonl)")
     p.add_argument("--retirer", metavar="IDS", help="Retirer des exemples ajoutés (identifiants séparés par des virgules)")
     p.set_defaults(executer=executer)
 
@@ -60,7 +60,7 @@ def executer(a, base: Base, donnees: Path) -> int:
         ajoutes = exemples.exemples_ajoutes(donnees)
         if ajoutes:
             valides = sum(x.get("statut") == exemples.VALIDE for x in ajoutes)
-            print(f"Exemples ajoutés : {valides} validés, {len(ajoutes) - valides} à relire (data/lecture/exemples.jsonl).")
+            print(f"Exemples ajoutés : {valides} validés, {len(ajoutes) - valides} à relire (data/v4/lecture/exemples.jsonl).")
         for probleme in exemples.controler_ajoutes(donnees):
             print(f"  ! {probleme}")
     return 0
