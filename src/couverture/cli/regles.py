@@ -19,7 +19,7 @@ def ajouter(sous) -> None:
     p.add_argument("--contrat", required=True)
     p.add_argument("--faits", help="Décider un cas : JSON des faits, ex. '{\"evenement\": \"vol\", \"lieu\": [\"cave\"]}'")
     p.add_argument("--jeu", choices=list(JEUX), default="mise_au_point",
-                   help="Cas de mise au point (défaut), de validation (data/validation) ou des garanties rédigées par le modèle (data/redaction)")
+                   help="Cas de mise au point (défaut), de validation (data/jeux_cas/validation) ou des garanties rédigées par le modèle (data/redaction)")
     p.add_argument("--ranger", action="store_true",
                    help="Ranger le vocabulaire : commun.json, et un fichier par contrat pour ce que lui seul emploie")
     p.add_argument("--fusionner", metavar="ANCIENNE:NOUVELLE",

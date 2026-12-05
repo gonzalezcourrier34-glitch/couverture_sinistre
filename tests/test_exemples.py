@@ -13,8 +13,8 @@ DONNEES = Path(__file__).resolve().parents[1] / "data"
 
 @pytest.fixture
 def donnees(tmp_path):
-    (tmp_path / "golden").mkdir()
-    shutil.copy(DONNEES / "golden" / "sinistres.jsonl", tmp_path / "golden" / "sinistres.jsonl")
+    (tmp_path / "jeux_cas" / "golden").mkdir(parents=True)
+    shutil.copy(DONNEES / "jeux_cas" / "golden" / "sinistres.jsonl", tmp_path / "jeux_cas" / "golden" / "sinistres.jsonl")
     return tmp_path
 
 
@@ -169,7 +169,7 @@ def test_exemples_ajoutes_conformes_et_loin_des_cas_de_mesure():
 
 def test_seuls_les_exemples_valides_entrent_dans_la_banque(tmp_path):
     donnees = tmp_path / "data"
-    shutil.copytree(DONNEES / "golden", donnees / "golden")
+    shutil.copytree(DONNEES / "jeux_cas" / "golden", donnees / "jeux_cas" / "golden")
     shutil.copytree(DONNEES / "lecture", donnees / "lecture")
     ex = {"id": "ex-x1", "contrat": "c", "declaration": "Mon perroquet s'est envolé par la lucarne du grenier et n'est jamais revenu.",
           "faits": {"evenement": ["autre"], "bien": ["animal"], "lieu": ["grenier"]}, "statut": "propose"}
@@ -190,8 +190,9 @@ def test_une_ressemblance_declaree_ne_bloque_pas_mais_elle_seule(tmp_path):
     dans lecture/proches_declares.json, pas effacé. Tout autre exemple trop proche reste refusé."""
     import shutil
 
-    for nom in ("lecture", "golden", "aveugle", "ferme"):
-        shutil.copytree(DONNEES / nom, tmp_path / nom)
+    shutil.copytree(DONNEES / "lecture", tmp_path / "lecture")
+    for nom in ("golden", "aveugle", "ferme"):
+        shutil.copytree(DONNEES / "jeux_cas" / nom, tmp_path / "jeux_cas" / nom)
     assert ("ex-d14", "av-d13") in exemples.proches_declares(tmp_path)
     assert exemples.controler_ajoutes(tmp_path) == []
     (tmp_path / "lecture" / "proches_declares.json").write_text("[]", encoding="utf-8")

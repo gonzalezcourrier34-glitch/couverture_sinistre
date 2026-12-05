@@ -20,7 +20,7 @@ RACINE = Path(__file__).resolve().parents[1]
 CONTRAT = "assureur-a-habitation-2025"
 REGLES = RACINE / "regles" / f"{CONTRAT}.pl"
 CAS = RACINE / "regles" / "cas" / f"{CONTRAT}.jsonl"
-ANNOTATIONS = RACINE / "data" / "annotations" / f"{CONTRAT}.jsonl"
+ANNOTATIONS = RACINE / "data" / "jeux_cas" / "mise_au_point" / "annotations" / f"{CONTRAT}.jsonl"
 CAS_VALIDATION = RACINE / "regles" / "cas" / "validation" / f"{CONTRAT}.jsonl"
 
 

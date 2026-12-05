@@ -6,7 +6,7 @@ import pytest
 from couverture.contrat.base import Base
 from couverture.contrat.chargement import charger_lignes
 from couverture.contrat.controle_decoupage import controler
-from couverture.mesure.evaluation import charger_cas
+from couverture.mesure.evaluation import charger_cas, fichiers_jeu
 from couverture.contrat.ingestion import ingerer_dossier, ingerer_fichier
 from couverture.llm import extraire_json
 from couverture.models import Decision, TypeClause
@@ -139,7 +139,7 @@ def test_extraire_json_bloc_markdown():
 # --- Évaluation ----------------------------------------------------------------
 
 def test_jeu_de_test_coherent():
-    cas = charger_cas(DONNEES / "sinistres.jsonl", DONNEES / "annotations" / "fictif-habitat-serein.jsonl")
+    cas = charger_cas(*fichiers_jeu(DONNEES, "fictif-habitat-serein"))
     assert len(cas) == 14
     assert {"velo-01", "bougie-01"} <= {c["id"] for c in cas}  # les deux cas du recruteur
 

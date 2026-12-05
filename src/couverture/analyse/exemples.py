@@ -7,7 +7,7 @@ vocabulaire. Rien n'est encore branché dans l'analyse : d'abord la banque, et u
 
 Le partage protège la mesure. Un cas « test » ne sert jamais à corriger le vocabulaire ni les règles, et n'entre
 jamais dans la banque : sinon le banc mesurerait ce qu'on a appris. Le partage est figé dans
-`data/lecture/partage.json` ; un cas ajouté plus tard est tiré au sort par son identifiant (une empreinte, pas le
+`data/jeux_cas/golden/partage.json` ; un cas ajouté plus tard est tiré au sort par son identifiant (une empreinte, pas le
 hasard : le même cas tombe toujours du même côté), sans déplacer les anciens.
 
     couverture exemples --partager             fige le partage (les cas déjà partagés ne bougent pas)
@@ -31,7 +31,7 @@ import sqlite3
 from array import array
 from pathlib import Path
 
-from ..mesure.evaluation import JEUX_FERMES, lire_jsonl
+from ..mesure.evaluation import JEUX_FERMES, dossier_jeux, lire_jsonl
 from . import prolog
 
 PARTIES = ("mise_au_point", "test")
@@ -52,12 +52,12 @@ CREATE TABLE IF NOT EXISTS exemples (
 
 def chemin_partage(donnees: Path) -> Path:
     """Le fichier du partage des cas entre mise au point et test."""
-    return Path(donnees) / "lecture" / "partage.json"
+    return dossier_jeux(donnees) / "golden" / "partage.json"
 
 
 def cas_golden(donnees: Path) -> list[dict]:
     """Les cas du golden set qui ont des faits idéaux, tous contrats confondus : id, contrat, déclaration, faits."""
-    sinistres = {s["id"]: s["sinistre"] for s in lire_jsonl(Path(donnees) / "golden" / "sinistres.jsonl")}
+    sinistres = {s["id"]: s["sinistre"] for s in lire_jsonl(dossier_jeux(donnees) / "golden" / "sinistres.jsonl")}
     sortie = []
     for f in sorted((prolog.DOSSIER / "cas" / "golden").glob("*.jsonl")):
         for d in lire_jsonl(f):
@@ -177,8 +177,8 @@ def proximite(a: str, b: str) -> float:
 def cas_de_mesure(donnees: Path) -> list[dict]:
     """Les déclarations qui servent à mesurer : la partie test du golden set et les jeux fermés."""
     test = set(charger_partage(donnees)["test"])
-    sinistres = lire_jsonl(Path(donnees) / "golden" / "sinistres.jsonl")
-    fermes = [Path(donnees) / jeu / "sinistres.jsonl" for jeu in JEUX_FERMES]
+    sinistres = lire_jsonl(dossier_jeux(donnees) / "golden" / "sinistres.jsonl")
+    fermes = [dossier_jeux(donnees) / jeu / "sinistres.jsonl" for jeu in JEUX_FERMES]
     return ([{"id": s["id"], "declaration": s["sinistre"]} for s in sinistres if s["id"] in test]
             + [{"id": s["id"], "declaration": s["sinistre"]} for f in fermes if f.exists() for s in lire_jsonl(f)])
 
@@ -216,7 +216,7 @@ def controler_ajoutes(donnees: Path) -> list[str]:
     ajoutes, problemes = exemples_ajoutes(donnees), []
     mesure = cas_de_mesure(donnees)
     declares = proches_declares(donnees)
-    pris = {s["id"] for s in lire_jsonl(Path(donnees) / "golden" / "sinistres.jsonl")}
+    pris = {s["id"] for s in lire_jsonl(dossier_jeux(donnees) / "golden" / "sinistres.jsonl")}
     vus: set[str] = set()
     for x in ajoutes:
         if x["id"] in vus or x["id"] in pris:

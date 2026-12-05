@@ -190,7 +190,7 @@ def test_deux_lectures_simulees_sur_les_passes(tmp_path):
     from couverture.cli import juger
 
     (tmp_path / "debug").mkdir()
-    jeu = tmp_path / "cinq"
+    jeu = tmp_path / "jeux_cas" / "cinq"
     (jeu / "annotations").mkdir(parents=True)
     (jeu / "sinistres.jsonl").write_text("\n".join(json.dumps({"id": i, "sinistre": "…"}) for i in "abc"),
                                          encoding="utf-8")

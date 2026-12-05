@@ -2,12 +2,12 @@
 
 Deux annotateurs à l'aveugle, d'après le seul texte des conditions générales :
 1. un agent (Claude, sans accès aux règles ni au golden set) écrit les déclarations et sa réponse :
-   `data/ferme/cas_agent.jsonl` ;
+   `data/jeux_cas/ferme/cas_agent.jsonl` ;
 2. un second modèle (Mistral Large) répond aux mêmes déclarations sans voir la première réponse :
-   `uv run python -m couverture.mesure.ferme annoter` → `data/ferme/avis_second.jsonl` ;
-3. `comparer` : les accords entrent dans le jeu ; les désaccords vont dans `data/ferme/arbitrage.csv`, avec les
+   `uv run python -m couverture.mesure.ferme annoter` → `data/jeux_cas/ferme/avis_second.jsonl` ;
+3. `comparer` : les accords entrent dans le jeu ; les désaccords vont dans `data/jeux_cas/ferme/arbitrage.csv`, avec les
    deux réponses et leurs citations, pour un arbitrage sur le texte (colonne `choix` : agent, second, ecarter) ;
-4. `exporter` : `data/ferme/sinistres.jsonl` et `data/ferme/annotations/<contrat>.jsonl`, au format des jeux de
+4. `exporter` : `data/jeux_cas/ferme/sinistres.jsonl` et `data/jeux_cas/ferme/annotations/<contrat>.jsonl`, au format des jeux de
    cas (`evaluation.fichiers_jeu(…, "ferme")`), sans faits idéaux : ils mettraient le vocabulaire des règles
    dans le jeu. Le banc le rejoue en chaîne complète : `couverture banc --jeu ferme`.
 """
@@ -21,9 +21,9 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from .evaluation import JEUX_FERMES
+from .evaluation import JEUX_FERMES, dossier_jeux
 
-DOSSIER = Path("data") / "ferme"
+DOSSIER = dossier_jeux("data") / "ferme"
 
 
 def contrats_des_cas(cas: list[dict]) -> dict[str, str]:
@@ -212,7 +212,7 @@ def main(argv: list[str] | None = None) -> None:
     charger_env(".env")
     p = argparse.ArgumentParser(prog="python -m couverture.mesure.ferme", description=__doc__.splitlines()[0])
     p.add_argument("--jeu", choices=JEUX_FERMES, default="ferme",
-                   help="Le jeu à monter, dans data/<jeu> : ferme, aveugle (le second, 7.185), neuf (le troisième, 7.186), quatre (7.187) ou cinq (7.215)")
+                   help="Le jeu à monter, dans data/jeux_cas/<jeu> : ferme, aveugle (le second, 7.185), neuf (le troisième, 7.186), quatre (7.187) ou cinq (7.215)")
     sous = p.add_subparsers(dest="commande", required=True)
     pa = sous.add_parser("annoter", help="Second avis par un autre modèle, à l'aveugle")
     pa.add_argument("--modele", default="mistral-large-latest")
@@ -221,7 +221,7 @@ def main(argv: list[str] | None = None) -> None:
     sous.add_parser("exporter", help="Écrit le jeu fermé au format du banc")
     a = p.parse_args(argv)
     global DOSSIER
-    DOSSIER = Path("data") / a.jeu
+    DOSSIER = dossier_jeux("data") / a.jeu
     if a.commande == "annoter":
         annoter(a.modele, a.paralleles)
     elif a.commande == "comparer":

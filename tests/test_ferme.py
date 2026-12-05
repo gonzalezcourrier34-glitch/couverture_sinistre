@@ -11,7 +11,7 @@ def ecrire(chemin, lignes):
 
 
 def test_accords_desaccords_arbitrage_et_banc(tmp_path, monkeypatch):
-    d = tmp_path / "ferme"
+    d = tmp_path / "jeux_cas" / "ferme"
     monkeypatch.setattr(ferme, "DOSSIER", d)
     cas = [
         {"id": "f-a01", "contrat": "assureur-a", "declaration": "Incendie de la cuisine.", "attendu": "COUVERT",
@@ -54,9 +54,9 @@ def test_le_second_jeu_ferme_se_monte_et_se_rejoue_comme_le_premier(tmp_path, mo
 
     assert "aveugle" in evaluation.JEUX_FERMES and "aveugle" in evaluation.JEUX
     s, a = evaluation.fichiers_jeu(tmp_path, "assureur-a-habitation-2025", "aveugle")
-    assert s == tmp_path / "aveugle" / "sinistres.jsonl" and a.parent == tmp_path / "aveugle" / "annotations"
+    assert s == tmp_path / "jeux_cas" / "aveugle" / "sinistres.jsonl" and a.parent == tmp_path / "jeux_cas" / "aveugle" / "annotations"
     monkeypatch.chdir(tmp_path)
-    d = tmp_path / "data" / "aveugle"
+    d = tmp_path / "data" / "jeux_cas" / "aveugle"
     cas = [{"id": "av-a01", "contrat": "assureur-a", "declaration": "Incendie de la cuisine.", "attendu": "COUVERT",
             "acceptables": [], "articles": ["2.1"], "citation": "c", "question_attendue": "", "theme": "base", "justification": "j"}]
     ecrire(d / "cas_agent.jsonl", cas)
@@ -68,6 +68,6 @@ def test_le_second_jeu_ferme_se_monte_et_se_rejoue_comme_le_premier(tmp_path, mo
     assert [x["id"] for x in sinistres] == ["av-a01"] and sinistres[0]["source"] == "aveugle"
     cas_banc, etat = banc.charger(tmp_path / "data", "assureur-a-habitation-2025", "aveugle")
     assert etat["jeu"] == "aveugle" and etat["n"] == 1
-    (tmp_path / "data" / "golden").mkdir()
-    ecrire(tmp_path / "data" / "golden" / "sinistres.jsonl", [])
+    (tmp_path / "data" / "jeux_cas" / "golden").mkdir()
+    ecrire(tmp_path / "data" / "jeux_cas" / "golden" / "sinistres.jsonl", [])
     assert "av-a01" in {c["id"] for c in exemples.cas_de_mesure(tmp_path / "data")}

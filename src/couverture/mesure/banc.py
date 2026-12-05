@@ -1,9 +1,9 @@
 """Le banc d'essai : le golden set, rejoué couche par couche, avec des portes à franchir.
 
-    data/golden/sinistres.jsonl, annotations/<contrat>.jsonl   les cas, étiquetés (garantie, thèmes, origine, auteur)
+    data/jeux_cas/golden/sinistres.jsonl, annotations/<contrat>.jsonl   les cas, étiquetés (garantie, thèmes, origine, auteur)
     regles/cas/golden/<contrat>.jsonl                           les faits « idéaux » de chaque cas
-    data/golden/version.json                                    version et empreinte : le banc est figé
-    data/golden/seuils.json                                     les portes (seuils à franchir)
+    data/jeux_cas/golden/version.json                                    version et empreinte : le banc est figé
+    data/jeux_cas/golden/seuils.json                                     les portes (seuils à franchir)
     data/bancs/<date>-<contrat>-<méthode>.{json,md}             chaque passage, pour comparer dans le temps
 
 Trois couches, pour savoir **où** une erreur naît :
@@ -29,7 +29,7 @@ from datetime import datetime
 from pathlib import Path
 
 from ..analyse import lecture, prolog
-from .evaluation import charger_cas, fichiers_jeu, lire_jsonl
+from .evaluation import charger_cas, dossier_jeux, fichiers_jeu, lire_jsonl
 
 JEU = "golden"
 ABREGE = {"COUVERT": "C", "NON_COUVERT": "NC", "INCERTAIN": "?"}
@@ -59,7 +59,7 @@ def empreinte(donnees: Path, contrat_id: str) -> str:
 
 def version(donnees: Path) -> dict:
     """La version figée du golden set (`version.json`) ; vide s'il n'a jamais été figé."""
-    f = Path(donnees) / JEU / "version.json"
+    f = dossier_jeux(donnees) / JEU / "version.json"
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
@@ -73,7 +73,7 @@ def figer(donnees: Path, contrat_id: str, note: str = "") -> dict:
     v = {"version": n, "date": datetime.now().strftime("%Y-%m-%d"),
          "empreintes": {**v.get("empreintes", {}), contrat_id: e},
          "historique": v.get("historique", []) + [f"v{n} ({datetime.now():%Y-%m-%d}) : {note or 'mise à jour'}"]}
-    (Path(donnees) / JEU / "version.json").write_text(json.dumps(v, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    (dossier_jeux(donnees) / JEU / "version.json").write_text(json.dumps(v, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     return v
 
 
@@ -100,7 +100,7 @@ def charger(donnees: Path, contrat_id: str, jeu: str = JEU) -> tuple[list[dict],
 
 def seuils(donnees: Path) -> dict:
     """Les portes du banc (`seuils.json`) : les seuils à franchir, par couche."""
-    f = Path(donnees) / JEU / "seuils.json"
+    f = dossier_jeux(donnees) / JEU / "seuils.json"
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
@@ -435,7 +435,7 @@ def passer(donnees: Path, contrat_id: str, methode: str, couches: list[str], rep
            partie: str = "tout") -> dict:
     """Rejoue le golden set. `pipeline_fabrique()` donne une méthode neuve par exécution ; `decideur`
     remplace SWI-Prolog dans les tests ; `evaluer_fn` remplace evaluation.evaluer. `partie` : les seuls cas de mise
-    au point, ou de test (data/lecture/partage.json, 7.107) ; « tout » par défaut."""
+    au point, ou de test (data/jeux_cas/golden/partage.json, 7.107) ; « tout » par défaut."""
     from .evaluation import evaluer
     from ..analyse.exemples import filtrer
 
@@ -746,13 +746,13 @@ def resume_console(r: dict, md: Path | None = None) -> str:
 def fiche_validation(donnees: Path, contrat_id: str) -> str:
     """Les cas à relire, par garantie : la déclaration, la réponse attendue et la phrase du contrat qui la fonde.
     Pour valider : corriger « attendu » si besoin, et mettre « statut » à « validé par <nom> » dans
-    data/golden/annotations/<contrat>.jsonl, puis `couverture banc --figer "validation"`."""
+    data/jeux_cas/golden/annotations/<contrat>.jsonl, puis `couverture banc --figer "validation"`."""
     cas, etat = charger(donnees, contrat_id)
     L = [f"# Golden set — fiche de validation ({contrat_id}, v{etat.get('version') or '?'}, {etat['n']} cas)", "",
          "Pour chaque cas : la réponse attendue est-elle celle d'un gestionnaire qui lit les conditions générales ? "
          "C = couvert, NC = non couvert, ? = incertain (il manque une information, ou la garantie n'est pas traduite).",
          "Une réponse « acceptable » est tolérée sans être exacte.", "",
-         "Pour valider ou corriger : `data/golden/annotations/" + contrat_id + ".jsonl` (champs `attendu`, `acceptables`, "
+         "Pour valider ou corriger : `data/jeux_cas/golden/annotations/" + contrat_id + ".jsonl` (champs `attendu`, `acceptables`, "
          "`statut` → « validé par … »), puis `uv run couverture banc --contrat " + contrat_id + " --figer \"validation\"`.", ""]
     par_garantie: dict[str, list] = defaultdict(list)
     for c in cas:

@@ -51,7 +51,7 @@ def test_le_reglage_garde_les_premieres_et_coupe_a_l_ecart():
 
 
 def _jeu(dossier_donnees, cas):
-    racine = dossier_donnees / "sept"
+    racine = dossier_donnees / "jeux_cas" / "sept"
     (racine / "annotations").mkdir(parents=True)
     (racine / "sinistres.jsonl").write_text("".join(
         json.dumps({"id": i, "sinistre": d}, ensure_ascii=False) + "\n" for i, d, _ in cas), encoding="utf-8")

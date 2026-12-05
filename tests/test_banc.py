@@ -68,19 +68,19 @@ def test_golden_fige(golden):
 
 
 def test_figer_cree_une_version(tmp_path):
-    shutil.copytree(DONNEES / "golden", tmp_path / "golden")
-    (tmp_path / "golden" / "version.json").unlink()
+    shutil.copytree(DONNEES / "jeux_cas" / "golden", tmp_path / "jeux_cas" / "golden")
+    (tmp_path / "jeux_cas" / "golden" / "version.json").unlink()
     v = banc.figer(tmp_path, CONTRAT, "essai")
     assert v["version"] == 1 and banc.figer(tmp_path, CONTRAT)["version"] == 1, "même contenu, même version"
-    with open(tmp_path / "golden" / "sinistres.jsonl", "a", encoding="utf-8") as f:
+    with open(tmp_path / "jeux_cas" / "golden" / "sinistres.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"id": "x", "sinistre": "x"}) + "\n")
     assert banc.figer(tmp_path, CONTRAT)["version"] == 1, "le cas d'un autre contrat ne change pas celui-ci (7.58)"
-    with open(tmp_path / "golden" / "annotations" / f"{CONTRAT}.jsonl", "a", encoding="utf-8") as f:
+    with open(tmp_path / "jeux_cas" / "golden" / "annotations" / f"{CONTRAT}.jsonl", "a", encoding="utf-8") as f:
         f.write(json.dumps({"sinistre_id": "x", "attendu": "INCERTAIN"}) + "\n")
     assert banc.figer(tmp_path, CONTRAT, "ajout")["version"] == 2
 
 
-@pytest.mark.parametrize("contrat_id", sorted(p.stem for p in (DONNEES / "golden" / "annotations").glob("*.jsonl")))
+@pytest.mark.parametrize("contrat_id", sorted(p.stem for p in (DONNEES / "jeux_cas" / "golden" / "annotations").glob("*.jsonl")))
 def test_regles_seules_justes_pour_chaque_contrat(contrat_id):
     """Pour chaque contrat du golden set, les règles seules, sur les faits idéaux, donnent une réponse attendue
     ou tolérée. Assureur B (7.58) : les cas ont trouvé deux erreurs de traduction que la relecture n'avait pas vues."""
@@ -209,7 +209,7 @@ def test_portes():
 def test_commande_banc_regles_sans_swipl(monkeypatch, capsys, tmp_path):
     from couverture import cli
 
-    shutil.copytree(DONNEES / "golden", tmp_path / "golden")
+    shutil.copytree(DONNEES / "jeux_cas" / "golden", tmp_path / "jeux_cas" / "golden")
     monkeypatch.setattr(prolog, "swipl", lambda: None)
     code = cli.main(["--donnees", str(tmp_path), "banc", "--contrat", CONTRAT, "--couches", "regles"])
     sortie = capsys.readouterr().out

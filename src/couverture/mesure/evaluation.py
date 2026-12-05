@@ -1,7 +1,7 @@
 """Les jeux de cas, et le rejeu d'une chaîne sur un jeu (utilisé par le banc, couche « chaîne »).
 
-- `data/sinistres.jsonl` : les sinistres, indépendants de tout contrat ;
-- `data/annotations/<contrat_id>.jsonl` : pour ce contrat, la décision attendue et les
+- `data/jeux_cas/mise_au_point/sinistres.jsonl` : les sinistres, indépendants de tout contrat ;
+- `data/jeux_cas/mise_au_point/annotations/<contrat_id>.jsonl` : pour ce contrat, la décision attendue et les
   clauses qui doivent être citées ({"sinistre_id", "attendu", "clauses_attendues", "note"}).
   "acceptables" (facultatif) : d'autres décisions défendables quand le contrat seul ne permet pas
   de trancher (une option des conditions particulières, une serrure dont on ne sait pas le type).
@@ -64,28 +64,33 @@ JEUX_JAMAIS_VUS: tuple[str, ...] = ()
 JEUX = ("mise_au_point", "validation", "redaction", "golden", *JEUX_FERMES)
 
 
+def dossier_jeux(donnees: str | Path) -> Path:
+    """Le dossier des jeux de cas (`data/jeux_cas/`), partagés entre la v4 et la refonte (`data/README.md`)."""
+    return Path(donnees) / "jeux_cas"
+
+
 def fichiers_jeu(donnees: str | Path, contrat_id: str, jeu: str = "mise_au_point") -> tuple[Path, Path]:
     """Sinistres et annotations d'un jeu de cas.
-    - mise_au_point : data/sinistres.jsonl, data/annotations/<contrat>.jsonl, les cas qui ont servi à écrire
+    - mise_au_point : data/jeux_cas/mise_au_point/sinistres.jsonl, data/jeux_cas/mise_au_point/annotations/<contrat>.jsonl, les cas qui ont servi à écrire
       les consignes et les règles ;
-    - validation : data/validation/…, des cas écrits après coup, à ne pas utiliser pour corriger
+    - validation : data/jeux_cas/validation/…, des cas écrits après coup, à ne pas utiliser pour corriger
       (sinon ils deviennent des cas de mise au point et il en faut de nouveaux) ;
-    - redaction : data/redaction/…, des cas des garanties dont les règles sont rédigées par le modèle,
+    - redaction : data/jeux_cas/redaction/…, des cas des garanties dont les règles sont rédigées par le modèle,
       écrits d'après le texte du contrat avant la rédaction ;
-    - golden : data/golden/…, le banc d'essai figé (tous les cas, étiquetés), voir `couverture banc` ;
-    - ferme : data/ferme/…, des cas écrits sans voir les règles, par deux annotateurs à l'aveugle (7.79),
+    - golden : data/jeux_cas/golden/…, le banc d'essai figé (tous les cas, étiquetés), voir `couverture banc` ;
+    - ferme : data/jeux_cas/ferme/…, des cas écrits sans voir les règles, par deux annotateurs à l'aveugle (7.79),
       sans faits idéaux : `couverture banc --jeu ferme` ;
-    - aveugle : data/aveugle/…, un second jeu écrit de la même façon (7.185) ; mesuré une fois, puis vu (7.186) ;
-    - neuf : data/neuf/…, le troisième, écrit après les corrections tirées du second ; mesuré une fois, puis vu ;
-    - quatre : data/quatre/…, le quatrième (7.187) ; mesuré une fois (7.207), puis vu ;
-    - cinq : data/cinq/…, le cinquième (7.215), mesuré une fois, puis vu (la stabilité, 7.220) ;
-    - six : data/six/…, le sixième (7.226), mesuré une fois (7.227), puis vu ;
-    - sept : data/sept/…, le septième (7.251), réparti comme les sinistres réels ; mesuré une fois (7.252), puis vu ;
-    - huit : data/huit/…, le huitième (7.256), écrit comme « sept », pour confirmer la v4 ; mesuré (7.268), puis vu ;
-    - dix : data/dix/…, écrit comme « sept » pour la désignation par le sens (7.280) ; mesuré (7.281), puis vu."""
+    - aveugle : data/jeux_cas/aveugle/…, un second jeu écrit de la même façon (7.185) ; mesuré une fois, puis vu (7.186) ;
+    - neuf : data/jeux_cas/neuf/…, le troisième, écrit après les corrections tirées du second ; mesuré une fois, puis vu ;
+    - quatre : data/jeux_cas/quatre/…, le quatrième (7.187) ; mesuré une fois (7.207), puis vu ;
+    - cinq : data/jeux_cas/cinq/…, le cinquième (7.215), mesuré une fois, puis vu (la stabilité, 7.220) ;
+    - six : data/jeux_cas/six/…, le sixième (7.226), mesuré une fois (7.227), puis vu ;
+    - sept : data/jeux_cas/sept/…, le septième (7.251), réparti comme les sinistres réels ; mesuré une fois (7.252), puis vu ;
+    - huit : data/jeux_cas/huit/…, le huitième (7.256), écrit comme « sept », pour confirmer la v4 ; mesuré (7.268), puis vu ;
+    - dix : data/jeux_cas/dix/…, écrit comme « sept » pour la désignation par le sens (7.280) ; mesuré (7.281), puis vu."""
     if jeu not in JEUX:
         raise ValueError(f"jeu inconnu : {jeu}")
-    racine = Path(donnees) / ("" if jeu == "mise_au_point" else jeu)
+    racine = dossier_jeux(donnees) / jeu
     return racine / "sinistres.jsonl", racine / "annotations" / f"{contrat_id}.jsonl"
 
 
