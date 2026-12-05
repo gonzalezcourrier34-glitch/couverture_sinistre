@@ -82,7 +82,7 @@ def fichiers_contrats(dossier: Path) -> list[Path]:
 
 def ingerer_dossier(dossier: str | Path, base: Base, forcer: bool = False, barre=None) -> list[Contrat]:
     """Tous les contrats du dossier, avec les métadonnées de `catalogue.json` et, si le catalogue
-    en désigne un, le profil d'assureur (`<donnees>/profils/<nom>.json`). Les contrats dont le
+    en désigne un, le profil d'assureur (`<donnees>/v4/profils/<nom>.json`). Les contrats dont le
     fichier n'est plus dans le dossier sont retirés de la base : elle reflète le dossier."""
     from .profils import charger_profil
 
@@ -92,7 +92,7 @@ def ingerer_dossier(dossier: str | Path, base: Base, forcer: bool = False, barre
     contrats = []
     for f in fichiers_contrats(dossier):
         meta = catalogue.get(f.name) or {}
-        profil = charger_profil(dossier.parent / "profils", meta.get("profil")) if meta.get("profil") else None
+        profil = charger_profil(dossier.parent / "v4" / "profils", meta.get("profil")) if meta.get("profil") else None
         contrats.append(ingerer_fichier(f, base, meta, forcer=forcer, profil=profil, noms=noms))
         if barre is not None:
             barre.avancer(f.name)

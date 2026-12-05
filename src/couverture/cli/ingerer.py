@@ -28,5 +28,5 @@ def executer(a, base: Base, donnees: Path) -> int:
         for alerte in c.rapport.get("alertes", []):
             print(f"{'':<11} ! {alerte}")
     if any(c.statut != "OK" for c in base.contrats()):
-        print("\nDes contrats sont à vérifier : un profil d'assureur (data/profils/) corrige le découpage.")
+        print("\nDes contrats sont à vérifier : un profil d'assureur (data/v4/profils/) corrige le découpage.")
     return 0

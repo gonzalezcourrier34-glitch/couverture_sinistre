@@ -5,7 +5,7 @@ L'équivalent de `config/sources.yaml` dans SortirIA. Les règles générales de
 autrement (« Les cas non couverts » au lieu de « Exclusions »), on ne touche pas
 au code : on écrit un profil, réutilisé pour toutes les versions de ses contrats.
 
-Un profil est un fichier JSON dans `<donnees>/profils/<nom>.json` :
+Un profil est un fichier JSON dans `<donnees>/v4/profils/<nom>.json` :
 {
   "nom": "assureur-a",
   "intertitres": {"les cas non couverts": "exclusion", "ce que signifient les mots": "definition"},

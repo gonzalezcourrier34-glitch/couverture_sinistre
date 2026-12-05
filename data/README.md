@@ -17,7 +17,7 @@ Le site v4 est arrêté depuis le 5 déc. 2026 (archive : étiquette Git `v4-arc
 | `lecture/*.prive.*` | Vérités annotées par Stéphane pour la refonte (première passe, structure), critères, pages d'annotation | refonte | non (privé) | reste |
 | `essais/` | Sorties des essais de la refonte (blocs lus, images de pages) ; les scripts sont dans `essais/` à la racine | refonte | non (privé) | reste |
 | `v4/bancs/` | Rapports des bancs de la v4 | v4 | oui (sauf les plus récents) | fait (étape 3) |
-| `profils/` | Profils de lecture des PDF par assureur (ingestion v4) | v4 | oui | `v4/profils/` |
+| `v4/profils/` | Profils de lecture des PDF par assureur (ingestion v4) | v4 | oui | fait (étape 4) |
 | `lecture/exemples.jsonl`, `lecture/proches_declares.json` | Exemples de lecture de la chaîne de règles | v4 | oui | `v4/lecture/` |
 | `v4/externes/` | LegalBench (essai du 18 nov.) | v4 | oui | fait (étape 2) |
 | `v4/libre/` | Déclarations libres | v4 | oui | fait (étape 2) |
