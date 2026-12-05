@@ -5,7 +5,8 @@ noms = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
 def valeurs(x):
     if isinstance(x, dict):
         for k, v in x.items():
-            yield from valeurs(v)
+            if k != "par":  # « par » est le remplacement anonyme (« Assureur A »), pas un vrai nom
+                yield from valeurs(v)
     elif isinstance(x, list):
         for v in x:
             yield from valeurs(v)
