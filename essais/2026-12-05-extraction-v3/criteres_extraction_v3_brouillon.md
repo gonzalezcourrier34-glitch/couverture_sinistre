@@ -119,7 +119,9 @@ Chaque seuil est rendu séparément, par niveau : un outil peut être acceptable
   reprendra au moins : la première passe de la décision 28 (natif ou à reconnaître) ; « une seule colonne, ce n'est
   pas un tableau » ; « un titre ou une rangée d'en-tête collé à un tableau en fait partie » ; une **règle des titres**
   fondée sur la taille et la graisse de la police (la reconstruction du plan, chez Shi). Sa description complète est
-  une étape à part, avant le tirage. Elle est mesurée à part des outils bruts.
+  dans `m3.md` (version 1, validée le 5 déc. 2026) : règles R1 à R4, titres par le sommaire natif, puis le
+  numéro, puis le style ; valeurs choisies sans essai ; trace de provenance par bloc ; mise au point sur les 25
+  pages déjà vues, bogues seulement. Elle est mesurée à part des outils bruts.
   C'est la partie que la thèse laisse de côté : elle mesure chaque outil seul, sans chaîne d'outils (3.1), et cite une
   chaîne « outils gratuits d'abord, modèle plus lourd ensuite » comme travail futur (5.6). La chaîne de la décision 28
   (première passe, puis reconnaissance des pages signalées) en est une ; la mesurer avec les mêmes règles que les
