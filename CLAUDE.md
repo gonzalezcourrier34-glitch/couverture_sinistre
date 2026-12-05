@@ -53,7 +53,7 @@ Données : `data/golden/` (golden set ; partage apprentissage/test dans `data/le
 - Avant tout appel payant à Mistral : annoncer une estimation du coût et attendre l'accord.
 - Mesures : les critères sont écrits avant de mesurer ; un jeu de cas déjà vu ne sert pas de mesure.
 - Pas de rustine : corriger la cause, de façon générale.
-- Pas de déploiement ni de nouvelle version du site : le site reste en v4.
+- Le site v4 est arrêté depuis le 5 déc. 2026 (application Azure `couverture-demo` désactivée, rien d'effacé) et archivé sous l'étiquette Git `v4-archive` ; aucune mise en ligne de la refonte sans l'accord de Stéphane. Sur Azure, ne jamais toucher au groupe `sortiria-rg` ni à `sortiria-api` (un autre projet, en ligne).
 - Ne jamais versionner les PDF des assureurs.
 - Avant toute modification : proposer un plan court et attendre la validation de Stéphane. Une étape à la fois.
 - Expliquer chaque changement en termes simples : quoi, pourquoi, et comment le vérifier.

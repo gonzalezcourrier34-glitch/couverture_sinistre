@@ -1,5 +1,7 @@
 # Couverture sinistre
 
+> **Ce README décrit la v4, archivée.** La démonstration en ligne est arrêtée depuis le 5 décembre 2026 ; le code de la v4 est gardé comme premier jet sous l'étiquette Git `v4-archive`. Une refonte est en cours (PostgreSQL et pgvector) : voir [`docs/REFONTE.md`](docs/REFONTE.md). Les écrans, commandes et chiffres ci-dessous sont ceux de la v4.
+
 Dit si un sinistre est couvert par un contrat d'assurance habitation, **pourquoi**, et **sur quelles clauses**. Quand le contrat ne permet pas de trancher, la réponse est **« à préciser »**, avec la question à poser.
 
 > Une réponse assurée sans justification vaut moins qu'un « je ne sais pas » étayé.
@@ -14,7 +16,7 @@ Dit si un sinistre est couvert par un contrat d'assurance habitation, **pourquoi
 
 *L'analyse suivie étape par étape, ici par la chaîne de règles (4 à 5 secondes : lire, vérifier chaque fait, appliquer les règles, confirmer). Par la lecture des clauses, l'écran annonce deux à trois minutes et suit quatre étapes : trouver les chapitres, juger chaque clause, faire contresigner par les règles, décider.*
 
-**Démonstration en ligne** depuis le 23 novembre 2026, sur Azure, derrière un code d'accès donné sur demande. Quatre contrats d'assureurs différents, anonymisés.
+**Démonstration en ligne** du 23 novembre au 5 décembre 2026, sur Azure, derrière un code d'accès donné sur demande ; arrêtée depuis, et archivée comme premier jet sous l'étiquette Git `v4-archive`. Quatre contrats d'assureurs différents, anonymisés.
 
 **Comment ce projet a été fait.** Avec un assistant de code (Claude) : sa part est visible dans chaque commit. Le cadrage, les arbitrages et les décisions sont les miens ; [la démarche](docs/DEMARCHE.md) les garde dans l'ordre, y compris les fois où une mesure m'a donné tort.
 
