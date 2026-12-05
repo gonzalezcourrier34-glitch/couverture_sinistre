@@ -121,7 +121,10 @@ Chaque seuil est rendu séparément, par niveau : un outil peut être acceptable
   fondée sur la taille et la graisse de la police (la reconstruction du plan, chez Shi). Sa description complète est
   dans `m3.md` (version 1, validée le 5 déc. 2026) : règles R1 à R4, titres par le sommaire natif, puis le
   numéro, puis le style ; valeurs choisies sans essai ; trace de provenance par bloc ; mise au point sur les 25
-  pages déjà vues, bogues seulement. Elle est mesurée à part des outils bruts.
+  pages déjà vues, bogues seulement. **Gelée le 5 déc. 2026** : `m3.py`, SHA-256
+  `d2a86470db6bbbb6e292a7f14cbafefa8c6bf6dac85c9343350f6b66ed5a43f8` ;
+  avant de lancer M3 sur les pages tirées, on vérifie que l'empreinte est la même. Elle est mesurée à part des
+  outils bruts.
   C'est la partie que la thèse laisse de côté : elle mesure chaque outil seul, sans chaîne d'outils (3.1), et cite une
   chaîne « outils gratuits d'abord, modèle plus lourd ensuite » comme travail futur (5.6). La chaîne de la décision 28
   (première passe, puis reconnaissance des pages signalées) en est une ; la mesurer avec les mêmes règles que les
