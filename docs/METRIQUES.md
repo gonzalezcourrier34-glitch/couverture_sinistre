@@ -146,6 +146,46 @@ Les plus récentes d'abord. Les premières sont les mesures qui comptent : les d
 code figé, une seule fois. Dessous, l'historique complet de la chaîne de règles depuis le 17 novembre : il n'est pas à
 lire d'un trait, il sert à retrouver ce qu'une modification a déplacé.
 
+**4 déc. 2026 : la structure des pages, PyMuPDF (M1) contre PaddleOCR-VL (M2)** (critères validés avant, version 2 ;
+script jetable, rien dans le code du projet). 25 pages tirées (graine 20261204) : 12 pages natives au hasard (2 de A,
+B, D, E, F, G), 6 pages tirées parmi celles où Stéphane avait vu un tableau mal ordonné (H, I, J), les 7 pages
+scannées de C. Jugées à l'aveugle (pages anonymisées, méthodes appelées « Lecture A / B » dans un ordre tiré) ; vérité
+`data/lecture/verite-structure.prive.json`. Une première exportation a été refusée : presque tous les blocs y
+étaient « juste » d'un coup, en contradiction avec les notes de Stéphane, qui a repris l'annotation. Avant le calcul,
+dans la conversation : ordres écrits en phrases traduits en numéros, nombre de tableaux trouvés corrigé sur 4 lectures
+(dont une faute de frappe, « 16 »). **Échoué : aucune méthode acceptable.**
+- *Légende.* **P1 à P4** : règles « natif ou à reconnaître » de la décision 28 (`bdd/SCHEMA.md`) : P1 image avec du
+  texte, P2 texte invisible (scan), P3 retiré, P4 lettres isolées. **M1** : PyMuPDF, qui lit le texte et les traits du
+  PDF (pages natives seulement). **M2** : PaddleOCR-VL, qui lit l'image de la page. **Mesures**, avec leur seuil : S1
+  découpe des blocs (95 % justes, aucune fusion grave) ; S2 ordre de lecture (au plus 2 % mal placés) ; S3 tableaux
+  trouvés (tous, au plus 1 faux) ; S4 en-têtes et pieds séparés du corps (aucun texte du corps perdu, au plus 5 %
+  laissés) ; S5 texte oublié (aucun) ; S6 durée par page ; S7 grille des tableaux (aucune case mal placée).
+- **M1, pages natives** (424 blocs, 0,7 s/page) : S1 90,8 % de blocs justes et **10 fusions graves** (échec) ; S2
+  **indéterminé** (0 % sans la page H-59, 8,4 % en la comptant au pire : presque aucun bloc n'y est dans l'ordre, et
+  l'ordre n'a pas pu être noté) ; S3 8 tableaux sur 9 trouvés, 1 faux (échec) ; S4 3 en-têtes ou pieds sur 30 laissés
+  dans le corps, 10 % (échec) ; S5 réussi ; S7 7 grilles justes sur 9 (échec). Un tableau de H-59 éclaté en 27 blocs
+  de texte ; les deux tableaux de I-10 imbriqués l'un dans l'autre ; une image sans texte manquée sur G-28.
+- **M2, pages natives** (429 blocs, 112 s/page) : S1 99,5 %, aucune fusion grave (réussi) ; S2 0 % (réussi) ; S3
+  8 tableaux sur 9 trouvés, mais **5 faux tableaux** : tableaux coupés en morceaux ou rendus en double (échec) ; S4
+  réussi ; S5 du texte oublié sur une page (échec) ; S7 9 grilles justes sur 13, 3 tableaux coupés et 1 grille mal
+  placée (échec).
+- **M2, pages scannées** (273 blocs, 130 s/page) : S1 **2 fusions graves** (échec) ; S2, S3, S4, S5, S7 réussis (2
+  tableaux sur 2, grilles justes). Un doublon signalé par Stéphane sur C-53 (un bloc répète un autre) n'est pas compté
+  dans les mesures.
+- **Les tableaux cassent dans les deux méthodes** : M1 les éclate, M2 les coupe ou les double. La durée de M2 est 2,4
+  fois celle mesurée le 2 déc. (46 s).
+- **Règle de décision** : aucune méthode retenue, ni pour les pages natives ni pour les pages scannées. Une méthode
+  combinée (par exemple les blocs de M2 et une autre lecture des tableaux) serait une nouvelle méthode, à mesurer sur
+  des pages jamais vues. Limite : les tableaux viennent surtout de H, I et J.
+- **Correction après coup (5 déc. 2026, recherche des causes)** : les chiffres ci-dessus restent ceux de la mesure.
+  En regardant les pages pendant la recherche des causes, Stéphane a corrigé deux annotations : D-20 a **deux**
+  tableaux distincts, et non un (M2 les trouve tous les deux, avec des grilles justes ; M1 les réunit en un seul bloc,
+  compté 0 trouvé et grille fausse) ; sur H-59, M2 trouve les deux tableaux, et non un. Corrections écrites à part,
+  sans toucher à l'export. Recalcul de S3 et S7 seuls : M1 pages natives, S3 7 tableaux sur 10 trouvés et 2 faux, S7
+  6 grilles justes sur 9 ; M2 pages natives, S3 **10 sur 10** trouvés mais 3 faux tableaux (les deux encadrés de E-24,
+  l'en-tête détaché de I-10), S7 11 grilles justes sur 13 (F-70 coupé par son titre, H-57 cases fusionnées mal
+  placées) ; M2 pages scannées inchangé. **Les échecs restent les mêmes : aucune méthode retenue.**
+
 **4 déc. 2026 : la première passe vérifiée sur trois autres CG jamais vues (H, I, J)** (P1 à P4 tels qu'écrits dans
 `bdd/SCHEMA.md` le 4 déc., P3 réécrit d'après E ; critères validés avant, version 2, script jetable, rien dans le code
 du projet). Vérité tranchée à la main : aucune page scannée ; 22 images, dont une avec du texte (H, sur 84 pages) ; et
