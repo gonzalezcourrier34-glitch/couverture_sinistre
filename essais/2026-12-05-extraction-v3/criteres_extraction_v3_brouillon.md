@@ -1,6 +1,7 @@
 # Mesure de l'extraction des pages, par niveau de difficulté (première passe, décision 28)
 
-Version 3, **brouillon** (2026-12-05), écrit avant tout tirage et tout calcul. À valider par Stéphane. Inspirée de la
+Version 3, **brouillon** (2026-12-05), écrit avant tout tirage et tout calcul. À valider par Stéphane. Complété le
+même jour, avec son accord : échecs « rien rendu » et « mal rendu » rendus à part, variante M1-max, place de M3. Inspirée de la
 méthode de M. Ahmad (« A Comparative Analysis of Data Extraction Tools for Complex Financial Documents », Åbo
 Akademi, 2026), sans ses deux défauts : vérité faite à partir du premier jet d'un outil mesuré, échecs écartés des
 moyennes.
@@ -80,7 +81,12 @@ franchise.
   payant.
 - **Stabilité** : chaque outil passe deux fois sur 3 pages ; les différences sont comptées.
 - **Un échec compte** : une page où l'outil ne rend rien compte toutes ses lignes manquantes, tous ses tableaux non
-  trouvés et ses titres manqués. Aucune page n'est écartée des chiffres (contrairement à la thèse).
+  trouvés et ses titres manqués. Aucune page n'est écartée des chiffres (contrairement à la thèse, qui retire des
+  moyennes les documents sans sortie).
+- **Deux sortes d'échec, comptées et rendues à part** (les causes diffèrent) : **rien rendu** (l'outil ne rend rien
+  pour la page, le tableau, la ligne ou le titre : il n'a pas vu) et **mal rendu** (il rend quelque chose de faux :
+  lettres fausses, ligne déplacée, grille ou case fausse, titre au mauvais niveau). Chaque mesure (L, O, G, C, T) donne
+  les deux comptes, en plus de son chiffre d'ensemble.
 
 ## Seuils : un outil est acceptable pour un niveau si, sur ses pages de ce niveau (à discuter)
 - L : taux d'erreur par caractère au plus **1 %** (N1 à N4) ou **2 %** (N5) ; **aucune ligne manquante, aucune
@@ -94,10 +100,19 @@ Chaque seuil est rendu séparément, par niveau : un outil peut être acceptable
 ## Outils mesurés (figés avant le tirage, aucun réglage pendant)
 - **M1 PyMuPDF** et **M2 PaddleOCR-VL**, comme en version 2 (M1 sur les pages natives seulement). M1 ne rend pas de
   titres : T échoue d'office, sauf règle de titres écrite avant le tirage.
+- **M1-max**, variante figée de M1 : la règle de la thèse (3.5.1). `find_tables()` est essayé avec les trois
+  stratégies, dans l'ordre `lines`, `lines_strict`, `text` ; pour chaque page, on garde celle qui rend le plus de
+  tableaux ayant au moins une rangée de données non vide (à égalité, la première) ; `snap_tolerance` et
+  `join_tolerance` à 5,0 points, `edge_min_length` à 3,0 points. Risque connu d'avance : cette règle favorise les faux
+  tableaux (S3 en a déjà relevé : le sommaire de A-3, les encadrés de E-24) ; c'est ce que la mesure dira.
 - **Mistral OCR** : seulement après une estimation du coût et l'accord de Stéphane.
 - **M3, méthode combinée** : à écrire **avant le tirage** si on veut la mesurer ici (par exemple M2 avec les règles
   « une seule colonne, ce n'est pas un tableau » et « un titre ou une rangée d'en-tête collé à un tableau en fait
   partie ») ; sinon elle sera mesurée plus tard, sur d'autres pages. Elle est mesurée à part des outils bruts.
+  C'est la partie que la thèse laisse de côté : elle mesure chaque outil seul, sans chaîne d'outils (3.1), et cite une
+  chaîne « outils gratuits d'abord, modèle plus lourd ensuite » comme travail futur (5.6). La chaîne de la décision 28
+  (première passe, puis reconnaissance des pages signalées) en est une ; la mesurer avec les mêmes règles que les
+  outils seuls est l'apport de cette mesure.
 
 ## Compte rendu (dans `docs/METRIQUES.md`, avec l'accord de Stéphane)
 Un tableau outil × niveau pour L, O, G, C, T ; durée et coût par page ; les échecs page par page avec leur cause
