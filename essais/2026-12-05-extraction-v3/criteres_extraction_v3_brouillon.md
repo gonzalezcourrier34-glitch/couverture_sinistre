@@ -1,7 +1,9 @@
 # Mesure de l'extraction des pages, par niveau de difficulté (première passe, décision 28)
 
 Version 3, **brouillon** (2026-12-05), écrit avant tout tirage et tout calcul. À valider par Stéphane. Complété le
-même jour, avec son accord : échecs « rien rendu » et « mal rendu » rendus à part, variante M1-max, place de M3. Inspirée de la
+même jour, avec son accord : échecs « rien rendu » et « mal rendu » rendus à part, variante M1-max, place de M3 ; puis
+ses décisions : vérité écrite par lui seul, N5 non testé, M3 écrite avant le tirage, seuils (argent strict, grille
+assouplie), titres dans M3 seulement. Inspirée de la
 méthode de M. Ahmad (« A Comparative Analysis of Data Extraction Tools for Complex Financial Documents », Åbo
 Akademi, 2026), sans ses deux défauts : vérité faite à partir du premier jet d'un outil mesuré, échecs écartés des
 moyennes.
@@ -34,13 +36,14 @@ la **grille** des tableaux est-elle juste, le **contenu des cases** est-il juste
 - **Tirage** à graine fixe, une page à la fois au hasard parmi A à J ; Stéphane classe chaque page tirée jusqu'à
   **6 pages par niveau** de N1 à N4 (au plus 2 pages d'une même CG par niveau). Les pages tirées en trop dans un
   niveau déjà plein sont écartées, sans être montrées aux outils. Aucun outil ne sert à choisir les pages.
-- **N5 : il n'existe plus de page scannée jamais vue.** Les 7 pages scannées du corpus (C) ont toutes servi. Trois
-  possibilités, à trancher : (a) Stéphane fournit des CG scannées nouvelles (papier scanné, ou CG anciennes trouvées
-  en ligne) ; (b) N5 est noté **non testé** ; (c) pas de « scan simulé » (page native dessinée en image) : il ne
-  ressemble pas à un vrai scan, il est exclu.
-- **Total visé** : 24 pages natives, plus 6 scannées si (a).
+- **N5 : non testé** (décision de Stéphane). Il n'existe plus de page scannée jamais vue : les 7 pages scannées du
+  corpus (C) ont toutes servi. Pas de « scan simulé » (page native dessinée en image) : il ne ressemble pas à un vrai
+  scan. N5 sera mesuré quand de nouvelles CG scannées existeront.
+- **Total visé** : 24 pages natives (6 par niveau, de N1 à N4).
 
 ## Annotation (vérité de référence, sans brouillon)
+**Stéphane écrit seul toute la vérité**, grilles comprises : aucun premier jet, d'aucun outil, mesuré ou non (sa
+décision ; c'est la limite de la thèse, dont la vérité part d'un premier jet de l'outil qui gagne).
 Une page locale (`data/lecture/extraction.prive.html`, non versionnée) montre **l'image de la page seule**. Pour
 chaque page, Stéphane écrit :
 - **Lignes** : 8 repères (points) tirés au hasard sur la page (graine fixe). Pour chacun, il recopie la ligne de texte
@@ -88,27 +91,35 @@ franchise.
   lettres fausses, ligne déplacée, grille ou case fausse, titre au mauvais niveau). Chaque mesure (L, O, G, C, T) donne
   les deux comptes, en plus de son chiffre d'ensemble.
 
-## Seuils : un outil est acceptable pour un niveau si, sur ses pages de ce niveau (à discuter)
-- L : taux d'erreur par caractère au plus **1 %** (N1 à N4) ou **2 %** (N5) ; **aucune ligne manquante, aucune
-  erreur grave** ;
+## Seuils : un outil est acceptable pour un niveau si, sur ses pages de ce niveau (décidés par Stéphane)
+- L : taux d'erreur par caractère au plus **1 %** (calculé caractère par caractère sur les 48 lignes d'un niveau) ;
+  **aucune ligne manquante, aucune erreur grave** (chiffre, `€`, `%` : tolérance zéro sur l'argent) ; 2 % pour N5
+  quand il sera mesuré ;
 - O : au plus **2 %** de lignes à déplacer ;
-- G : **tous les tableaux trouvés**, au plus 1 faux tableau ; GriTS-Top = **1** pour chaque tableau ;
-- C : **toutes les cases justes** (une case fausse, c'est citer le plafond d'une autre garantie) ;
+- G : **tous les tableaux trouvés**, au plus 1 faux tableau ; GriTS-Top **au moins 0,95** pour chaque tableau
+  (assoupli, décision de Stéphane : une case fusionnée ratée sans effet sur les valeurs ne doit pas recaler un outil,
+  puisque C mesure ce qui compte). La valeur 0,95 est vérifiée avant la mesure sur les 3 grilles d'essai écrites à
+  la main : une case fusionnée ratée dans un tableau de 5 × 6 doit passer ; une rangée décalée doit échouer. Si ce
+  n'est pas le cas, la valeur est revue **avant** le tirage, avec l'accord de Stéphane ;
+- C : **toutes les cases justes** (tolérance zéro sur l'argent : une case fausse, c'est citer le plafond d'une autre
+  garantie) ;
 - T : **tous les titres de niveau 1 et 2 trouvés** ; au plus 1 faux titre par page.
 Chaque seuil est rendu séparément, par niveau : un outil peut être acceptable en N1 et pas en N4.
 
 ## Outils mesurés (figés avant le tirage, aucun réglage pendant)
-- **M1 PyMuPDF** et **M2 PaddleOCR-VL**, comme en version 2 (M1 sur les pages natives seulement). M1 ne rend pas de
-  titres : T échoue d'office, sauf règle de titres écrite avant le tirage.
+- **M1 PyMuPDF** et **M2 PaddleOCR-VL**, comme en version 2 (M1 sur les pages natives seulement). M1 brut ne rend pas
+  de titres : **T échoue d'office** pour M1 et M1-max (décision de Stéphane). La règle des titres va dans M3.
 - **M1-max**, variante figée de M1 : la règle de la thèse (3.5.1). `find_tables()` est essayé avec les trois
   stratégies, dans l'ordre `lines`, `lines_strict`, `text` ; pour chaque page, on garde celle qui rend le plus de
   tableaux ayant au moins une rangée de données non vide (à égalité, la première) ; `snap_tolerance` et
   `join_tolerance` à 5,0 points, `edge_min_length` à 3,0 points. Risque connu d'avance : cette règle favorise les faux
   tableaux (S3 en a déjà relevé : le sommaire de A-3, les encadrés de E-24) ; c'est ce que la mesure dira.
 - **Mistral OCR** : seulement après une estimation du coût et l'accord de Stéphane.
-- **M3, méthode combinée** : à écrire **avant le tirage** si on veut la mesurer ici (par exemple M2 avec les règles
-  « une seule colonne, ce n'est pas un tableau » et « un titre ou une rangée d'en-tête collé à un tableau en fait
-  partie ») ; sinon elle sera mesurée plus tard, sur d'autres pages. Elle est mesurée à part des outils bruts.
+- **M3, la chaîne d'outils** : écrite et validée **avant le tirage** (décision de Stéphane), puis figée. Elle
+  reprendra au moins : la première passe de la décision 28 (natif ou à reconnaître) ; « une seule colonne, ce n'est
+  pas un tableau » ; « un titre ou une rangée d'en-tête collé à un tableau en fait partie » ; une **règle des titres**
+  fondée sur la taille et la graisse de la police (la reconstruction du plan, chez Shi). Sa description complète est
+  une étape à part, avant le tirage. Elle est mesurée à part des outils bruts.
   C'est la partie que la thèse laisse de côté : elle mesure chaque outil seul, sans chaîne d'outils (3.1), et cite une
   chaîne « outils gratuits d'abord, modèle plus lourd ensuite » comme travail futur (5.6). La chaîne de la décision 28
   (première passe, puis reconnaissance des pages signalées) en est une ; la mesurer avec les mêmes règles que les
@@ -126,7 +137,7 @@ elles.
 - 6 pages par niveau : assez pour voir si un outil casse, pas pour classer finement des outils proches.
 - Une seule personne annote (Stéphane), sans second avis.
 - Les lignes sont tirées par points : le texte entre les lignes tirées n'est pas mesuré.
-- N5 dépend de nouvelles CG scannées.
+- N5 non testé : il dépend de nouvelles CG scannées.
 
 ## Ce qu'on affiche
 Des comptes, des taux et des numéros de page, jamais le texte des CG. La page d'annotation reste locale et n'est pas
