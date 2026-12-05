@@ -1,6 +1,7 @@
 # Mesure de l'extraction des pages, par niveau de difficulté (première passe, décision 28)
 
-Version 3, **brouillon** (2026-12-05), écrit avant tout tirage et tout calcul. À valider par Stéphane. Complété le
+Version 3, **validée par Stéphane le 5 déc. 2026**, avant tout tirage ; plus aucune retouche (empreinte notée dans
+`essais/README.md`). Écrite avant tout tirage et tout calcul. Complétée le
 même jour, avec son accord : échecs « rien rendu » et « mal rendu » rendus à part, variante M1-max, place de M3 ; puis
 ses décisions : vérité écrite par lui seul, N5 non testé, M3 écrite avant le tirage, seuils (argent strict, grille
 assouplie), titres dans M3 seulement. Inspirée de la

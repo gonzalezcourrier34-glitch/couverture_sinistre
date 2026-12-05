@@ -25,7 +25,7 @@ lance. Les résultats chiffrés sont dans `docs/METRIQUES.md` ; ce dossier dit *
 | `2026-12-04-verification-hij` | Première passe vérifiée sur H, I, J ; jugement à l'aveugle de 288 blocs ; causes de P3 (punaise Webdings) | `criteres_verification_2.md` | « 4 déc. 2026 : la première passe vérifiée sur trois autres CG » |
 | `2026-12-04-structure` | Structure des pages, M1 (PyMuPDF) contre M2 (PaddleOCR-VL), S1 à S7 | `criteres_structure.md` (version 2) | « 4 déc. 2026 : la structure des pages » |
 | `2026-12-04-causes-structure` | Recherche des causes, étapes 1 à 3 (inventaire, tableaux de M1, tableaux de M2) ; corrections après coup de D-20 et H-59 | — | « Correction après coup » dans l'entrée de structure |
-| `2026-12-05-extraction-v3` | Mesure par niveau de difficulté, inspirée d'Ahmad (2026) | `criteres_extraction_v3_brouillon.md` (**brouillon, non validé**) | — (pas encore mesurée) |
+| `2026-12-05-extraction-v3` | Mesure par niveau de difficulté, inspirée d'Ahmad (2026) | `criteres_extraction_v3.md` (validés le 5 déc. 2026, SHA-256 `a8dae6e2e835630e062b644063b8b7407b843acaf7760abd923fde53048c96ec`), M3 : `m3.md` (gelée) | — (pas encore mesurée) |
 | `divers-modifications` | Pas des mesures : scripts qui ont modifié `bdd/SCHEMA.md` et les tests (décision 28, migrations 007 et 008) | — | — |
 | `outils` | `ranger_essais.py` (ce rangement) ; `verif_noms.py` (cherche les vrais noms sans les afficher) | — | — |
 
