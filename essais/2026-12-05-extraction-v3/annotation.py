@@ -175,7 +175,7 @@ function dessiner(){
    ${r.statut=='ligne'?`<textarea rows="2" ${dis} oninput="P.reperes[${i}].texte=this.value">${v(r.texte)}</textarea>`:''}</div>`});
   const gard=P.reperes.filter(r=>r.statut=='ligne').map(r=>r.n);
   h+=`<p>Ordre de lecture des lignes gardées (${gard.join(', ')||'aucune'}) : numéros des repères dans l'ordre, séparés par des espaces<br>
-   <input type="text" ${dis} value="${P.ordre.join(' ')}" oninput="P.ordre=this.value.trim()?this.value.trim().split(/[\s,]+/).map(Number):[]"></p>`;
+   <input type="text" ${dis} value="${P.ordre.join(' ')}" oninput="P.ordre=this.value.split(/[^0-9]+/).filter(Boolean).map(Number)"></p>`;
   h+=`<h3>Titres</h3><label><input type="checkbox" ${dis} ${P.aucun_titre?'checked':''} onchange="P.aucun_titre=this.checked">aucun titre sur la page</label>`;
   P.titres.forEach((t,i)=>{h+=`<div class="l">Titre ${i+1} : niveau <select ${dis} onchange="P.titres[${i}].niveau=+this.value">${['',1,2,3].map(n=>`<option ${t.niveau==n?'selected':''}>${n}</option>`).join('')}</select>
    <small>(1 chapitre, 2 article ou garantie, 3 sous-partie)</small> <button ${dis} onclick="P.titres.splice(${i},1);dessiner()">retirer</button>
