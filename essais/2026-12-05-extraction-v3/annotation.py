@@ -136,9 +136,15 @@ body{font-family:system-ui,sans-serif;margin:0;display:flex;height:100vh;font-si
 .finie{color:#070}.encours{color:#a60}
 #img{flex:1;overflow:auto;background:#ccc;position:relative}#cadre{position:relative;display:inline-block}
 #cadre img{display:block;max-width:100%;background:#fff;cursor:zoom-in}#img.reelle #cadre img{max-width:none;cursor:zoom-out}
-.rep{position:absolute;width:22px;height:22px;margin:-11px 0 0 -11px;border:2px solid #e00;border-radius:50%;
- box-sizing:border-box;pointer-events:none}.rep span{position:absolute;left:22px;top:-6px;color:#fff;background:#e00;
- font:bold 12px sans-serif;padding:0 3px;border-radius:3px}
+.rep{position:absolute;width:7%;height:1.5%;transform:translate(-50%,-50%);border:1.5px solid #e00;
+ background:transparent;box-sizing:border-box;pointer-events:none}
+.rep::after{content:"";position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px 0 0 -2.5px;background:#e00;border-radius:50%}
+.rep span{position:absolute;right:100%;top:50%;transform:translateY(-50%);margin-right:2px;color:#fff;background:#e00;
+ font:bold 12px sans-serif;padding:0 4px;border-radius:3px;opacity:.9}
+.rep.gauche span{right:auto;left:100%;margin:0 0 0 2px}
+.rep.actif{border:2.5px solid #f90;z-index:2}.rep.actif span{background:#f90;opacity:1;font-size:15px}
+.guide{position:absolute;left:0;right:0;border-top:1px dashed #f90;pointer-events:none;display:none}.guide.actif{display:block}
+.l.actif{outline:2px solid #f90}
 #form{width:520px;overflow:auto;padding:10px;box-sizing:border-box}
 h3{margin:14px 0 6px;border-bottom:1px solid #ccc}textarea,input[type=text]{width:100%;box-sizing:border-box;font:13px monospace}
 .l{margin:6px 0;padding:4px;background:#f6f6f6}.err{color:#b00;white-space:pre-wrap}
@@ -153,16 +159,18 @@ async function charger(){E=await (await fetch('/etat')).json(); if(!cur) cur=E.o
 function montrer(){
   $('#liste').innerHTML=E.ordre.map((p,i)=>{const e=E.pages[p].etat;return `<div class="${p==cur?'cur':''} ${e=='finie'?'finie':e=='en cours'?'encours':''}" onclick="cur='${p}';montrer()">${i+1}. ${p} <small>${e}</small></div>`}).join('');
   P=JSON.parse(JSON.stringify(E.pages[cur]));
-  $('#cadre').innerHTML=`<img src="/image/${cur}">`+P.reperes.map(r=>`<div class="rep" style="left:${r.x*100}%;top:${r.y*100}%"><span>${r.n}</span></div>`).join('');
+  $('#cadre').innerHTML=`<img src="/image/${cur}">`+P.reperes.map(r=>`<div class="guide" id="g${r.n}" style="top:${r.y*100}%"></div><div class="rep${r.x<0.12?' gauche':''}" id="r${r.n}" style="left:${r.x*100}%;top:${r.y*100}%"><span>${r.n}</span></div>`).join('');
   dessiner();
 }
+function voir(n,on){['r','g'].forEach(k=>{const e=document.getElementById(k+n);if(e)e.classList.toggle('actif',on)});
+  const e=document.getElementById('r'+n); if(on&&e) e.scrollIntoView({block:'nearest',inline:'nearest'});}
 function v(x){return (x??'').toString().replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}
 function dessiner(){
   const fin=P.etat=='finie', dis=fin?'disabled':'';
   let h=`<h2>${cur} — ${P.etat}</h2>`;
   if(fin) h+='<p>Page finie : verrouillée.</p>';
-  h+='<h3>Lignes (repères)</h3><small>Recopier la ligne sous le repère telle qu\'elle est écrite (tiret de fin de ligne compris) ; sans ligne dessous : la plus proche au-dessous, dans la même colonne.</small>';
-  P.reperes.forEach((r,i)=>{h+=`<div class="l"><b>Repère ${r.n}</b>
+  h+='<h3>Lignes (repères)</h3><small>Chaque repère est un petit cadre rouge (sans fond, pour laisser lire le texte), son numéro à côté, un point au centre : la ligne visée est celle qui passe sous le point. Passer la souris sur un repère ci-dessous le met en orange sur l\'image, avec un trait à sa hauteur. Recopier la ligne telle qu\'elle est écrite (tiret de fin de ligne compris) ; sans ligne sous le point : la plus proche au-dessous, dans la même colonne ; aucune : « marge ».<br><b>Précisions (annotation_precisions.md)</b> : un point dans l\'espace entre deux colonnes : « marge » ; un point dans l\'en-tête ou le pied de page : la ligne d\'en-tête ou de pied est gardée comme une ligne ordinaire, placée dans l\'ordre là où on la lit.</small>';
+  P.reperes.forEach((r,i)=>{h+=`<div class="l" onmouseenter="voir(${r.n},true)" onmouseleave="voir(${r.n},false)" onfocusin="voir(${r.n},true)" onfocusout="voir(${r.n},false)"><b>Repère ${r.n}</b>
    ${['ligne','tableau','marge'].map(s=>`<label><input type="radio" name="s${i}" ${dis} ${r.statut==s?'checked':''} onchange="P.reperes[${i}].statut='${s}';dessiner()">${s=='ligne'?'ligne':s=='tableau'?'dans un tableau (retiré)':'marge, aucune ligne dessous (retiré)'}</label>`).join(' ')}
    ${r.statut=='ligne'?`<textarea rows="2" ${dis} oninput="P.reperes[${i}].texte=this.value">${v(r.texte)}</textarea>`:''}</div>`});
   const gard=P.reperes.filter(r=>r.statut=='ligne').map(r=>r.n);
@@ -222,6 +230,11 @@ def servir(tirage_f, images, verite_f, port):
     if verite_f.exists():
         V = json.loads(verite_f.read_text(encoding="utf-8"))
         assert V["ordre"] == ordre, "la vérité ne correspond pas aux pages retenues du tirage"
+        sha = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+        versions = V.setdefault("versions_script", [{"sha256": V["script_sha256"], "depuis": V["cree_le"]}])
+        if versions[-1]["sha256"] != sha:     # la page a changé de forme (jamais les repères ni les réponses)
+            versions.append({"sha256": sha, "depuis": maintenant()})
+            ecrire(verite_f, V)
     else:
         V = {"graine": GRAINE, "script_sha256": hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
              "tirage_sha256": hashlib.sha256(Path(tirage_f).read_bytes()).hexdigest(), "cree_le": maintenant(),
