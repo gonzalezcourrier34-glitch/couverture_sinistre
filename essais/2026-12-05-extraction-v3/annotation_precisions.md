@@ -43,3 +43,10 @@ contrôle de forme avant « finie ».
    remplace une première version (« toute ligne numérotée est un titre de niveau 2 »), écrite le même jour, jamais
    commitée et jamais appliquée à une page : une page de clauses numérotées a montré que ces lignes sont du texte de
    contrat, pas des titres.
+9. **Puce, icône ou pictogramme en début de ligne** : ils **font partie de la ligne** (comme les numéros de clause,
+   précision 6). Un point posé dessus vise cette ligne. On ne recopie que le texte (une puce ou une icône n'a pas de
+   lettres). Décidé pendant l'annotation, avant de répondre au repère concerné (un point sur la croix d'un bandeau
+   « Ce qui est exclu : »).
+10. **« La plus proche au-dessous »** (lecture de la règle des critères, appliquée depuis la première page) : c'est
+    la **première ligne en dessous qui passe à la verticale du point** ; s'il n'y en a aucune jusqu'au bas de la
+    colonne : « marge ».
