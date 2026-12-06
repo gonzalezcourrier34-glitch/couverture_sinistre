@@ -94,6 +94,13 @@ contrôle de forme avant « finie ».
     servira ; un outil qui ne rend rien à la place d'un symbole a faux. Décidé pendant l'annotation, avant de
     répondre au tableau concerné.
     Symboles vus : `[coche]` (✔), `[rectangle]` (petit rectangle, « non compris »).
+16. **Rouvrir une page finie** : permis **seulement tant qu'aucun outil n'a été lancé** sur les 21 pages, pour mettre
+    une page en conformité avec une précision décidée après qu'elle a été finie. Bouton « Rouvrir » sur la page
+    finie, **raison obligatoire**, inscrite avec l'heure dans l'historique de la page (action « rouverte ») ; la page
+    repasse « en cours », puis « finie » après correction et contrôle. Avant le premier passage d'un outil, la vérité
+    reçoit un verrou définitif (`"verrou_definitif"` dans le fichier de vérité) : le serveur refuse alors toute
+    réouverture. But du verrou d'origine, inchangé : ne jamais retoucher la vérité après avoir vu une sortie d'outil.
+    Décidé par Stéphane pendant l'annotation, aucun outil n'ayant tourné.
 
 ## Pages calées avec Claude (transparence)
 Les critères veulent une vérité écrite par Stéphane seul. Sur les pages ci-dessous, à sa demande, Claude a donné

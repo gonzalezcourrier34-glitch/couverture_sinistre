@@ -180,7 +180,7 @@ function v(x){return (x??'').toString().replace(/&/g,'&amp;').replace(/"/g,'&quo
 function dessiner(){
   const fin=P.etat=='finie', dis=fin?'disabled':'';
   let h=`<h2>${cur} — ${P.etat}</h2>`;
-  if(fin) h+='<p>Page finie : verrouillée.</p>';
+  if(fin) h+='<p>Page finie : verrouillée. <button onclick="rouvrir()">Rouvrir (raison obligatoire, inscrite dans l\'historique ; seulement tant qu\'aucun outil n\'a été lancé)</button></p>';
   h+='<h3>Lignes (repères)</h3><small>Chaque repère est un petit cadre rouge (sans fond, pour laisser lire le texte), son numéro à côté, un point au centre : la ligne visée est celle qui passe sous le point. Passer la souris sur un repère ci-dessous le met en orange sur l\'image, avec un trait à sa hauteur. Recopier la ligne telle qu\'elle est écrite (tiret de fin de ligne compris) ; sans ligne sous le point : la plus proche au-dessous, dans la même colonne ; aucune : « marge ».<br><b>Précisions (annotation_precisions.md)</b> : un point dans l\'espace entre deux colonnes : « marge » ; un point dans l\'en-tête ou le pied de page : la ligne d\'en-tête ou de pied est gardée comme une ligne ordinaire, placée dans l\'ordre là où on la lit ; un point juste hors du texte d\'une colonne (avant son premier caractère, après sa fin) : « marge » ; le titre de partie répété dans l\'en-tête n\'est pas un titre de la page ; le point dans la hauteur des lettres d\'une ligne : cette ligne ; dans le blanc entre deux lignes : celle d\'en dessous ; les numéros de clause dans la marge gauche font partie de leur ligne (la colonne commence au début des numéros) ; deux repères sur la même ligne : le plus petit numéro la garde, l\'autre est « doublon » ; un numéro ne fait pas un titre ; puce, icône ou pictogramme en début de ligne : font partie de la ligne ; « la plus proche au-dessous » = la première ligne en dessous qui passe à la verticale du point, sinon « marge » ; bandeau d\'avertissement (« Attention »…) : pas un titre ; bandeau qui nomme la partie (« Ce qui est exclu ») : titre ; tout titre en dessous d\'un article ou d\'une garantie : niveau 3 ; grille : la plus fine, en-têtes et cases vides comptent, seul un trait fait une rangée ; en-tête de rangée = la case de la colonne 1, en-tête de colonne = la case d\'en-tête la plus basse au-dessus qui ne couvre que cette colonne (sinon la plus basse) ; une rangée-titre ou intercalaire du tableau n\'est pas un titre de la page ; symbole dans une case : un mot entre crochets, [coche] pour ✔, [rectangle] pour le petit rectangle, texte qui suit tel quel ([coche] si RP).</small>';
   P.reperes.forEach((r,i)=>{h+=`<div class="l" onmouseenter="voir(${r.n},true)" onmouseleave="voir(${r.n},false)" onfocusin="voir(${r.n},true)" onfocusout="voir(${r.n},false)"><b>Repère ${r.n}</b>
    ${['ligne','tableau','marge','doublon'].map(s=>`<label><input type="radio" name="s${i}" ${dis} ${r.statut==s?'checked':''} onchange="P.reperes[${i}].statut='${s}';dessiner()">${{ligne:'ligne',tableau:'dans un tableau (retiré)',marge:'marge, aucune ligne dessous (retiré)',doublon:'doublon : même ligne qu\'un repère plus petit (retiré)'}[s]}</label>`).join(' ')}
@@ -232,6 +232,12 @@ async function envoyer(finir){
   const j=await r.json(); $('#err').textContent=j.erreurs&&j.erreurs.length?'À corriger :\n- '+j.erreurs.join('\n- '):(j.message||'');
   if(r.ok){E.pages[cur]=j.page; const msg=$('#err').textContent; montrer(); $('#err').textContent=msg;}
 }
+async function rouvrir(){
+  const raison=prompt('Raison de la réouverture (ex. : mise en conformité avec la précision 14 corrigée) :');
+  if(!raison||!raison.trim()) return;
+  const r=await fetch('/rouvrir',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({page:cur,raison})});
+  const j=await r.json(); if(r.ok){E.pages[cur]=j.page; montrer();} $('#err').textContent=j.message||'';
+}
 charger();
 </script></html>"""
 
@@ -279,12 +285,14 @@ def servir(tirage_f, images, verite_f, port):
                 self.envoyer(404, {"message": "introuvable"})
 
         def do_POST(self):
-            if self.path != "/enregistrer":
+            if self.path not in ("/enregistrer", "/rouvrir"):
                 return self.envoyer(404, {"message": "introuvable"})
             d = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
             page = d.get("page")
             if page not in V["pages"]:
                 return self.envoyer(404, {"message": "page inconnue"})
+            if self.path == "/rouvrir":
+                return self.rouvrir(page, (d.get("raison") or "").strip())
             ancien, recu = V["pages"][page], d["donnees"]
             if ancien["etat"] == "finie":
                 return self.envoyer(409, {"message": "Page finie : verrouillée.", "page": ancien})
@@ -330,6 +338,23 @@ def servir(tirage_f, images, verite_f, port):
             print(f"{page} : {p['etat']} ; {finies} pages finies sur {len(V['pages'])}", flush=True)
             msg = "Page finie." if p["etat"] == "finie" else "Enregistré." + (" " + " ; ".join(notes) if notes else "")
             self.envoyer(200, {"page": p, "erreurs": erreurs, "message": msg})
+
+        def rouvrir(self, page, raison):
+            """Rouvre une page finie (précision 16) : raison obligatoire, inscrite dans l'historique ; refusé pour
+            toujours dès que V["verrou_definitif"] est posé (avant le premier passage d'un outil)."""
+            p = V["pages"][page]
+            if V.get("verrou_definitif"):
+                return self.envoyer(409, {"message": "Vérité verrouillée pour toujours : les outils ont été lancés.",
+                                          "page": p})
+            if p["etat"] != "finie":
+                return self.envoyer(409, {"message": "La page n'est pas finie.", "page": p})
+            if not raison:
+                return self.envoyer(400, {"message": "Une raison est obligatoire.", "page": p})
+            p["etat"] = "en cours"
+            p["historique"].append({"heure": maintenant(), "action": "rouverte", "notes": [raison]})
+            ecrire(verite_f, V)
+            print(f"{page} : rouverte ({raison})", flush=True)
+            self.envoyer(200, {"page": p, "erreurs": [], "message": "Page rouverte : corriger, puis la déclarer finie."})
 
     print(f"Page d'annotation : http://127.0.0.1:{port}  (Ctrl+C pour arrêter ; on peut reprendre plus tard)")
     HTTPServer(("127.0.0.1", port), Gestion).serve_forever()
