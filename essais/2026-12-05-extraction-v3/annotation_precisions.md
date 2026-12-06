@@ -21,3 +21,9 @@ contrôle de forme avant « finie ».
 4. **Titre de partie répété dans l'en-tête de chaque page** (en-tête courant) : **pas un titre de la page**. Il compte
    comme ligne si un repère tombe dessus (précision 2). Le titre de la partie est un vrai titre sur la page où la
    partie commence. Décidé sur F-59, avant d'y répondre.
+5. **Quelle ligne est « sous le point »** (lecture de la règle des critères, pas une règle nouvelle) : on regarde le
+   **point**, pas le cadre. Si le point est dans la hauteur des lettres d'une ligne (du haut des majuscules au bas des
+   lettres), c'est cette ligne ; s'il est dans l'espace blanc entre deux lignes, c'est la ligne d'en dessous (« la
+   plus proche au-dessous »). En cas de doute, l'image en taille réelle (150 dpi) tranche. Écrite pendant
+   l'annotation, à la demande de Stéphane, après un repère tombé au bas des lettres d'une ligne (rattaché à cette
+   ligne).
