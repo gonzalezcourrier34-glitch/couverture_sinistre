@@ -14,3 +14,10 @@ contrôle de forme avant « finie ».
 2. **Repère dans l'en-tête ou le pied de page** : la ligne d'en-tête ou de pied visée est **gardée** comme une ligne
    ordinaire (les critères ne retirent pas les en-têtes ; un outil doit aussi les lire). Dans l'ordre de lecture, elle
    est placée là où Stéphane la lit (en général en premier pour un en-tête, en dernier pour un pied).
+3. **Repère juste hors du texte d'une colonne** (à hauteur d'une ligne, mais avant son premier caractère ou après la
+   fin de la colonne) : **« marge »**, retiré. Une colonne s'étend du premier caractère de ses lignes à la fin de sa
+   ligne la plus longue (ou au bord de son cadre, s'il en a un) ; un point en dehors ne vise aucune ligne. Décidé sur
+   F-59 (repère 4), avant d'y répondre.
+4. **Titre de partie répété dans l'en-tête de chaque page** (en-tête courant) : **pas un titre de la page**. Il compte
+   comme ligne si un repère tombe dessus (précision 2). Le titre de la partie est un vrai titre sur la page où la
+   partie commence. Décidé sur F-59, avant d'y répondre.
