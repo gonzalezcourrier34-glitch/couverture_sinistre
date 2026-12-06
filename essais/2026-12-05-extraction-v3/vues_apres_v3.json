@@ -1,0 +1,2490 @@
+{
+ "regle": "Pages déjà vues : à exclure de toute mesure future. Pour C, seules ses 7 pages scannées sont vues ; ses 46 pages natives n'ont jamais été montrées (le protocole du tirage v3 a exclu toute la CG C en la croyant entièrement scannée : c'était une erreur, voir protocole_tirage.md).",
+ "sources": {
+  "exclues.json": "d1fe69eb1675bc4d72c66c63d5102a33c23e55f6d9e42a1de581cfa569f61b95",
+  "tirage.json": "1a17530ec72784d2c28b93506bf755fb34060212257638488f8099c30ff47a88"
+ },
+ "pages": {
+  "A-1": [
+   "2026-12-05-extraction-v3 (tirage, rang 320 : N2, écartée : niveau plein)"
+  ],
+  "A-2": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-3": [
+   "2026-12-04-causes-structure (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "A-4": [
+   "2026-12-05-extraction-v3 (tirage, rang 367 : N2, écartée : niveau plein)"
+  ],
+  "A-5": [
+   "2026-12-05-extraction-v3 (tirage, rang 72 : N2, écartée : niveau plein)"
+  ],
+  "A-6": [
+   "2026-12-05-extraction-v3 (tirage, rang 280 : N2, écartée : niveau plein)"
+  ],
+  "A-7": [
+   "2026-12-05-extraction-v3 (tirage, rang 341 : N2, écartée : niveau plein)"
+  ],
+  "A-8": [
+   "2026-12-05-extraction-v3 (tirage, rang 421 : N4, écartée : niveau plein)"
+  ],
+  "A-9": [
+   "2026-12-05-extraction-v3 (tirage, rang 282 : N2, écartée : niveau plein)"
+  ],
+  "A-10": [
+   "2026-12-05-extraction-v3 (tirage, rang 474 : N2, écartée : niveau plein)"
+  ],
+  "A-11": [
+   "2026-12-05-extraction-v3 (tirage, rang 291 : N3, retenue (mesure v3))"
+  ],
+  "A-12": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-13": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-14": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-15": [
+   "2026-12-05-extraction-v3 (tirage, rang 469 : N2, écartée : niveau plein)"
+  ],
+  "A-16": [
+   "2026-12-05-extraction-v3 (tirage, rang 222 : N2, écartée : niveau plein)"
+  ],
+  "A-17": [
+   "2026-12-05-extraction-v3 (tirage, rang 470 : N2, écartée : niveau plein)"
+  ],
+  "A-18": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-19": [
+   "2026-12-05-extraction-v3 (tirage, rang 22 : N2, écartée : niveau plein)"
+  ],
+  "A-20": [
+   "2026-12-05-extraction-v3 (tirage, rang 450 : N2, écartée : niveau plein)"
+  ],
+  "A-21": [
+   "2026-12-05-extraction-v3 (tirage, rang 305 : N4, écartée : niveau plein)"
+  ],
+  "A-22": [
+   "2026-12-05-extraction-v3 (tirage, rang 263 : N2, écartée : niveau plein)"
+  ],
+  "A-23": [
+   "2026-12-05-extraction-v3 (tirage, rang 319 : N2, écartée : niveau plein)"
+  ],
+  "A-24": [
+   "2026-12-05-extraction-v3 (tirage, rang 359 : N2, écartée : niveau plein)"
+  ],
+  "A-25": [
+   "2026-12-05-extraction-v3 (tirage, rang 7 : N2, retenue (mesure v3))"
+  ],
+  "A-26": [
+   "2026-12-05-extraction-v3 (tirage, rang 340 : N2, écartée : niveau plein)"
+  ],
+  "A-27": [
+   "2026-12-05-extraction-v3 (tirage, rang 5 : N2, retenue (mesure v3))"
+  ],
+  "A-28": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-29": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-30": [
+   "2026-12-05-extraction-v3 (tirage, rang 87 : N3, retenue (mesure v3))"
+  ],
+  "A-31": [
+   "2026-12-05-extraction-v3 (tirage, rang 440 : N4, écartée : niveau plein)"
+  ],
+  "A-32": [
+   "2026-12-05-extraction-v3 (tirage, rang 299 : N2, écartée : niveau plein)"
+  ],
+  "A-33": [
+   "2026-12-05-extraction-v3 (tirage, rang 56 : N2, écartée : niveau plein)"
+  ],
+  "A-34": [
+   "2026-12-05-extraction-v3 (tirage, rang 406 : N2, écartée : niveau plein)"
+  ],
+  "A-35": [
+   "2026-12-05-extraction-v3 (tirage, rang 170 : N2, écartée : niveau plein)"
+  ],
+  "A-36": [
+   "2026-12-05-extraction-v3 (tirage, rang 213 : N2, écartée : niveau plein)"
+  ],
+  "A-37": [
+   "2026-12-05-extraction-v3 (tirage, rang 156 : N2, écartée : niveau plein)"
+  ],
+  "A-38": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-39": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-40": [
+   "2026-12-05-extraction-v3 (tirage, rang 402 : N2, écartée : niveau plein)"
+  ],
+  "A-41": [
+   "2026-12-05-extraction-v3 (tirage, rang 93 : N2, écartée : niveau plein)"
+  ],
+  "A-42": [
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "A-43": [
+   "2026-12-05-extraction-v3 (tirage, rang 147 : N2, écartée : niveau plein)"
+  ],
+  "A-44": [
+   "2026-12-05-extraction-v3 (tirage, rang 317 : N2, écartée : niveau plein)"
+  ],
+  "A-45": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "A-46": [
+   "2026-12-05-extraction-v3 (tirage, rang 18 : N2, écartée : niveau plein)"
+  ],
+  "A-47": [
+   "2026-12-05-extraction-v3 (tirage, rang 202 : N2, écartée : niveau plein)"
+  ],
+  "A-48": [
+   "2026-12-05-extraction-v3 (tirage, rang 407 : N2, écartée : niveau plein)"
+  ],
+  "B-1": [
+   "2026-12-05-extraction-v3 (tirage, rang 75 : N2, écartée : niveau plein)"
+  ],
+  "B-2": [
+   "2026-12-05-extraction-v3 (tirage, rang 116 : N4, retenue (mesure v3))"
+  ],
+  "B-3": [
+   "2026-12-05-extraction-v3 (tirage, rang 456 : N2, écartée : niveau plein)"
+  ],
+  "B-4": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-5": [
+   "2026-12-05-extraction-v3 (tirage, rang 49 : N2, écartée : niveau plein)"
+  ],
+  "B-6": [
+   "2026-12-05-extraction-v3 (tirage, rang 168 : N2, écartée : niveau plein)"
+  ],
+  "B-7": [
+   "2026-12-05-extraction-v3 (tirage, rang 216 : N2, écartée : niveau plein)"
+  ],
+  "B-8": [
+   "2026-12-05-extraction-v3 (tirage, rang 35 : N2, écartée : niveau plein)"
+  ],
+  "B-9": [
+   "2026-12-05-extraction-v3 (tirage, rang 360 : N2, écartée : niveau plein)"
+  ],
+  "B-10": [
+   "2026-12-05-extraction-v3 (tirage, rang 82 : N2, écartée : niveau plein)"
+  ],
+  "B-11": [
+   "2026-12-05-extraction-v3 (tirage, rang 356 : N2, écartée : niveau plein)"
+  ],
+  "B-12": [
+   "2026-12-05-extraction-v3 (tirage, rang 427 : N2, écartée : niveau plein)"
+  ],
+  "B-13": [
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "B-14": [
+   "2026-12-05-extraction-v3 (tirage, rang 177 : N2, écartée : niveau plein)"
+  ],
+  "B-15": [
+   "2026-12-05-extraction-v3 (tirage, rang 338 : N2, écartée : niveau plein)"
+  ],
+  "B-16": [
+   "2026-12-05-extraction-v3 (tirage, rang 441 : N2, écartée : niveau plein)"
+  ],
+  "B-17": [
+   "2026-12-05-extraction-v3 (tirage, rang 309 : N2, écartée : niveau plein)"
+  ],
+  "B-18": [
+   "2026-12-05-extraction-v3 (tirage, rang 377 : N4, écartée : niveau plein)"
+  ],
+  "B-19": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-20": [
+   "2026-12-05-extraction-v3 (tirage, rang 138 : N2, écartée : niveau plein)"
+  ],
+  "B-21": [
+   "2026-12-05-extraction-v3 (tirage, rang 33 : N2, écartée : niveau plein)"
+  ],
+  "B-22": [
+   "2026-12-05-extraction-v3 (tirage, rang 462 : N2, écartée : niveau plein)"
+  ],
+  "B-23": [
+   "2026-12-05-extraction-v3 (tirage, rang 59 : N2, écartée : niveau plein)"
+  ],
+  "B-24": [
+   "2026-12-05-extraction-v3 (tirage, rang 126 : N2, écartée : niveau plein)"
+  ],
+  "B-25": [
+   "2026-12-05-extraction-v3 (tirage, rang 276 : N2, écartée : niveau plein)"
+  ],
+  "B-26": [
+   "2026-12-05-extraction-v3 (tirage, rang 399 : N2, écartée : niveau plein)"
+  ],
+  "B-27": [
+   "2026-12-05-extraction-v3 (tirage, rang 190 : N2, écartée : niveau plein)"
+  ],
+  "B-28": [
+   "2026-12-05-extraction-v3 (tirage, rang 241 : N2, écartée : niveau plein)"
+  ],
+  "B-29": [
+   "2026-12-05-extraction-v3 (tirage, rang 61 : N2, écartée : niveau plein)"
+  ],
+  "B-30": [
+   "2026-12-05-extraction-v3 (tirage, rang 174 : N4, écartée : niveau plein)"
+  ],
+  "B-31": [
+   "2026-12-05-extraction-v3 (tirage, rang 264 : N4, écartée : niveau plein)"
+  ],
+  "B-32": [
+   "2026-12-05-extraction-v3 (tirage, rang 257 : N2, écartée : niveau plein)"
+  ],
+  "B-33": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-34": [
+   "2026-12-05-extraction-v3 (tirage, rang 119 : N2, écartée : niveau plein)"
+  ],
+  "B-35": [
+   "2026-12-05-extraction-v3 (tirage, rang 245 : N2, écartée : niveau plein)"
+  ],
+  "B-36": [
+   "2026-12-05-extraction-v3 (tirage, rang 140 : N2, écartée : niveau plein)"
+  ],
+  "B-37": [
+   "2026-12-05-extraction-v3 (tirage, rang 400 : N2, écartée : niveau plein)"
+  ],
+  "B-38": [
+   "2026-12-05-extraction-v3 (tirage, rang 137 : N2, écartée : niveau plein)"
+  ],
+  "B-39": [
+   "2026-12-05-extraction-v3 (tirage, rang 163 : N2, écartée : niveau plein)"
+  ],
+  "B-40": [
+   "2026-12-05-extraction-v3 (tirage, rang 293 : N2, écartée : niveau plein)"
+  ],
+  "B-41": [
+   "2026-12-05-extraction-v3 (tirage, rang 452 : N2, écartée : niveau plein)"
+  ],
+  "B-42": [
+   "2026-12-05-extraction-v3 (tirage, rang 321 : N2, écartée : niveau plein)"
+  ],
+  "B-43": [
+   "2026-12-05-extraction-v3 (tirage, rang 294 : N2, écartée : niveau plein)"
+  ],
+  "B-44": [
+   "2026-12-05-extraction-v3 (tirage, rang 111 : N2, écartée : niveau plein)"
+  ],
+  "B-45": [
+   "2026-12-05-extraction-v3 (tirage, rang 84 : N2, écartée : niveau plein)"
+  ],
+  "B-46": [
+   "2026-12-05-extraction-v3 (tirage, rang 55 : N2, écartée : niveau plein)"
+  ],
+  "B-47": [
+   "2026-12-05-extraction-v3 (tirage, rang 94 : N2, écartée : niveau plein)"
+  ],
+  "B-48": [
+   "2026-12-05-extraction-v3 (tirage, rang 86 : N2, écartée : niveau plein)"
+  ],
+  "B-49": [
+   "2026-12-05-extraction-v3 (tirage, rang 374 : N4, écartée : niveau plein)"
+  ],
+  "B-50": [
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "B-51": [
+   "2026-12-05-extraction-v3 (tirage, rang 161 : N2, écartée : niveau plein)"
+  ],
+  "B-52": [
+   "2026-12-05-extraction-v3 (tirage, rang 333 : N2, écartée : niveau plein)"
+  ],
+  "B-53": [
+   "2026-12-05-extraction-v3 (tirage, rang 351 : N2, écartée : niveau plein)"
+  ],
+  "B-54": [
+   "2026-12-05-extraction-v3 (tirage, rang 350 : N2, écartée : niveau plein)"
+  ],
+  "B-55": [
+   "2026-12-05-extraction-v3 (tirage, rang 173 : N2, écartée : niveau plein)"
+  ],
+  "B-56": [
+   "2026-12-05-extraction-v3 (tirage, rang 337 : N2, écartée : niveau plein)"
+  ],
+  "B-57": [
+   "2026-12-05-extraction-v3 (tirage, rang 258 : N2, écartée : niveau plein)"
+  ],
+  "B-58": [
+   "2026-12-05-extraction-v3 (tirage, rang 196 : N2, écartée : niveau plein)"
+  ],
+  "B-59": [
+   "2026-12-05-extraction-v3 (tirage, rang 40 : N2, écartée : niveau plein)"
+  ],
+  "B-60": [
+   "2026-12-05-extraction-v3 (tirage, rang 58 : N2, écartée : niveau plein)"
+  ],
+  "B-61": [
+   "2026-12-05-extraction-v3 (tirage, rang 21 : N2, écartée : niveau plein)"
+  ],
+  "B-62": [
+   "2026-12-05-extraction-v3 (tirage, rang 143 : N2, écartée : niveau plein)"
+  ],
+  "B-63": [
+   "2026-12-05-extraction-v3 (tirage, rang 52 : N2, écartée : niveau plein)"
+  ],
+  "B-64": [
+   "2026-12-05-extraction-v3 (tirage, rang 463 : N2, écartée : niveau plein)"
+  ],
+  "B-65": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-66": [
+   "2026-12-05-extraction-v3 (tirage, rang 194 : N2, écartée : niveau plein)"
+  ],
+  "B-67": [
+   "2026-12-05-extraction-v3 (tirage, rang 439 : N2, écartée : niveau plein)"
+  ],
+  "B-68": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-69": [
+   "2026-12-05-extraction-v3 (tirage, rang 432 : N2, écartée : niveau plein)"
+  ],
+  "B-70": [
+   "2026-12-05-extraction-v3 (tirage, rang 69 : N2, écartée : niveau plein)"
+  ],
+  "B-71": [
+   "2026-12-05-extraction-v3 (tirage, rang 10 : N2, écartée : niveau plein)"
+  ],
+  "B-72": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-73": [
+   "2026-12-05-extraction-v3 (tirage, rang 401 : N2, écartée : niveau plein)"
+  ],
+  "B-74": [
+   "2026-12-05-extraction-v3 (tirage, rang 4 : N2, retenue (mesure v3))"
+  ],
+  "B-75": [
+   "2026-12-05-extraction-v3 (tirage, rang 296 : N2, écartée : niveau plein)"
+  ],
+  "B-76": [
+   "2026-12-05-extraction-v3 (tirage, rang 235 : N2, écartée : niveau plein)"
+  ],
+  "B-77": [
+   "2026-12-05-extraction-v3 (tirage, rang 103 : N2, écartée : niveau plein)"
+  ],
+  "B-78": [
+   "2026-12-05-extraction-v3 (tirage, rang 392 : N2, écartée : niveau plein)"
+  ],
+  "B-79": [
+   "2026-12-05-extraction-v3 (tirage, rang 212 : N2, écartée : niveau plein)"
+  ],
+  "B-80": [
+   "2026-12-05-extraction-v3 (tirage, rang 28 : N2, écartée : niveau plein)"
+  ],
+  "B-81": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-82": [
+   "2026-12-05-extraction-v3 (tirage, rang 217 : N2, écartée : niveau plein)"
+  ],
+  "B-83": [
+   "2026-12-05-extraction-v3 (tirage, rang 247 : N2, écartée : niveau plein)"
+  ],
+  "B-84": [
+   "2026-12-05-extraction-v3 (tirage, rang 148 : N2, écartée : niveau plein)"
+  ],
+  "B-85": [
+   "2026-12-05-extraction-v3 (tirage, rang 336 : N2, écartée : niveau plein)"
+  ],
+  "B-86": [
+   "2026-12-05-extraction-v3 (tirage, rang 373 : N2, écartée : niveau plein)"
+  ],
+  "B-87": [
+   "2026-12-05-extraction-v3 (tirage, rang 46 : N2, écartée : niveau plein)"
+  ],
+  "B-88": [
+   "2026-12-05-extraction-v3 (tirage, rang 385 : N2, écartée : niveau plein)"
+  ],
+  "B-89": [
+   "2026-12-05-extraction-v3 (tirage, rang 108 : N2, écartée : niveau plein)"
+  ],
+  "B-90": [
+   "2026-12-05-extraction-v3 (tirage, rang 17 : N2, écartée : niveau plein)"
+  ],
+  "B-91": [
+   "2026-12-05-extraction-v3 (tirage, rang 443 : N4, écartée : niveau plein)"
+  ],
+  "B-92": [
+   "2026-12-05-extraction-v3 (tirage, rang 285 : N2, écartée : niveau plein)"
+  ],
+  "B-93": [
+   "2026-12-05-extraction-v3 (tirage, rang 318 : N2, écartée : niveau plein)"
+  ],
+  "B-94": [
+   "2026-12-05-extraction-v3 (tirage, rang 100 : N2, écartée : niveau plein)"
+  ],
+  "B-95": [
+   "2026-12-05-extraction-v3 (tirage, rang 384 : N2, écartée : niveau plein)"
+  ],
+  "B-96": [
+   "2026-12-05-extraction-v3 (tirage, rang 324 : N2, écartée : niveau plein)"
+  ],
+  "B-97": [
+   "2026-12-05-extraction-v3 (tirage, rang 345 : N2, écartée : niveau plein)"
+  ],
+  "B-98": [
+   "2026-12-05-extraction-v3 (tirage, rang 408 : N2, écartée : niveau plein)"
+  ],
+  "B-99": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-100": [
+   "2026-12-05-extraction-v3 (tirage, rang 331 : N2, écartée : niveau plein)"
+  ],
+  "B-101": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-102": [
+   "2026-12-05-extraction-v3 (tirage, rang 105 : N2, écartée : niveau plein)"
+  ],
+  "B-103": [
+   "2026-12-05-extraction-v3 (tirage, rang 346 : N2, écartée : niveau plein)"
+  ],
+  "B-104": [
+   "2026-12-05-extraction-v3 (tirage, rang 223 : N2, écartée : niveau plein)"
+  ],
+  "B-105": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "B-106": [
+   "2026-12-05-extraction-v3 (tirage, rang 189 : N2, écartée : niveau plein)"
+  ],
+  "B-107": [
+   "2026-12-05-extraction-v3 (tirage, rang 252 : N2, écartée : niveau plein)"
+  ],
+  "B-108": [
+   "2026-12-05-extraction-v3 (tirage, rang 2 : N1, retenue (mesure v3))"
+  ],
+  "B-109": [
+   "2026-12-05-extraction-v3 (tirage, rang 225 : N2, écartée : niveau plein)"
+  ],
+  "C-4": [
+   "2026-12-02-paddle (image de page)",
+   "2026-12-02-pymupdf-natif (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "C-6": [
+   "2026-12-02-paddle (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "C-7": [
+   "2026-12-02-paddle (image de page)",
+   "2026-12-02-pymupdf-natif (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "C-8": [
+   "2026-12-02-paddle (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "C-31": [
+   "2026-12-02-paddle (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "C-36": [
+   "2026-12-02-paddle (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "C-53": [
+   "2026-12-02-paddle (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "D-1": [
+   "2026-12-05-extraction-v3 (tirage, rang 453 : N2, écartée : niveau plein)"
+  ],
+  "D-2": [
+   "2026-12-05-extraction-v3 (tirage, rang 149 : N2, écartée : niveau plein)"
+  ],
+  "D-3": [
+   "2026-12-05-extraction-v3 (tirage, rang 186 : N2, écartée : niveau plein)"
+  ],
+  "D-4": [
+   "2026-12-05-extraction-v3 (tirage, rang 228 : N2, écartée : niveau plein)"
+  ],
+  "D-5": [
+   "2026-12-05-extraction-v3 (tirage, rang 9 : N2, retenue (mesure v3))"
+  ],
+  "D-6": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-7": [
+   "2026-12-05-extraction-v3 (tirage, rang 332 : N2, écartée : niveau plein)"
+  ],
+  "D-8": [
+   "2026-12-05-extraction-v3 (tirage, rang 387 : N2, écartée : niveau plein)"
+  ],
+  "D-9": [
+   "2026-12-05-extraction-v3 (tirage, rang 300 : N2, écartée : niveau plein)"
+  ],
+  "D-10": [
+   "2026-12-05-extraction-v3 (tirage, rang 37 : N2, écartée : niveau plein)"
+  ],
+  "D-11": [
+   "2026-12-05-extraction-v3 (tirage, rang 437 : N4, écartée : niveau plein)"
+  ],
+  "D-12": [
+   "2026-12-05-extraction-v3 (tirage, rang 364 : N4, écartée : niveau plein)"
+  ],
+  "D-13": [
+   "2026-12-05-extraction-v3 (tirage, rang 325 : N4, écartée : niveau plein)"
+  ],
+  "D-14": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-15": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-16": [
+   "2026-12-05-extraction-v3 (tirage, rang 200 : N4, écartée : niveau plein)"
+  ],
+  "D-17": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-18": [
+   "2026-12-05-extraction-v3 (tirage, rang 361 : N4, écartée : niveau plein)"
+  ],
+  "D-19": [
+   "2026-12-05-extraction-v3 (tirage, rang 270 : N4, écartée : niveau plein)"
+  ],
+  "D-20": [
+   "2026-12-04-causes-structure (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "D-21": [
+   "2026-12-05-extraction-v3 (tirage, rang 11 : N4, retenue (mesure v3))"
+  ],
+  "D-22": [
+   "2026-12-05-extraction-v3 (tirage, rang 184 : N4, écartée : niveau plein)"
+  ],
+  "D-23": [
+   "2026-12-05-extraction-v3 (tirage, rang 262 : N4, écartée : niveau plein)"
+  ],
+  "D-24": [
+   "2026-12-05-extraction-v3 (tirage, rang 62 : N2, écartée : niveau plein)"
+  ],
+  "D-25": [
+   "2026-12-05-extraction-v3 (tirage, rang 207 : N2, écartée : niveau plein)"
+  ],
+  "D-26": [
+   "2026-12-05-extraction-v3 (tirage, rang 187 : N2, écartée : niveau plein)"
+  ],
+  "D-27": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-28": [
+   "2026-12-05-extraction-v3 (tirage, rang 328 : N2, écartée : niveau plein)"
+  ],
+  "D-29": [
+   "2026-12-05-extraction-v3 (tirage, rang 233 : N2, écartée : niveau plein)"
+  ],
+  "D-30": [
+   "2026-12-05-extraction-v3 (tirage, rang 347 : N2, écartée : niveau plein)"
+  ],
+  "D-31": [
+   "2026-12-05-extraction-v3 (tirage, rang 250 : N2, écartée : niveau plein)"
+  ],
+  "D-32": [
+   "2026-12-05-extraction-v3 (tirage, rang 83 : N2, écartée : niveau plein)"
+  ],
+  "D-33": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-34": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-35": [
+   "2026-12-05-extraction-v3 (tirage, rang 48 : N2, écartée : niveau plein)"
+  ],
+  "D-36": [
+   "2026-12-05-extraction-v3 (tirage, rang 327 : N2, écartée : niveau plein)"
+  ],
+  "D-37": [
+   "2026-12-05-extraction-v3 (tirage, rang 206 : N2, écartée : niveau plein)"
+  ],
+  "D-38": [
+   "2026-12-05-extraction-v3 (tirage, rang 363 : N2, écartée : niveau plein)"
+  ],
+  "D-39": [
+   "2026-12-05-extraction-v3 (tirage, rang 215 : N2, écartée : niveau plein)"
+  ],
+  "D-40": [
+   "2026-12-05-extraction-v3 (tirage, rang 226 : N2, écartée : niveau plein)"
+  ],
+  "D-41": [
+   "2026-12-05-extraction-v3 (tirage, rang 298 : N2, écartée : niveau plein)"
+  ],
+  "D-42": [
+   "2026-12-05-extraction-v3 (tirage, rang 435 : N2, écartée : niveau plein)"
+  ],
+  "D-43": [
+   "2026-12-05-extraction-v3 (tirage, rang 234 : N2, écartée : niveau plein)"
+  ],
+  "D-44": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-45": [
+   "2026-12-05-extraction-v3 (tirage, rang 127 : N2, écartée : niveau plein)"
+  ],
+  "D-46": [
+   "2026-12-05-extraction-v3 (tirage, rang 88 : N2, écartée : niveau plein)"
+  ],
+  "D-47": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-48": [
+   "2026-12-05-extraction-v3 (tirage, rang 445 : N2, écartée : niveau plein)"
+  ],
+  "D-49": [
+   "2026-12-05-extraction-v3 (tirage, rang 372 : N2, écartée : niveau plein)"
+  ],
+  "D-50": [
+   "2026-12-05-extraction-v3 (tirage, rang 139 : N2, écartée : niveau plein)"
+  ],
+  "D-51": [
+   "2026-12-05-extraction-v3 (tirage, rang 297 : N2, écartée : niveau plein)"
+  ],
+  "D-52": [
+   "2026-12-05-extraction-v3 (tirage, rang 442 : N2, écartée : niveau plein)"
+  ],
+  "D-53": [
+   "2026-12-05-extraction-v3 (tirage, rang 303 : N2, écartée : niveau plein)"
+  ],
+  "D-54": [
+   "2026-12-05-extraction-v3 (tirage, rang 198 : N2, écartée : niveau plein)"
+  ],
+  "D-55": [
+   "2026-12-05-extraction-v3 (tirage, rang 76 : N2, écartée : niveau plein)"
+  ],
+  "D-56": [
+   "2026-12-05-extraction-v3 (tirage, rang 164 : N2, écartée : niveau plein)"
+  ],
+  "D-57": [
+   "2026-12-05-extraction-v3 (tirage, rang 171 : N2, écartée : niveau plein)"
+  ],
+  "D-58": [
+   "2026-12-05-extraction-v3 (tirage, rang 405 : N2, écartée : niveau plein)"
+  ],
+  "D-59": [
+   "2026-12-05-extraction-v3 (tirage, rang 54 : N2, écartée : niveau plein)"
+  ],
+  "D-60": [
+   "2026-12-05-extraction-v3 (tirage, rang 77 : N2, écartée : niveau plein)"
+  ],
+  "D-61": [
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "D-62": [
+   "2026-12-05-extraction-v3 (tirage, rang 29 : N2, écartée : niveau plein)"
+  ],
+  "D-63": [
+   "2026-12-05-extraction-v3 (tirage, rang 102 : N2, écartée : niveau plein)"
+  ],
+  "D-64": [
+   "2026-12-05-extraction-v3 (tirage, rang 130 : N2, écartée : niveau plein)"
+  ],
+  "D-65": [
+   "2026-12-03-reglages (image de page)",
+   "2026-12-03-reglages (tirage)"
+  ],
+  "D-66": [
+   "2026-12-05-extraction-v3 (tirage, rang 310 : N2, écartée : niveau plein)"
+  ],
+  "D-67": [
+   "2026-12-05-extraction-v3 (tirage, rang 98 : N2, écartée : niveau plein)"
+  ],
+  "D-68": [
+   "2026-12-05-extraction-v3 (tirage, rang 236 : N2, écartée : niveau plein)"
+  ],
+  "D-69": [
+   "2026-12-05-extraction-v3 (tirage, rang 36 : N2, écartée : niveau plein)"
+  ],
+  "D-70": [
+   "2026-12-05-extraction-v3 (tirage, rang 393 : N2, écartée : niveau plein)"
+  ],
+  "D-71": [
+   "2026-12-05-extraction-v3 (tirage, rang 81 : N2, écartée : niveau plein)"
+  ],
+  "D-72": [
+   "2026-12-05-extraction-v3 (tirage, rang 16 : N2, écartée : niveau plein)"
+  ],
+  "E-1": [
+   "2026-12-05-extraction-v3 (tirage, rang 330 : N2, écartée : niveau plein)"
+  ],
+  "E-2": [
+   "2026-12-03-premiere-passe-efg (crop_bel.py : morceau de la page)"
+  ],
+  "E-3": [
+   "2026-12-05-extraction-v3 (tirage, rang 219 : N4, écartée : niveau plein)"
+  ],
+  "E-4": [
+   "2026-12-05-extraction-v3 (tirage, rang 428 : N2, écartée : niveau plein)"
+  ],
+  "E-5": [
+   "2026-12-05-extraction-v3 (tirage, rang 254 : N2, écartée : niveau plein)"
+  ],
+  "E-6": [
+   "2026-12-05-extraction-v3 (tirage, rang 91 : N2, écartée : niveau plein)"
+  ],
+  "E-7": [
+   "2026-12-05-extraction-v3 (tirage, rang 286 : N2, écartée : niveau plein)"
+  ],
+  "E-8": [
+   "2026-12-05-extraction-v3 (tirage, rang 224 : N2, écartée : niveau plein)"
+  ],
+  "E-9": [
+   "2026-12-05-extraction-v3 (tirage, rang 447 : N2, écartée : niveau plein)"
+  ],
+  "E-10": [
+   "2026-12-05-extraction-v3 (tirage, rang 466 : N2, écartée : niveau plein)"
+  ],
+  "E-11": [
+   "2026-12-05-extraction-v3 (tirage, rang 53 : N2, écartée : niveau plein)"
+  ],
+  "E-12": [
+   "2026-12-05-extraction-v3 (tirage, rang 155 : N2, écartée : niveau plein)"
+  ],
+  "E-13": [
+   "2026-12-05-extraction-v3 (tirage, rang 348 : N2, écartée : niveau plein)"
+  ],
+  "E-14": [
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "E-15": [
+   "2026-12-05-extraction-v3 (tirage, rang 449 : N2, écartée : niveau plein)"
+  ],
+  "E-16": [
+   "2026-12-05-extraction-v3 (tirage, rang 133 : N2, écartée : niveau plein)"
+  ],
+  "E-17": [
+   "2026-12-05-extraction-v3 (tirage, rang 178 : N2, écartée : niveau plein)"
+  ],
+  "E-18": [
+   "2026-12-05-extraction-v3 (tirage, rang 472 : N2, écartée : niveau plein)"
+  ],
+  "E-19": [
+   "2026-12-05-extraction-v3 (tirage, rang 169 : N2, écartée : niveau plein)"
+  ],
+  "E-20": [
+   "2026-12-05-extraction-v3 (tirage, rang 145 : N2, écartée : niveau plein)"
+  ],
+  "E-21": [
+   "2026-12-05-extraction-v3 (tirage, rang 240 : N2, écartée : niveau plein)"
+  ],
+  "E-22": [
+   "2026-12-05-extraction-v3 (tirage, rang 159 : N2, écartée : niveau plein)"
+  ],
+  "E-23": [
+   "2026-12-05-extraction-v3 (tirage, rang 446 : N2, écartée : niveau plein)"
+  ],
+  "E-24": [
+   "2026-12-04-causes-structure (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "E-25": [
+   "2026-12-05-extraction-v3 (tirage, rang 89 : N2, écartée : niveau plein)"
+  ],
+  "E-26": [
+   "2026-12-05-extraction-v3 (tirage, rang 329 : N4, écartée : niveau plein)"
+  ],
+  "E-27": [
+   "2026-12-05-extraction-v3 (tirage, rang 239 : N2, écartée : niveau plein)"
+  ],
+  "E-28": [
+   "2026-12-05-extraction-v3 (tirage, rang 232 : N2, écartée : niveau plein)"
+  ],
+  "E-29": [
+   "2026-12-05-extraction-v3 (tirage, rang 277 : N2, écartée : niveau plein)"
+  ],
+  "E-30": [
+   "2026-12-05-extraction-v3 (tirage, rang 344 : N2, écartée : niveau plein)"
+  ],
+  "E-31": [
+   "2026-12-05-extraction-v3 (tirage, rang 425 : N2, écartée : niveau plein)"
+  ],
+  "E-32": [
+   "2026-12-05-extraction-v3 (tirage, rang 272 : N2, écartée : niveau plein)"
+  ],
+  "E-33": [
+   "2026-12-05-extraction-v3 (tirage, rang 79 : N2, écartée : niveau plein)"
+  ],
+  "E-34": [
+   "2026-12-05-extraction-v3 (tirage, rang 448 : N2, écartée : niveau plein)"
+  ],
+  "E-35": [
+   "2026-12-05-extraction-v3 (tirage, rang 32 : N2, écartée : niveau plein)"
+  ],
+  "E-36": [
+   "2026-12-05-extraction-v3 (tirage, rang 302 : N2, écartée : niveau plein)"
+  ],
+  "E-37": [
+   "2026-12-05-extraction-v3 (tirage, rang 465 : N2, écartée : niveau plein)"
+  ],
+  "E-38": [
+   "2026-12-05-extraction-v3 (tirage, rang 12 : N2, écartée : niveau plein)"
+  ],
+  "E-39": [
+   "2026-12-05-extraction-v3 (tirage, rang 260 : N2, écartée : niveau plein)"
+  ],
+  "E-40": [
+   "2026-12-05-extraction-v3 (tirage, rang 386 : N2, écartée : niveau plein)"
+  ],
+  "E-41": [
+   "2026-12-05-extraction-v3 (tirage, rang 191 : N2, écartée : niveau plein)"
+  ],
+  "E-42": [
+   "2026-12-05-extraction-v3 (tirage, rang 284 : N2, écartée : niveau plein)"
+  ],
+  "E-43": [
+   "2026-12-05-extraction-v3 (tirage, rang 409 : N2, écartée : niveau plein)"
+  ],
+  "E-44": [
+   "2026-12-05-extraction-v3 (tirage, rang 64 : N2, écartée : niveau plein)"
+  ],
+  "E-45": [
+   "2026-12-05-extraction-v3 (tirage, rang 218 : N2, écartée : niveau plein)"
+  ],
+  "E-46": [
+   "2026-12-05-extraction-v3 (tirage, rang 141 : N2, écartée : niveau plein)"
+  ],
+  "E-47": [
+   "2026-12-05-extraction-v3 (tirage, rang 342 : N2, écartée : niveau plein)"
+  ],
+  "E-48": [
+   "2026-12-05-extraction-v3 (tirage, rang 311 : N2, écartée : niveau plein)"
+  ],
+  "E-49": [
+   "2026-12-05-extraction-v3 (tirage, rang 382 : N2, écartée : niveau plein)"
+  ],
+  "E-50": [
+   "2026-12-05-extraction-v3 (tirage, rang 335 : N2, écartée : niveau plein)"
+  ],
+  "E-51": [
+   "2026-12-05-extraction-v3 (tirage, rang 182 : N2, écartée : niveau plein)"
+  ],
+  "E-52": [
+   "2026-12-05-extraction-v3 (tirage, rang 379 : N2, écartée : niveau plein)"
+  ],
+  "E-53": [
+   "2026-12-05-extraction-v3 (tirage, rang 220 : N2, écartée : niveau plein)"
+  ],
+  "E-54": [
+   "2026-12-05-extraction-v3 (tirage, rang 287 : N2, écartée : niveau plein)"
+  ],
+  "E-55": [
+   "2026-12-05-extraction-v3 (tirage, rang 268 : N2, écartée : niveau plein)"
+  ],
+  "E-56": [
+   "2026-12-05-extraction-v3 (tirage, rang 26 : N2, écartée : niveau plein)"
+  ],
+  "E-57": [
+   "2026-12-05-extraction-v3 (tirage, rang 426 : N2, écartée : niveau plein)"
+  ],
+  "E-58": [
+   "2026-12-05-extraction-v3 (tirage, rang 290 : N2, écartée : niveau plein)"
+  ],
+  "E-59": [
+   "2026-12-05-extraction-v3 (tirage, rang 131 : N2, écartée : niveau plein)"
+  ],
+  "E-60": [
+   "2026-12-05-extraction-v3 (tirage, rang 274 : N2, écartée : niveau plein)"
+  ],
+  "E-61": [
+   "2026-12-05-extraction-v3 (tirage, rang 404 : N2, écartée : niveau plein)"
+  ],
+  "E-62": [
+   "2026-12-05-extraction-v3 (tirage, rang 151 : N2, écartée : niveau plein)"
+  ],
+  "E-63": [
+   "2026-12-05-extraction-v3 (tirage, rang 314 : N2, écartée : niveau plein)"
+  ],
+  "E-64": [
+   "2026-12-05-extraction-v3 (tirage, rang 19 : N2, écartée : niveau plein)"
+  ],
+  "E-65": [
+   "2026-12-05-extraction-v3 (tirage, rang 175 : N2, écartée : niveau plein)"
+  ],
+  "E-66": [
+   "2026-12-05-extraction-v3 (tirage, rang 166 : N2, écartée : niveau plein)"
+  ],
+  "E-67": [
+   "2026-12-05-extraction-v3 (tirage, rang 420 : N2, écartée : niveau plein)"
+  ],
+  "E-68": [
+   "2026-12-05-extraction-v3 (tirage, rang 123 : N2, écartée : niveau plein)"
+  ],
+  "E-69": [
+   "2026-12-05-extraction-v3 (tirage, rang 146 : N4, écartée : niveau plein)"
+  ],
+  "E-70": [
+   "2026-12-05-extraction-v3 (tirage, rang 154 : N4, écartée : niveau plein)"
+  ],
+  "E-71": [
+   "2026-12-05-extraction-v3 (tirage, rang 410 : N2, écartée : niveau plein)"
+  ],
+  "E-72": [
+   "2026-12-05-extraction-v3 (tirage, rang 357 : N2, écartée : niveau plein)"
+  ],
+  "E-73": [
+   "2026-12-05-extraction-v3 (tirage, rang 430 : N2, écartée : niveau plein)"
+  ],
+  "E-74": [
+   "2026-12-05-extraction-v3 (tirage, rang 289 : N2, écartée : niveau plein)"
+  ],
+  "E-75": [
+   "2026-12-05-extraction-v3 (tirage, rang 398 : N2, écartée : niveau plein)"
+  ],
+  "E-76": [
+   "2026-12-05-extraction-v3 (tirage, rang 352 : N2, écartée : niveau plein)"
+  ],
+  "E-77": [
+   "2026-12-05-extraction-v3 (tirage, rang 24 : N2, écartée : niveau plein)"
+  ],
+  "E-78": [
+   "2026-12-05-extraction-v3 (tirage, rang 343 : N2, écartée : niveau plein)"
+  ],
+  "E-79": [
+   "2026-12-05-extraction-v3 (tirage, rang 461 : N4, écartée : niveau plein)"
+  ],
+  "E-80": [
+   "2026-12-05-extraction-v3 (tirage, rang 434 : N4, écartée : niveau plein)"
+  ],
+  "E-81": [
+   "2026-12-05-extraction-v3 (tirage, rang 353 : N2, écartée : niveau plein)"
+  ],
+  "E-82": [
+   "2026-12-05-extraction-v3 (tirage, rang 256 : N2, écartée : niveau plein)"
+  ],
+  "E-83": [
+   "2026-12-05-extraction-v3 (tirage, rang 104 : N2, écartée : niveau plein)"
+  ],
+  "E-84": [
+   "2026-12-05-extraction-v3 (tirage, rang 90 : N2, écartée : niveau plein)"
+  ],
+  "E-85": [
+   "2026-12-05-extraction-v3 (tirage, rang 380 : N2, écartée : niveau plein)"
+  ],
+  "E-86": [
+   "2026-12-05-extraction-v3 (tirage, rang 121 : N2, écartée : niveau plein)"
+  ],
+  "E-87": [
+   "2026-12-05-extraction-v3 (tirage, rang 199 : N2, écartée : niveau plein)"
+  ],
+  "E-88": [
+   "2026-12-05-extraction-v3 (tirage, rang 316 : N2, écartée : niveau plein)"
+  ],
+  "E-89": [
+   "2026-12-05-extraction-v3 (tirage, rang 292 : N2, écartée : niveau plein)"
+  ],
+  "E-90": [
+   "2026-12-05-extraction-v3 (tirage, rang 153 : N1, écartée : déjà 2 pages de cette CG dans ce niveau)"
+  ],
+  "E-91": [
+   "2026-12-05-extraction-v3 (tirage, rang 255 : N2, écartée : niveau plein)"
+  ],
+  "E-92": [
+   "2026-12-05-extraction-v3 (tirage, rang 63 : N2, écartée : niveau plein)"
+  ],
+  "E-93": [
+   "2026-12-05-extraction-v3 (tirage, rang 112 : N2, écartée : niveau plein)"
+  ],
+  "E-94": [
+   "2026-12-05-extraction-v3 (tirage, rang 451 : N2, écartée : niveau plein)"
+  ],
+  "E-95": [
+   "2026-12-05-extraction-v3 (tirage, rang 459 : N2, écartée : niveau plein)"
+  ],
+  "E-96": [
+   "2026-12-05-extraction-v3 (tirage, rang 203 : N2, écartée : niveau plein)"
+  ],
+  "E-97": [
+   "2026-12-05-extraction-v3 (tirage, rang 15 : N2, écartée : niveau plein)"
+  ],
+  "E-98": [
+   "2026-12-05-extraction-v3 (tirage, rang 3 : N1, retenue (mesure v3))"
+  ],
+  "E-99": [
+   "2026-12-05-extraction-v3 (tirage, rang 42 : N1, retenue (mesure v3))"
+  ],
+  "E-100": [
+   "2026-12-05-extraction-v3 (tirage, rang 422 : N2, écartée : niveau plein)"
+  ],
+  "E-101": [
+   "2026-12-05-extraction-v3 (tirage, rang 464 : N2, écartée : niveau plein)"
+  ],
+  "E-102": [
+   "2026-12-05-extraction-v3 (tirage, rang 288 : N2, écartée : niveau plein)"
+  ],
+  "E-103": [
+   "2026-12-05-extraction-v3 (tirage, rang 376 : N2, écartée : niveau plein)"
+  ],
+  "E-104": [
+   "2026-12-05-extraction-v3 (tirage, rang 433 : N2, écartée : niveau plein)"
+  ],
+  "E-105": [
+   "2026-12-05-extraction-v3 (tirage, rang 160 : N2, écartée : niveau plein)"
+  ],
+  "E-106": [
+   "2026-12-05-extraction-v3 (tirage, rang 66 : N2, écartée : niveau plein)"
+  ],
+  "E-107": [
+   "2026-12-05-extraction-v3 (tirage, rang 45 : N1, écartée : déjà 2 pages de cette CG dans ce niveau)"
+  ],
+  "E-108": [
+   "2026-12-05-extraction-v3 (tirage, rang 308 : N2, écartée : niveau plein)"
+  ],
+  "E-109": [
+   "2026-12-05-extraction-v3 (tirage, rang 96 : N2, écartée : niveau plein)"
+  ],
+  "E-110": [
+   "2026-12-05-extraction-v3 (tirage, rang 209 : N2, écartée : niveau plein)"
+  ],
+  "E-111": [
+   "2026-12-05-extraction-v3 (tirage, rang 128 : N2, écartée : niveau plein)"
+  ],
+  "E-112": [
+   "2026-12-03-premiere-passe-efg (image de page)",
+   "2026-12-03-premiere-passe-efg (sonde_e112.py)"
+  ],
+  "F-1": [
+   "2026-12-05-extraction-v3 (tirage, rang 162 : N2, écartée : niveau plein)"
+  ],
+  "F-2": [
+   "2026-12-05-extraction-v3 (tirage, rang 394 : rien à lire, écartée : rien à lire)"
+  ],
+  "F-3": [
+   "2026-12-05-extraction-v3 (tirage, rang 34 : N2, écartée : niveau plein)"
+  ],
+  "F-4": [
+   "2026-12-05-extraction-v3 (tirage, rang 14 : N2, écartée : niveau plein)"
+  ],
+  "F-5": [
+   "2026-12-05-extraction-v3 (tirage, rang 114 : N2, écartée : niveau plein)"
+  ],
+  "F-6": [
+   "2026-12-05-extraction-v3 (tirage, rang 423 : N2, écartée : niveau plein)"
+  ],
+  "F-7": [
+   "2026-12-05-extraction-v3 (tirage, rang 238 : N2, écartée : niveau plein)"
+  ],
+  "F-8": [
+   "2026-12-05-extraction-v3 (tirage, rang 415 : N2, écartée : niveau plein)"
+  ],
+  "F-9": [
+   "2026-12-05-extraction-v3 (tirage, rang 157 : N2, écartée : niveau plein)"
+  ],
+  "F-10": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "F-11": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "F-12": [
+   "2026-12-05-extraction-v3 (tirage, rang 179 : N4, écartée : niveau plein)"
+  ],
+  "F-13": [
+   "2026-12-05-extraction-v3 (tirage, rang 30 : N4, retenue (mesure v3))"
+  ],
+  "F-14": [
+   "2026-12-05-extraction-v3 (tirage, rang 231 : N4, écartée : niveau plein)"
+  ],
+  "F-15": [
+   "2026-12-05-extraction-v3 (tirage, rang 413 : N2, écartée : niveau plein)"
+  ],
+  "F-16": [
+   "2026-12-05-extraction-v3 (tirage, rang 106 : N2, écartée : niveau plein)"
+  ],
+  "F-17": [
+   "2026-12-05-extraction-v3 (tirage, rang 6 : N2, retenue (mesure v3))"
+  ],
+  "F-18": [
+   "2026-12-05-extraction-v3 (tirage, rang 120 : N2, écartée : niveau plein)"
+  ],
+  "F-19": [
+   "2026-12-05-extraction-v3 (tirage, rang 369 : N2, écartée : niveau plein)"
+  ],
+  "F-20": [
+   "2026-12-05-extraction-v3 (tirage, rang 295 : N2, écartée : niveau plein)"
+  ],
+  "F-21": [
+   "2026-12-05-extraction-v3 (tirage, rang 471 : N2, écartée : niveau plein)"
+  ],
+  "F-22": [
+   "2026-12-05-extraction-v3 (tirage, rang 455 : N4, écartée : niveau plein)"
+  ],
+  "F-23": [
+   "2026-12-05-extraction-v3 (tirage, rang 244 : N2, écartée : niveau plein)"
+  ],
+  "F-24": [
+   "2026-12-05-extraction-v3 (tirage, rang 92 : N2, écartée : niveau plein)"
+  ],
+  "F-25": [
+   "2026-12-05-extraction-v3 (tirage, rang 210 : N2, écartée : niveau plein)"
+  ],
+  "F-26": [
+   "2026-12-05-extraction-v3 (tirage, rang 136 : N2, écartée : niveau plein)"
+  ],
+  "F-27": [
+   "2026-12-05-extraction-v3 (tirage, rang 468 : N2, écartée : niveau plein)"
+  ],
+  "F-28": [
+   "2026-12-05-extraction-v3 (tirage, rang 78 : N2, écartée : niveau plein)"
+  ],
+  "F-29": [
+   "2026-12-05-extraction-v3 (tirage, rang 281 : N2, écartée : niveau plein)"
+  ],
+  "F-30": [
+   "2026-12-05-extraction-v3 (tirage, rang 197 : N2, écartée : niveau plein)"
+  ],
+  "F-31": [
+   "2026-12-05-extraction-v3 (tirage, rang 237 : N2, écartée : niveau plein)"
+  ],
+  "F-32": [
+   "2026-12-05-extraction-v3 (tirage, rang 204 : N2, écartée : niveau plein)"
+  ],
+  "F-33": [
+   "2026-12-05-extraction-v3 (tirage, rang 211 : N2, écartée : niveau plein)"
+  ],
+  "F-34": [
+   "2026-12-05-extraction-v3 (tirage, rang 183 : N2, écartée : niveau plein)"
+  ],
+  "F-35": [
+   "2026-12-05-extraction-v3 (tirage, rang 125 : N2, écartée : niveau plein)"
+  ],
+  "F-36": [
+   "2026-12-05-extraction-v3 (tirage, rang 158 : N2, écartée : niveau plein)"
+  ],
+  "F-37": [
+   "2026-12-05-extraction-v3 (tirage, rang 458 : N2, écartée : niveau plein)"
+  ],
+  "F-38": [
+   "2026-12-05-extraction-v3 (tirage, rang 431 : N2, écartée : niveau plein)"
+  ],
+  "F-39": [
+   "2026-12-05-extraction-v3 (tirage, rang 144 : N2, écartée : niveau plein)"
+  ],
+  "F-40": [
+   "2026-12-05-extraction-v3 (tirage, rang 358 : N2, écartée : niveau plein)"
+  ],
+  "F-41": [
+   "2026-12-05-extraction-v3 (tirage, rang 266 : N2, écartée : niveau plein)"
+  ],
+  "F-42": [
+   "2026-12-05-extraction-v3 (tirage, rang 150 : N2, écartée : niveau plein)"
+  ],
+  "F-43": [
+   "2026-12-05-extraction-v3 (tirage, rang 71 : N2, écartée : niveau plein)"
+  ],
+  "F-44": [
+   "2026-12-05-extraction-v3 (tirage, rang 412 : N2, écartée : niveau plein)"
+  ],
+  "F-45": [
+   "2026-12-05-extraction-v3 (tirage, rang 323 : N2, écartée : niveau plein)"
+  ],
+  "F-46": [
+   "2026-12-05-extraction-v3 (tirage, rang 429 : N2, écartée : niveau plein)"
+  ],
+  "F-47": [
+   "2026-12-05-extraction-v3 (tirage, rang 416 : N2, écartée : niveau plein)"
+  ],
+  "F-48": [
+   "2026-12-05-extraction-v3 (tirage, rang 95 : N2, écartée : niveau plein)"
+  ],
+  "F-49": [
+   "2026-12-05-extraction-v3 (tirage, rang 50 : N2, écartée : niveau plein)"
+  ],
+  "F-50": [
+   "2026-12-05-extraction-v3 (tirage, rang 60 : N2, écartée : niveau plein)"
+  ],
+  "F-51": [
+   "2026-12-05-extraction-v3 (tirage, rang 457 : N2, écartée : niveau plein)"
+  ],
+  "F-52": [
+   "2026-12-05-extraction-v3 (tirage, rang 117 : N2, écartée : niveau plein)"
+  ],
+  "F-53": [
+   "2026-12-05-extraction-v3 (tirage, rang 454 : N2, écartée : niveau plein)"
+  ],
+  "F-54": [
+   "2026-12-05-extraction-v3 (tirage, rang 383 : N2, écartée : niveau plein)"
+  ],
+  "F-55": [
+   "2026-12-05-extraction-v3 (tirage, rang 110 : N2, écartée : niveau plein)"
+  ],
+  "F-56": [
+   "2026-12-05-extraction-v3 (tirage, rang 118 : N2, écartée : niveau plein)"
+  ],
+  "F-57": [
+   "2026-12-05-extraction-v3 (tirage, rang 326 : N2, écartée : niveau plein)"
+  ],
+  "F-58": [
+   "2026-12-05-extraction-v3 (tirage, rang 8 : N2, écartée : déjà 2 pages de cette CG dans ce niveau)"
+  ],
+  "F-59": [
+   "2026-12-05-extraction-v3 (tirage, rang 1 : N2, retenue (mesure v3))"
+  ],
+  "F-60": [
+   "2026-12-05-extraction-v3 (tirage, rang 395 : N2, écartée : niveau plein)"
+  ],
+  "F-61": [
+   "2026-12-05-extraction-v3 (tirage, rang 38 : N2, écartée : niveau plein)"
+  ],
+  "F-62": [
+   "2026-12-05-extraction-v3 (tirage, rang 334 : N4, écartée : niveau plein)"
+  ],
+  "F-63": [
+   "2026-12-05-extraction-v3 (tirage, rang 251 : N2, écartée : niveau plein)"
+  ],
+  "F-64": [
+   "2026-12-05-extraction-v3 (tirage, rang 362 : N2, écartée : niveau plein)"
+  ],
+  "F-65": [
+   "2026-12-05-extraction-v3 (tirage, rang 122 : N2, écartée : niveau plein)"
+  ],
+  "F-66": [
+   "2026-12-05-extraction-v3 (tirage, rang 249 : N2, écartée : niveau plein)"
+  ],
+  "F-67": [
+   "2026-12-05-extraction-v3 (tirage, rang 307 : N4, écartée : niveau plein)"
+  ],
+  "F-68": [
+   "2026-12-05-extraction-v3 (tirage, rang 135 : N4, retenue (mesure v3))"
+  ],
+  "F-69": [
+   "2026-12-05-extraction-v3 (tirage, rang 185 : N4, écartée : niveau plein)"
+  ],
+  "F-70": [
+   "2026-12-04-causes-structure (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "F-71": [
+   "2026-12-05-extraction-v3 (tirage, rang 23 : N3, retenue (mesure v3))"
+  ],
+  "F-72": [
+   "2026-12-05-extraction-v3 (tirage, rang 152 : N4, écartée : niveau plein)"
+  ],
+  "F-73": [
+   "2026-12-05-extraction-v3 (tirage, rang 113 : N3, écartée : déjà 2 pages de cette CG dans ce niveau)"
+  ],
+  "F-74": [
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "F-75": [
+   "2026-12-05-extraction-v3 (tirage, rang 473 : N2, écartée : niveau plein)"
+  ],
+  "F-76": [
+   "2026-12-05-extraction-v3 (tirage, rang 44 : N2, écartée : niveau plein)"
+  ],
+  "F-77": [
+   "2026-12-05-extraction-v3 (tirage, rang 230 : N2, écartée : niveau plein)"
+  ],
+  "F-78": [
+   "2026-12-05-extraction-v3 (tirage, rang 301 : N2, écartée : niveau plein)"
+  ],
+  "F-79": [
+   "2026-12-05-extraction-v3 (tirage, rang 271 : N2, écartée : niveau plein)"
+  ],
+  "F-80": [
+   "2026-12-05-extraction-v3 (tirage, rang 192 : N4, écartée : niveau plein)"
+  ],
+  "F-81": [
+   "2026-12-05-extraction-v3 (tirage, rang 193 : N4, écartée : niveau plein)"
+  ],
+  "F-82": [
+   "2026-12-05-extraction-v3 (tirage, rang 436 : N4, écartée : niveau plein)"
+  ],
+  "F-83": [
+   "2026-12-05-extraction-v3 (tirage, rang 85 : N2, écartée : niveau plein)"
+  ],
+  "F-84": [
+   "2026-12-05-extraction-v3 (tirage, rang 248 : N2, écartée : niveau plein)"
+  ],
+  "F-85": [
+   "2026-12-05-extraction-v3 (tirage, rang 129 : N2, écartée : niveau plein)"
+  ],
+  "F-86": [
+   "2026-12-05-extraction-v3 (tirage, rang 419 : N4, écartée : niveau plein)"
+  ],
+  "F-87": [
+   "2026-12-05-extraction-v3 (tirage, rang 243 : N2, écartée : niveau plein)"
+  ],
+  "F-88": [
+   "2026-12-05-extraction-v3 (tirage, rang 278 : N4, écartée : niveau plein)"
+  ],
+  "F-89": [
+   "2026-12-05-extraction-v3 (tirage, rang 208 : N4, écartée : niveau plein)"
+  ],
+  "F-90": [
+   "2026-12-05-extraction-v3 (tirage, rang 43 : N3, retenue (mesure v3))"
+  ],
+  "F-91": [
+   "2026-12-05-extraction-v3 (tirage, rang 397 : N2, écartée : niveau plein)"
+  ],
+  "F-92": [
+   "2026-12-05-extraction-v3 (tirage, rang 99 : N2, écartée : niveau plein)"
+  ],
+  "F-93": [
+   "2026-12-05-extraction-v3 (tirage, rang 417 : N2, écartée : niveau plein)"
+  ],
+  "F-94": [
+   "2026-12-05-extraction-v3 (tirage, rang 259 : N2, écartée : niveau plein)"
+  ],
+  "F-95": [
+   "2026-12-05-extraction-v3 (tirage, rang 411 : N2, écartée : niveau plein)"
+  ],
+  "F-96": [
+   "2026-12-05-extraction-v3 (tirage, rang 67 : N2, écartée : niveau plein)"
+  ],
+  "F-97": [
+   "2026-12-05-extraction-v3 (tirage, rang 246 : rien à lire, écartée : rien à lire)"
+  ],
+  "F-98": [
+   "2026-12-05-extraction-v3 (tirage, rang 205 : rien à lire, écartée : rien à lire)"
+  ],
+  "F-99": [
+   "2026-12-05-extraction-v3 (tirage, rang 313 : rien à lire, écartée : rien à lire)"
+  ],
+  "F-100": [
+   "2026-12-05-extraction-v3 (tirage, rang 339 : N2, écartée : niveau plein)"
+  ],
+  "G-1": [
+   "2026-12-05-extraction-v3 (tirage, rang 65 : N2, écartée : niveau plein)"
+  ],
+  "G-2": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-3": [
+   "2026-12-05-extraction-v3 (tirage, rang 315 : N2, écartée : niveau plein)"
+  ],
+  "G-4": [
+   "2026-12-05-extraction-v3 (tirage, rang 381 : N2, écartée : niveau plein)"
+  ],
+  "G-5": [
+   "2026-12-05-extraction-v3 (tirage, rang 80 : N4, retenue (mesure v3))"
+  ],
+  "G-6": [
+   "2026-12-05-extraction-v3 (tirage, rang 265 : N2, écartée : niveau plein)"
+  ],
+  "G-7": [
+   "2026-12-05-extraction-v3 (tirage, rang 371 : N2, écartée : niveau plein)"
+  ],
+  "G-8": [
+   "2026-12-05-extraction-v3 (tirage, rang 312 : N2, écartée : niveau plein)"
+  ],
+  "G-9": [
+   "2026-12-05-extraction-v3 (tirage, rang 444 : N2, écartée : niveau plein)"
+  ],
+  "G-10": [
+   "2026-12-05-extraction-v3 (tirage, rang 51 : N2, écartée : niveau plein)"
+  ],
+  "G-11": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-12": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-13": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-14": [
+   "2026-12-05-extraction-v3 (tirage, rang 101 : N2, écartée : niveau plein)"
+  ],
+  "G-15": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-16": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-17": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-18": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-19": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-20": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-21": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-22": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-23": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-24": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-25": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-26": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-27": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-28": [
+   "2026-12-03-premiere-passe-efg (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "G-29": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-30": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-31": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-32": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-33": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-34": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-35": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-36": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-37": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-38": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-39": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-40": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-41": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-42": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-43": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-44": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-45": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-46": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-47": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-48": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-49": [
+   "2026-12-03-premiere-passe-efg (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)"
+  ],
+  "G-50": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-51": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-52": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-53": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-54": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-55": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-56": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-57": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-58": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-59": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-60": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-61": [
+   "2026-12-05-extraction-v3 (tirage, rang 68 : N2, écartée : niveau plein)"
+  ],
+  "G-62": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-63": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-64": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-65": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-66": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-67": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-68": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-69": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-70": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-71": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-72": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-73": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-74": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-75": [
+   "2026-12-05-extraction-v3 (tirage, rang 306 : N4, écartée : niveau plein)"
+  ],
+  "G-76": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-77": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-78": [
+   "2026-12-05-extraction-v3 (tirage, rang 74 : N2, écartée : niveau plein)"
+  ],
+  "G-79": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-80": [
+   "2026-12-05-extraction-v3 (tirage, rang 370 : N2, écartée : niveau plein)"
+  ],
+  "G-81": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-82": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-83": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-84": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-85": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-86": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-87": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-88": [
+   "2026-12-05-extraction-v3 (tirage, rang 365 : N2, écartée : niveau plein)"
+  ],
+  "G-89": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-90": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-91": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-92": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-93": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-94": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-95": [
+   "2026-12-05-extraction-v3 (tirage, rang 389 : N4, écartée : niveau plein)"
+  ],
+  "G-96": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-97": [
+   "2026-12-05-extraction-v3 (tirage, rang 97 : N2, écartée : niveau plein)"
+  ],
+  "G-98": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-99": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-100": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-101": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-102": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-103": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-104": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-105": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-106": [
+   "2026-12-05-extraction-v3 (tirage, rang 388 : N4, écartée : niveau plein)"
+  ],
+  "G-107": [
+   "2026-12-05-extraction-v3 (tirage, rang 176 : N4, écartée : niveau plein)"
+  ],
+  "G-108": [
+   "2026-12-03-premiere-passe-efg (image de page)"
+  ],
+  "G-109": [
+   "2026-12-05-extraction-v3 (tirage, rang 279 : N2, écartée : niveau plein)"
+  ],
+  "G-110": [
+   "2026-12-05-extraction-v3 (tirage, rang 188 : rien à lire, écartée : rien à lire)"
+  ],
+  "G-111": [
+   "2026-12-05-extraction-v3 (tirage, rang 20 : rien à lire, écartée : rien à lire)"
+  ],
+  "G-112": [
+   "2026-12-05-extraction-v3 (tirage, rang 107 : N2, écartée : niveau plein)"
+  ],
+  "G-113": [
+   "2026-12-05-extraction-v3 (tirage, rang 467 : N2, écartée : niveau plein)"
+  ],
+  "G-114": [
+   "2026-12-05-extraction-v3 (tirage, rang 269 : N2, écartée : niveau plein)"
+  ],
+  "H-1": [
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-2": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-3": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-4": [
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-5": [
+   "2026-12-04-verification-hij (crop_f0eb.py : morceau de la page)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-6": [
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-7": [
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-8": [
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-9": [
+   "2026-12-04-verification-hij (crop_f0eb.py : morceau de la page)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-10": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-11": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-12": [
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)",
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-13": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-14": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-15": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-16": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-17": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-18": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-19": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-20": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-21": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-22": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-23": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-24": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-25": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-26": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-27": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-28": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-29": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-30": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-31": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-32": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-33": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-34": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-35": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-36": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-37": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-38": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-39": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-40": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-41": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-42": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-43": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-44": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-45": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-46": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-47": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-48": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-49": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-50": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-51": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-52": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-53": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-54": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-55": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-56": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-57": [
+   "2026-12-04-causes-structure (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)",
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-58": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-59": [
+   "2026-12-04-causes-structure (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)",
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-60": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-61": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-62": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-63": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-64": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-65": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-66": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-67": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-68": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-69": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-70": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-71": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-72": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-73": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-74": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-75": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-76": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-77": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-78": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-79": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-80": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-81": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-82": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-83": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-84": [
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-85": [
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "H-86": [
+   "2026-12-05-extraction-v3 (tirage, rang 172 : N2, écartée : niveau plein)"
+  ],
+  "I-1": [
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "I-2": [
+   "2026-12-05-extraction-v3 (tirage, rang 142 : N2, écartée : niveau plein)"
+  ],
+  "I-3": [
+   "2026-12-05-extraction-v3 (tirage, rang 438 : N2, écartée : niveau plein)"
+  ],
+  "I-4": [
+   "2026-12-05-extraction-v3 (tirage, rang 227 : N2, écartée : niveau plein)"
+  ],
+  "I-5": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-6": [
+   "2026-12-05-extraction-v3 (tirage, rang 424 : N4, écartée : niveau plein)"
+  ],
+  "I-7": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-8": [
+   "2026-12-05-extraction-v3 (tirage, rang 167 : N2, écartée : niveau plein)"
+  ],
+  "I-9": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-10": [
+   "2026-12-04-causes-structure (image de page)",
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)",
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-11": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-12": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-13": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-14": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-15": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-16": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-17": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-18": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-19": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-20": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-21": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-22": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-23": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-24": [
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)",
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-25": [
+   "2026-12-05-extraction-v3 (tirage, rang 366 : N4, écartée : niveau plein)"
+  ],
+  "I-26": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-27": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-28": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-29": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-30": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-31": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-32": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-33": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-34": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-35": [
+   "2026-12-05-extraction-v3 (tirage, rang 275 : N2, écartée : niveau plein)"
+  ],
+  "I-36": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-37": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-38": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-39": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-40": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-41": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-42": [
+   "2026-12-05-extraction-v3 (tirage, rang 31 : N2, écartée : niveau plein)"
+  ],
+  "I-43": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-44": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-45": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-46": [
+   "2026-12-05-extraction-v3 (tirage, rang 378 : N2, écartée : niveau plein)"
+  ],
+  "I-47": [
+   "2026-12-05-extraction-v3 (tirage, rang 70 : N1, retenue (mesure v3))"
+  ],
+  "I-48": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "I-49": [
+   "2026-12-05-extraction-v3 (tirage, rang 414 : N2, écartée : niveau plein)"
+  ],
+  "I-50": [
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "J-1": [
+   "2026-12-05-extraction-v3 (tirage, rang 418 : N2, écartée : niveau plein)"
+  ],
+  "J-2": [
+   "2026-12-05-extraction-v3 (tirage, rang 47 : rien à lire, écartée : rien à lire)"
+  ],
+  "J-3": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-4": [
+   "2026-12-05-extraction-v3 (tirage, rang 124 : N4, retenue (mesure v3))"
+  ],
+  "J-5": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)",
+   "2026-12-04-verification-hij (image de page)"
+  ],
+  "J-6": [
+   "2026-12-05-extraction-v3 (tirage, rang 273 : N2, écartée : niveau plein)"
+  ],
+  "J-7": [
+   "2026-12-05-extraction-v3 (tirage, rang 391 : N2, écartée : niveau plein)"
+  ],
+  "J-8": [
+   "2026-12-05-extraction-v3 (tirage, rang 229 : N2, écartée : niveau plein)"
+  ],
+  "J-9": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-10": [
+   "2026-12-05-extraction-v3 (tirage, rang 396 : N2, écartée : niveau plein)"
+  ],
+  "J-11": [
+   "2026-12-05-extraction-v3 (tirage, rang 73 : N2, écartée : niveau plein)"
+  ],
+  "J-12": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-13": [
+   "2026-12-05-extraction-v3 (tirage, rang 355 : N2, écartée : niveau plein)"
+  ],
+  "J-14": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-15": [
+   "2026-12-05-extraction-v3 (tirage, rang 109 : N1, retenue (mesure v3))"
+  ],
+  "J-16": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-17": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-18": [
+   "2026-12-05-extraction-v3 (tirage, rang 304 : N2, écartée : niveau plein)"
+  ],
+  "J-19": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-20": [
+   "2026-12-04-structure (image de page)",
+   "2026-12-04-structure (tirage ; mise au point de M3)",
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-21": [
+   "2026-12-05-extraction-v3 (tirage, rang 349 : N2, écartée : niveau plein)"
+  ],
+  "J-22": [
+   "2026-12-05-extraction-v3 (tirage, rang 322 : N2, écartée : niveau plein)"
+  ],
+  "J-23": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-24": [
+   "2026-12-05-extraction-v3 (tirage, rang 390 : N2, écartée : niveau plein)"
+  ],
+  "J-25": [
+   "2026-12-05-extraction-v3 (tirage, rang 132 : N2, écartée : niveau plein)"
+  ],
+  "J-26": [
+   "2026-12-05-extraction-v3 (tirage, rang 181 : N2, écartée : niveau plein)"
+  ],
+  "J-27": [
+   "2026-12-05-extraction-v3 (tirage, rang 27 : N2, écartée : niveau plein)"
+  ],
+  "J-28": [
+   "2026-12-05-extraction-v3 (tirage, rang 165 : N2, écartée : niveau plein)"
+  ],
+  "J-29": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-30": [
+   "2026-12-05-extraction-v3 (tirage, rang 41 : N2, écartée : niveau plein)"
+  ],
+  "J-31": [
+   "2026-12-05-extraction-v3 (tirage, rang 57 : N2, écartée : niveau plein)"
+  ],
+  "J-32": [
+   "2026-12-05-extraction-v3 (tirage, rang 134 : N2, écartée : niveau plein)"
+  ],
+  "J-33": [
+   "2026-12-05-extraction-v3 (tirage, rang 39 : N2, écartée : niveau plein)"
+  ],
+  "J-34": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-35": [
+   "2026-12-05-extraction-v3 (tirage, rang 25 : N2, écartée : niveau plein)"
+  ],
+  "J-36": [
+   "2026-12-05-extraction-v3 (tirage, rang 115 : N2, écartée : niveau plein)"
+  ],
+  "J-37": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-38": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-39": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-40": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-41": [
+   "2026-12-05-extraction-v3 (tirage, rang 242 : N2, écartée : niveau plein)"
+  ],
+  "J-42": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-43": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-44": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-45": [
+   "2026-12-05-extraction-v3 (tirage, rang 214 : N4, écartée : niveau plein)"
+  ],
+  "J-46": [
+   "2026-12-05-extraction-v3 (tirage, rang 253 : N4, écartée : niveau plein)"
+  ],
+  "J-47": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-48": [
+   "2026-12-05-extraction-v3 (tirage, rang 267 : N2, écartée : niveau plein)"
+  ],
+  "J-49": [
+   "2026-12-05-extraction-v3 (tirage, rang 180 : N2, écartée : niveau plein)"
+  ],
+  "J-50": [
+   "2026-12-05-extraction-v3 (tirage, rang 195 : N2, écartée : niveau plein)"
+  ],
+  "J-51": [
+   "2026-12-05-extraction-v3 (tirage, rang 201 : N2, écartée : niveau plein)"
+  ],
+  "J-52": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-53": [
+   "2026-12-05-extraction-v3 (tirage, rang 283 : N2, écartée : niveau plein)"
+  ],
+  "J-54": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-55": [
+   "2026-12-05-extraction-v3 (tirage, rang 460 : N2, écartée : niveau plein)"
+  ],
+  "J-56": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-57": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-58": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-59": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-60": [
+   "2026-12-05-extraction-v3 (tirage, rang 375 : N2, écartée : niveau plein)"
+  ],
+  "J-61": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-62": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-63": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-64": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-65": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-66": [
+   "2026-12-05-extraction-v3 (tirage, rang 13 : N2, écartée : niveau plein)"
+  ],
+  "J-67": [
+   "2026-12-05-extraction-v3 (tirage, rang 221 : N4, écartée : niveau plein)"
+  ],
+  "J-68": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-69": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-70": [
+   "2026-12-05-extraction-v3 (tirage, rang 354 : N2, écartée : niveau plein)"
+  ],
+  "J-71": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-72": [
+   "2026-12-04-verification-hij (blocs à l'aveugle)"
+  ],
+  "J-73": [
+   "2026-12-05-extraction-v3 (tirage, rang 403 : rien à lire, écartée : rien à lire)"
+  ],
+  "J-74": [
+   "2026-12-05-extraction-v3 (tirage, rang 261 : rien à lire, écartée : rien à lire)"
+  ],
+  "J-75": [
+   "2026-12-05-extraction-v3 (tirage, rang 368 : rien à lire, écartée : rien à lire)"
+  ],
+  "J-76": [
+   "2026-12-04-verification-hij (image de page)"
+  ]
+ }
+}

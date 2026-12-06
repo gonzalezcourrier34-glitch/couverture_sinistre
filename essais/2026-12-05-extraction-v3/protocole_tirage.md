@@ -57,3 +57,18 @@ il est versionné.
 1. Vérifier que l'empreinte de `m3.py` est celle notée dans `m3.md`.
 2. Page d'annotation de la vérité (Stéphane seul, sans premier jet).
 3. Lancer les outils (M1, M1-max, M2, puis M3 sur la sortie de M2), l'un après l'autre, jamais deux en même temps.
+
+## Erratum (6 déc. 2026, après le tirage)
+**Erreur du protocole, écrite par Claude et non vue avant le tirage.** Le § 1 dit : « Toute la CG C est exclue : ses
+pages sont scannées ». C'est faux : C a 53 pages, dont **7 seulement sont scannées** (4, 6, 7, 8, 31, 36, 53 : texte
+invisible ou image pleine page) ; les **46 autres sont natives** et n'avaient jamais été montrées. Les critères v3
+disaient de tirer « parmi A à J », C comprise : le protocole s'en est écarté.
+
+**Conséquences.** Le tirage s'est fait sur 474 pages au lieu de 520, sans les 46 pages natives de C. N1 (5 pages sur
+6) et N3 (4 sur 6) sont restés incomplets ; des pages de C auraient peut-être pu les compléter.
+
+**Décision de Stéphane (choix 1).** La mesure garde le tirage tel qu'il a été fait : le protocole a été suivi à la
+lettre, et aucun tirage complémentaire n'est fait (il serait décidé après avoir vu les niveaux incomplets). L'erreur
+est rendue comme une **limite** dans le compte rendu. Les 46 pages natives de C, seules pages natives jamais vues du
+corpus après le tirage, sont gardées comme **réserve** pour une mesure de contrôle future (`vues_apres_v3.json`).
+Le texte ci-dessus n'est pas modifié.
