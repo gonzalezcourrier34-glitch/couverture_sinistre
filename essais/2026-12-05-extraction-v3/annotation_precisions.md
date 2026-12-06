@@ -56,3 +56,14 @@ contrôle de forme avant « finie ».
 12. **Niveau des titres en dessous d'un article ou d'une garantie** : **niveau 3**, quelle que soit la profondeur
     (sous-partie, sous-partie d'une sous-partie…) ; les critères n'ont pas de niveau 4. Décidé pendant l'annotation
     (titres « Les biens usuels », « Les objets de valeur », sous-parties d'une sous-partie).
+
+## Pages calées avec Claude (transparence)
+Les critères veulent une vérité écrite par Stéphane seul. Sur les pages ci-dessous, à sa demande, Claude a donné
+**le classement selon les règles** (quel élément est un titre, à quel niveau ; quelle ligne vise un repère), sans
+jamais recopier de texte ; Stéphane a recopié lui-même et gardé la décision. À rendre comme limite dans le compte
+rendu (ces pages ne sont pas « sans aucun avis extérieur »).
+- **F-59** : statut de chaque repère (ligne, marge) et ligne visée, désignée par sa place ; pas les titres.
+- **A-25** : classement des titres et de leurs niveaux (« 2.2 » niveau 2 ; « 2.2.1 », sous-titres sans numéro et
+  au-dessous niveau 3 ; bandeau « Attention » pas un titre) ; ligne visée par les repères 4 et 5.
+- Autres pages : avis ponctuels sur un repère ou un titre montré par Stéphane (captures d'écran), chaque fois
+  transformé en précision générale ci-dessus (3 à 12).
