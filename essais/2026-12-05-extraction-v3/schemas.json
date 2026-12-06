@@ -1,0 +1,47 @@
+{
+ "objet": "Pages de schéma vues pendant le tirage v3 (aucun niveau des critères v3 ne couvre les schémas ; selon la page, Stéphane a répondu N4 ou N2). Liste tenue à part, sans changer tirage.json (classement définitif). Numéros de pages et remarques de Stéphane seulement.",
+ "pages": [
+  {
+   "page": "F-92",
+   "rang": 99,
+   "reponse_donnee": "N2",
+   "sort": "écartée : niveau plein",
+   "remarque": "schéma, sens de lecture de gauche à droite"
+  },
+  {
+   "page": "F-7",
+   "rang": 238,
+   "reponse_donnee": "N2",
+   "sort": "écartée : niveau plein",
+   "remarque": "schéma à lecture circulaire : une information au centre, de nombreuses informations satellites autour"
+  },
+  {
+   "page": "F-78",
+   "rang": 301,
+   "reponse_donnee": "N2",
+   "sort": "écartée : niveau plein",
+   "remarque": "schéma, sens de lecture de gauche à droite"
+  },
+  {
+   "page": "F-62",
+   "rang": 334,
+   "reponse_donnee": "N4",
+   "sort": "écartée : niveau plein",
+   "remarque": "schéma complexe : lecture de gauche à droite, puis vers le bas, puis retour"
+  },
+  {
+   "page": "F-86",
+   "rang": 419,
+   "reponse_donnee": "N4",
+   "sort": "écartée : niveau plein",
+   "remarque": "schéma, sens de lecture de gauche à droite"
+  },
+  {
+   "page": "F-22",
+   "rang": 455,
+   "reponse_donnee": "N4",
+   "sort": "écartée : niveau plein",
+   "remarque": "schéma, sens de lecture de gauche à droite"
+  }
+ ]
+}

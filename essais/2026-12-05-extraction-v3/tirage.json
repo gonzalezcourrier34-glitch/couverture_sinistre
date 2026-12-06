@@ -484,6 +484,2889 @@
   "F-75",
   "A-10"
  ],
- "classements": [],
- "fin": null
+ "classements": [
+  {
+   "page": "F-59",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:31:53",
+   "sort": "retenue"
+  },
+  {
+   "page": "B-108",
+   "reponse": "N1",
+   "heure": "2026-12-05T19:32:15",
+   "sort": "retenue"
+  },
+  {
+   "page": "E-98",
+   "reponse": "N1",
+   "heure": "2026-12-05T19:32:21",
+   "sort": "retenue"
+  },
+  {
+   "page": "B-74",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:32:46",
+   "sort": "retenue"
+  },
+  {
+   "page": "A-27",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:32:54",
+   "sort": "retenue"
+  },
+  {
+   "page": "F-17",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:33:04",
+   "sort": "retenue"
+  },
+  {
+   "page": "A-25",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:33:09",
+   "sort": "retenue"
+  },
+  {
+   "page": "F-58",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:33:14",
+   "sort": "écartée : déjà 2 pages de cette CG dans ce niveau"
+  },
+  {
+   "page": "D-5",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:33:20",
+   "sort": "retenue"
+  },
+  {
+   "page": "B-71",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:33:28",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-21",
+   "reponse": "N4",
+   "heure": "2026-12-05T19:33:37",
+   "sort": "retenue"
+  },
+  {
+   "page": "E-38",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:33:42",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-66",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:33:51",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-4",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:34:02",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-97",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:34:06",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-72",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:34:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-90",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:34:32",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-46",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:34:36",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-64",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:34:42",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-111",
+   "reponse": "rien à lire",
+   "heure": "2026-12-05T19:34:49",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "B-61",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:34:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-19",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:34:58",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-71",
+   "reponse": "N3",
+   "heure": "2026-12-05T19:35:13",
+   "sort": "retenue"
+  },
+  {
+   "page": "E-77",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:35:18",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-35",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:35:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-56",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:35:30",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-27",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:35:51",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-80",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:35:56",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-62",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:36:03",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-13",
+   "reponse": "N4",
+   "heure": "2026-12-05T19:36:09",
+   "sort": "retenue"
+  },
+  {
+   "page": "I-42",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:37:08",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-35",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:37:15",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-21",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:37:20",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-3",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:37:26",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-8",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:37:41",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-69",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:37:52",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-10",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:38:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-61",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:38:12",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-33",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:38:18",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-59",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:38:24",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-30",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:38:29",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-99",
+   "reponse": "N1",
+   "heure": "2026-12-05T19:38:39",
+   "sort": "retenue"
+  },
+  {
+   "page": "F-90",
+   "reponse": "N3",
+   "heure": "2026-12-05T19:38:45",
+   "sort": "retenue"
+  },
+  {
+   "page": "F-76",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:38:51",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-107",
+   "reponse": "N1",
+   "heure": "2026-12-05T19:39:14",
+   "sort": "écartée : déjà 2 pages de cette CG dans ce niveau"
+  },
+  {
+   "page": "B-87",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:39:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-2",
+   "reponse": "rien à lire",
+   "heure": "2026-12-05T19:39:27",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "D-35",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:39:56",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-5",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:40:02",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-49",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:40:06",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-10",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:40:12",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-63",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:40:20",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-11",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:40:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-59",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:40:43",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-46",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:40:46",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-33",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:40:55",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-31",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:41:01",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-60",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:41:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-23",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:41:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-50",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:41:15",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-29",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:41:23",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-24",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:41:28",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-92",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:41:34",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-44",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:42:00",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-1",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:42:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-106",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:42:09",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-96",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:42:14",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-61",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:42:20",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-70",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:42:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-47",
+   "reponse": "N1",
+   "heure": "2026-12-05T19:42:37",
+   "sort": "retenue"
+  },
+  {
+   "page": "F-43",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:42:44",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-5",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:42:58",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-11",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:43:49",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-78",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:43:55",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-1",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:44:00",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-55",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:44:08",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-60",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:44:13",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-28",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:44:18",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-33",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:44:56",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-5",
+   "reponse": "N4",
+   "heure": "2026-12-05T19:45:02",
+   "sort": "retenue"
+  },
+  {
+   "page": "D-71",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:45:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-10",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:45:20",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-32",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:45:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-45",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:45:32",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-83",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:46:32",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-48",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:46:36",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-30",
+   "reponse": "N3",
+   "heure": "2026-12-05T19:46:48",
+   "sort": "retenue"
+  },
+  {
+   "page": "D-46",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:46:53",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-25",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:46:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-84",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:48:39",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-6",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:48:47",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-24",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:48:51",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-41",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:48:59",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-47",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:49:03",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-48",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:49:12",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-109",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:49:18",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-97",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:49:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-67",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:50:16",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-92",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:50:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-94",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:50:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-14",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:50:32",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-63",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:50:37",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-77",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:50:43",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-83",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:50:49",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-102",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:50:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-16",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:51:26",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-112",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:51:32",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-89",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:51:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-15",
+   "reponse": "N1",
+   "heure": "2026-12-05T19:52:09",
+   "sort": "retenue"
+  },
+  {
+   "page": "F-55",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:52:21",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-44",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:52:26",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-93",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:52:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-73",
+   "reponse": "N3",
+   "heure": "2026-12-05T19:52:40",
+   "sort": "écartée : déjà 2 pages de cette CG dans ce niveau"
+  },
+  {
+   "page": "F-5",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:52:52",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-36",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:54:18",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-2",
+   "reponse": "N4",
+   "heure": "2026-12-05T19:55:42",
+   "sort": "retenue"
+  },
+  {
+   "page": "F-52",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:55:50",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-56",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:55:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-34",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:58:23",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-18",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:58:28",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-86",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:58:32",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-65",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:58:39",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-68",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:58:44",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-4",
+   "reponse": "N4",
+   "heure": "2026-12-05T19:58:52",
+   "sort": "retenue"
+  },
+  {
+   "page": "F-35",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:58:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-24",
+   "reponse": "N2",
+   "heure": "2026-12-05T19:59:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-45",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:01:06",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-111",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:01:11",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-85",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:01:16",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-64",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:01:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-59",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:01:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-25",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:02:17",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-16",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:02:26",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-32",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:02:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-68",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:02:45",
+   "sort": "retenue"
+  },
+  {
+   "page": "F-26",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:02:50",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-38",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:02:56",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-20",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:03:01",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-50",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:03:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-36",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:03:29",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-46",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:03:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-2",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:03:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-62",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:03:42",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-39",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:03:50",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-20",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:03:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-69",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:04:06",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-43",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:04:13",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-84",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:04:20",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-2",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:04:26",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-42",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:04:32",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-62",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:04:39",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-72",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:04:44",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-90",
+   "reponse": "N1",
+   "heure": "2026-12-05T20:05:12",
+   "sort": "écartée : déjà 2 pages de cette CG dans ce niveau"
+  },
+  {
+   "page": "E-70",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:05:19",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-12",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:08:31",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-37",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:08:41",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-9",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:08:52",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-36",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:08:58",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-22",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:09:09",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-105",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:09:13",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-51",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:09:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-1",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:09:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-39",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:09:53",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-56",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:10:00",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-28",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:10:04",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-66",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:10:31",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-8",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:10:42",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-6",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:10:51",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-19",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:11:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-35",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:12:00",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-57",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:13:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "H-86",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:13:17",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-55",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:13:20",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-30",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:13:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-65",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:13:35",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-107",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:13:42",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-14",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:13:48",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-17",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:13:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-12",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:14:06",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-49",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:14:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-26",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:14:14",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-51",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:14:19",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-34",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:14:43",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-22",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:14:59",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-69",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:15:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-3",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:15:19",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-26",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:15:45",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-110",
+   "reponse": "rien à lire",
+   "heure": "2026-12-05T20:15:51",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "B-106",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:15:55",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-27",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:16:00",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-41",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:16:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-80",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:16:13",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-81",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:16:18",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-66",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:16:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-50",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:16:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-58",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:16:41",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-30",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:16:50",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-54",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:16:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-87",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:16:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-16",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:17:24",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-51",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:17:28",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-47",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:17:35",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-96",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:18:21",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-32",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:18:24",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-98",
+   "reponse": "rien à lire",
+   "heure": "2026-12-05T20:18:29",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "D-37",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:18:35",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-25",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:18:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-89",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:18:42",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-110",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:18:50",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-25",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:04",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-33",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:08",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-79",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-36",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:13",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-45",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:19:20",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-39",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:23",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-7",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:28",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-82",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:31",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-45",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:35",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-3",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:19:39",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-53",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:45",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-67",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:19:49",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-16",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:19:53",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-104",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:01",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-8",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-109",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-40",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:14",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-4",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:18",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-4",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-8",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-77",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:40",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-14",
+   "reponse": "N4",
+   "heure": "2026-12-05T20:20:44",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-28",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:46",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-29",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:55",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-43",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:20:59",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-76",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:21:02",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-68",
+   "reponse": "N2",
+   "heure": "2026-12-05T20:21:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-31",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:38:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-7",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:39:01",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-27",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:39:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-21",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:39:09",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-28",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:39:40",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-41",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:39:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-87",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:40:58",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-23",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-35",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-97",
+   "reponse": "rien à lire",
+   "heure": "2026-12-06T10:41:14",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "B-83",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:17",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-84",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-66",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:26",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-31",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:30",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-63",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:34",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-107",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:37",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-46",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:41:42",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-5",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:45",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-91",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:48",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-82",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:52",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-32",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:55",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-57",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:41:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-94",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:42:01",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-39",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:42:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-74",
+   "reponse": "rien à lire",
+   "heure": "2026-12-06T10:42:12",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "D-23",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:42:16",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-22",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:42:19",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-31",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:42:23",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-6",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:42:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-41",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:42:29",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-48",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:42:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-55",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:42:37",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-114",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:42:51",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-19",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:42:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-79",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:42:58",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-32",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:43:01",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-6",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:43:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-60",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:43:36",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-35",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:43:39",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-25",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:43:41",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-29",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:43:44",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-88",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:43:49",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-109",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:44:43",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-6",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:44:47",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-29",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:44:50",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-9",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:44:52",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-53",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:44:55",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-42",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:44:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-92",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:00",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-7",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:03",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-54",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-102",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:08",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-74",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:11",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-58",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:15",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-11",
+   "reponse": "N3",
+   "heure": "2026-12-06T10:45:25",
+   "sort": "retenue"
+  },
+  {
+   "page": "E-89",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:28",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-40",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:31",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-43",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-20",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:36",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-75",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:39",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-51",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:43",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-41",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:46",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-32",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:50",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-9",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:53",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-78",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:45:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-36",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:01",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-53",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-18",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:08",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-21",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:46:23",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-75",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:46:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-67",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:46:31",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-108",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-17",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:37",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-66",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:40",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-48",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:43",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-8",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:45",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-99",
+   "reponse": "rien à lire",
+   "heure": "2026-12-06T10:46:51",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "E-63",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-3",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:46:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-88",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:00",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-44",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:04",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-93",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-23",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-1",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:14",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-42",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:16",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-22",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:18",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-45",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:21",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-96",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:24",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-13",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:47:30",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-57",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-36",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:36",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-28",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:39",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-26",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:47:42",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-1",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:48",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-100",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:52",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-7",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:55",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-52",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:47:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-62",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:50:03",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-50",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:30",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-85",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-56",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:35",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-15",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-100",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:42",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-26",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:46",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-7",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:49",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-47",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:52",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-78",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:56",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-30",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:50:59",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-97",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:08",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-103",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-30",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:14",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-13",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:16",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-21",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:19",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-54",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-53",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-76",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:28",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-81",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:30",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-70",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-13",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:36",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-11",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-72",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:41",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-40",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:45",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-24",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:50",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-9",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:51:53",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-18",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:51:56",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-64",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:52:01",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-38",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:52:34",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-12",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:52:36",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-88",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:52:40",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-25",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:52:43",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-4",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:52:46",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-75",
+   "reponse": "rien à lire",
+   "heure": "2026-12-06T10:52:50",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "F-19",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:52:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-80",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:00",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-7",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:03",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-49",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:06",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-86",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:09",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-49",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:53:13",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-60",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:16",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-103",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:19",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-18",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:53:23",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-46",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:26",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-52",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:31",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-85",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:34",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-4",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-49",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:41",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-54",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:45",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-95",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:48",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-88",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:50",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-40",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:53",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-8",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:53:55",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-106",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:53:59",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-95",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:54:02",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-24",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:06",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-7",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:08",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-78",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:11",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-70",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:14",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-2",
+   "reponse": "rien à lire",
+   "heure": "2026-12-06T10:54:19",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "F-60",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-10",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:26",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-91",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:31",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-75",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:35",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-26",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-37",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:41",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-73",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:45",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-40",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:48",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-73",
+   "reponse": "rien à lire",
+   "heure": "2026-12-06T10:54:52",
+   "sort": "écartée : rien à lire"
+  },
+  {
+   "page": "E-61",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-58",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:54:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-34",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:00",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-48",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:02",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-98",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:05",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-43",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-71",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-95",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:13",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-44",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:16",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-15",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:19",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-49",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:21",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-8",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-47",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-93",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:30",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-1",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:55:34",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-86",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:56:16",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-67",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:19",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-8",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:56:24",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-100",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-6",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:31",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-6",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:56:34",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-31",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:37",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-57",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:41",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-12",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:44",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-4",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:48",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-46",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:52",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-73",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-38",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:57",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-69",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:56:59",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-104",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:01",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-80",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:57:04",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-42",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-82",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:57:10",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-11",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:57:15",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "I-3",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-67",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:24",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-31",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:57:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-16",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:29",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-52",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:32",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-91",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:57:34",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-9",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:38",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-48",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:41",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-23",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:43",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-9",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:46",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-34",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:49",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-15",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:52",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-20",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:54",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-94",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:56",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-41",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:57:59",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "D-1",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:58:02",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-53",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:58:06",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-22",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:58:33",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-3",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:58:40",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-51",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:58:43",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-37",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:58:46",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-95",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:58:49",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "J-55",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:58:53",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-79",
+   "reponse": "N4",
+   "heure": "2026-12-06T10:58:56",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-22",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:58:59",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "B-64",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:02",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-101",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:07",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-37",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:09",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-10",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:12",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "G-113",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:18",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-27",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:22",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-15",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:25",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-17",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:27",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-21",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:29",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "E-18",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:32",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "F-75",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:34",
+   "sort": "écartée : niveau plein"
+  },
+  {
+   "page": "A-10",
+   "reponse": "N2",
+   "heure": "2026-12-06T10:59:36",
+   "sort": "écartée : niveau plein"
+  }
+ ],
+ "fin": {
+  "heure": "2026-12-06T10:59:36",
+  "pages_montrees": 474,
+  "retenues": {
+   "N1": [
+    "B-108",
+    "E-98",
+    "E-99",
+    "I-47",
+    "J-15"
+   ],
+   "N2": [
+    "F-59",
+    "B-74",
+    "A-27",
+    "F-17",
+    "A-25",
+    "D-5"
+   ],
+   "N3": [
+    "F-71",
+    "F-90",
+    "A-30",
+    "A-11"
+   ],
+   "N4": [
+    "D-21",
+    "F-13",
+    "G-5",
+    "B-2",
+    "J-4",
+    "F-68"
+   ]
+  },
+  "niveaux_incomplets": {
+   "N1": 5,
+   "N3": 4
+  }
+ }
 }

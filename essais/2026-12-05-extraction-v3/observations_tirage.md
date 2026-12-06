@@ -17,6 +17,13 @@ la définition : une page est N2 dès qu'elle contient une puce, une énumérati
 range presque tout en listes (garanties, exclusions, conditions, obligations). Une page de texte sans aucune liste
 (N1) est rare ; une page avec un tableau (N3, N4) l'est plus encore.
 
+## Suite, le 6 déc. 2026 : N4 est bien plus fréquent que N3
+Après **278 pages classées** : N1 7 (3 %), N2 234 (84 %), N3 4 (1 %), **N4 27 (10 %)**, rien à lire 6 (2 %).
+N2 reste la base. Et contre l'attente (le protocole pensait N4 rare), **un tableau de ces CG a presque toujours une
+case fusionnée** : les tableaux sans fusion (N3) sont dix fois moins nombreux que les autres. C'est la lecture des
+cases fusionnées qui compte pour les tableaux, donc pour l'argent (plafonds, franchises). À la demande de Stéphane,
+une lecture des résultats pondérée par ces parts est écrite avant toute annotation (`lecture_ponderee.md`).
+
 ## Pistes pour la suite (aucune ne s'applique à la mesure en cours)
 1. **Les listes sont la forme de base d'une CG.** Pour l'étage 2 (la couche métier), c'est sans doute la structure à
    lire le mieux : une exclusion, une condition, une garantie sont souvent un élément de liste.
@@ -48,3 +55,16 @@ range presque tout en listes (garanties, exclusions, conditions, obligations). U
    sinistre ? L'unité de pas du trajet serait l'élément de liste plutôt que la clause entière. Questions mesurables :
    quelle part des éléments de liste sont des exclusions, des conditions, des garanties ? Le « et » ou le « ou »
    d'une liste est-il toujours écrit, ou faut-il le déduire ?
+6. **Un niveau « schéma »** (fin du tirage, 6 déc. 2026). Aucun niveau des critères v3 ne couvre les schémas ;
+   Stéphane en a relevé **6, tous dans la CG F** (`schemas.json`), classés N2 pour les trois premiers et N4 pour les
+   trois suivants (la façon de faire a changé entre le 301ᵉ et le 334ᵉ rang). Aucun n'est parmi les 21 pages
+   retenues ; Stéphane a vérifié que les 6 pages N4 retenues ont toutes de vrais tableaux (plus de 6 tableaux en
+   tout). Ce que ces schémas montrent :
+   - **un seul assureur** les emploie : F explique par des dessins ce que les autres CG expliquent par du texte ; la
+     part des schémas dépend donc de l'assureur, pas des CG en général ;
+   - **trois sens de lecture** : de gauche à droite (F-92, F-78, F-86, F-22), circulaire avec une information au centre
+     et d'autres autour (F-7), en chemin, de gauche à droite puis vers le bas puis retour (F-62) ;
+   - la mesure de l'**ordre (O)**, pensée pour une page lue de haut en bas, ne s'y applique pas : un niveau « schéma »
+     devra dire quel ordre est le bon, ou mesurer autre chose (chaque information reste-t-elle reliée à la bonne ?) ;
+   - **pour l'étage 5** : F-62 est un trajet dessiné par l'assureur lui-même (des étapes à enchaîner), et F-7 une
+     notion centrale avec ses dépendances. Ces pages pourraient servir de modèles de trajets.
