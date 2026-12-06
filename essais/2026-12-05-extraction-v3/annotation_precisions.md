@@ -50,3 +50,9 @@ contrôle de forme avant « finie ».
 10. **« La plus proche au-dessous »** (lecture de la règle des critères, appliquée depuis la première page) : c'est
     la **première ligne en dessous qui passe à la verticale du point** ; s'il n'y en a aucune jusqu'au bas de la
     colonne : « marge ».
+11. **Bandeaux** : un bandeau d'avertissement (« Attention », « À noter », « Bon à savoir »…) **n'est pas un titre** :
+    il ne nomme aucune partie. Un bandeau qui nomme ce que contient la partie (« Ce qui est garanti », « Ce qui est
+    exclu ») **en est un** (comme sur F-59). Décidé pendant l'annotation, avant de répondre à la page concernée.
+12. **Niveau des titres en dessous d'un article ou d'une garantie** : **niveau 3**, quelle que soit la profondeur
+    (sous-partie, sous-partie d'une sous-partie…) ; les critères n'ont pas de niveau 4. Décidé pendant l'annotation
+    (titres « Les biens usuels », « Les objets de valeur », sous-parties d'une sous-partie).
