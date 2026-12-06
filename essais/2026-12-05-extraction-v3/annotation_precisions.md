@@ -56,6 +56,27 @@ contrôle de forme avant « finie ».
 12. **Niveau des titres en dessous d'un article ou d'une garantie** : **niveau 3**, quelle que soit la profondeur
     (sous-partie, sous-partie d'une sous-partie…) ; les critères n'ont pas de niveau 4. Décidé pendant l'annotation
     (titres « Les biens usuels », « Les objets de valeur », sous-parties d'une sous-partie).
+13. **Compter la grille d'un tableau** : on compte la **grille la plus fine**, comme si aucune case n'était
+    fusionnée ; les fusions se saisissent ensuite. Rangées : le nombre de cases empilées dans la colonne qui en a le
+    plus ; colonnes : le nombre de cases côte à côte dans la rangée qui en a le plus. Les **en-têtes** (rangée
+    d'en-tête, colonne d'en-têtes de rangée), une **rangée-titre** en haut du tableau dans son cadre, et les **cases
+    vides** comptent. **Seul un trait** (ou un alignement net avec les cases voisines) sépare deux rangées : un texte
+    sur plusieurs lignes, des puces, ou un « ou » dans une case ne font pas de nouvelle rangée. Une case tirée au
+    sort qui est vide se note avec « case vide » cochée (case à cocher de la page, contrôlée avant « finie »), pour
+    distinguer une vraie case vide d'un oubli. Décidé pendant l'annotation, avant de répondre aux tableaux concernés.
+14. **En-têtes d'une case tirée** (lecture de la mesure C) :
+    - **en-tête de rangée** = la case de la **colonne 1** dans la rangée de la case (si elle est fusionnée sur
+      plusieurs rangées, c'est elle) ; pour une case de la colonne 1, c'est son propre texte ;
+    - **en-tête de colonne** = la **case d'en-tête la plus basse au-dessus** de la case, c'est-à-dire celle de la
+      dernière rangée d'en-tête avant les données (les rangées d'en-tête sont celles du haut, reconnues à leur style ;
+      une case d'en-tête fusionnée sur plusieurs rangées d'en-tête compte) ; pour une case d'en-tête, c'est son propre
+      texte. Ainsi une rangée-titre fusionnée sur toute la largeur (« Limites spécifiques… ») n'est l'en-tête d'aucune
+      colonne, et deux colonnes sous un même en-tête fusionné (« Formule » au-dessus de « Essentielle » et « Confort »)
+      se distinguent ;
+    - la case en haut à gauche, si elle est vide, donne un **en-tête vide** ;
+    - une **rangée-titre** en haut d'un tableau compte dans la grille (précision 13) mais **n'est pas un titre de la
+      page** (elle nomme le tableau, pas une partie du contrat).
+    Décidé pendant l'annotation, avant de répondre aux tableaux concernés.
 
 ## Pages calées avec Claude (transparence)
 Les critères veulent une vérité écrite par Stéphane seul. Sur les pages ci-dessous, à sa demande, Claude a donné

@@ -92,7 +92,8 @@ def tirer_cases(page, k, t):
     toutes = cases_de(t)
     r = random.Random(f"{GRAINE}-{page}-tableau{k}-{signature(t)}")
     choisies = sorted(r.sample(toutes, min(NB_CASES, len(toutes))))
-    return [{"rangee": i, "colonne": j, "texte": "", "entete_rangee": "", "entete_colonne": ""} for i, j in choisies]
+    return [{"rangee": i, "colonne": j, "texte": "", "vide": False, "entete_rangee": "", "entete_colonne": ""}
+            for i, j in choisies]
 
 
 # ---------- contrôle avant « finie » ----------
@@ -128,8 +129,12 @@ def erreurs_page(p):
         if not eg and t.get("signature") != signature(t):
             e.append(f"tableau {k} : la grille a changé, enregistrer pour tirer les cases")
         for c in t.get("cases", []):
-            if not c["texte"].strip():
-                e.append(f"tableau {k}, case rangée {c['rangee']} colonne {c['colonne']} : texte vide")
+            if c.get("vide") and c["texte"].strip():
+                e.append(f"tableau {k}, case rangée {c['rangee']} colonne {c['colonne']} : cochée « case vide » mais "
+                         "le texte est rempli")
+            elif not c.get("vide") and not c["texte"].strip():
+                e.append(f"tableau {k}, case rangée {c['rangee']} colonne {c['colonne']} : texte vide (cocher "
+                         "« case vide » si la case l'est vraiment, précision 13)")
     return e
 
 
@@ -176,7 +181,7 @@ function dessiner(){
   const fin=P.etat=='finie', dis=fin?'disabled':'';
   let h=`<h2>${cur} — ${P.etat}</h2>`;
   if(fin) h+='<p>Page finie : verrouillée.</p>';
-  h+='<h3>Lignes (repères)</h3><small>Chaque repère est un petit cadre rouge (sans fond, pour laisser lire le texte), son numéro à côté, un point au centre : la ligne visée est celle qui passe sous le point. Passer la souris sur un repère ci-dessous le met en orange sur l\'image, avec un trait à sa hauteur. Recopier la ligne telle qu\'elle est écrite (tiret de fin de ligne compris) ; sans ligne sous le point : la plus proche au-dessous, dans la même colonne ; aucune : « marge ».<br><b>Précisions (annotation_precisions.md)</b> : un point dans l\'espace entre deux colonnes : « marge » ; un point dans l\'en-tête ou le pied de page : la ligne d\'en-tête ou de pied est gardée comme une ligne ordinaire, placée dans l\'ordre là où on la lit ; un point juste hors du texte d\'une colonne (avant son premier caractère, après sa fin) : « marge » ; le titre de partie répété dans l\'en-tête n\'est pas un titre de la page ; le point dans la hauteur des lettres d\'une ligne : cette ligne ; dans le blanc entre deux lignes : celle d\'en dessous ; les numéros de clause dans la marge gauche font partie de leur ligne (la colonne commence au début des numéros) ; deux repères sur la même ligne : le plus petit numéro la garde, l\'autre est « doublon » ; un numéro ne fait pas un titre ; puce, icône ou pictogramme en début de ligne : font partie de la ligne ; « la plus proche au-dessous » = la première ligne en dessous qui passe à la verticale du point, sinon « marge » ; bandeau d\'avertissement (« Attention »…) : pas un titre ; bandeau qui nomme la partie (« Ce qui est exclu ») : titre ; tout titre en dessous d\'un article ou d\'une garantie : niveau 3.</small>';
+  h+='<h3>Lignes (repères)</h3><small>Chaque repère est un petit cadre rouge (sans fond, pour laisser lire le texte), son numéro à côté, un point au centre : la ligne visée est celle qui passe sous le point. Passer la souris sur un repère ci-dessous le met en orange sur l\'image, avec un trait à sa hauteur. Recopier la ligne telle qu\'elle est écrite (tiret de fin de ligne compris) ; sans ligne sous le point : la plus proche au-dessous, dans la même colonne ; aucune : « marge ».<br><b>Précisions (annotation_precisions.md)</b> : un point dans l\'espace entre deux colonnes : « marge » ; un point dans l\'en-tête ou le pied de page : la ligne d\'en-tête ou de pied est gardée comme une ligne ordinaire, placée dans l\'ordre là où on la lit ; un point juste hors du texte d\'une colonne (avant son premier caractère, après sa fin) : « marge » ; le titre de partie répété dans l\'en-tête n\'est pas un titre de la page ; le point dans la hauteur des lettres d\'une ligne : cette ligne ; dans le blanc entre deux lignes : celle d\'en dessous ; les numéros de clause dans la marge gauche font partie de leur ligne (la colonne commence au début des numéros) ; deux repères sur la même ligne : le plus petit numéro la garde, l\'autre est « doublon » ; un numéro ne fait pas un titre ; puce, icône ou pictogramme en début de ligne : font partie de la ligne ; « la plus proche au-dessous » = la première ligne en dessous qui passe à la verticale du point, sinon « marge » ; bandeau d\'avertissement (« Attention »…) : pas un titre ; bandeau qui nomme la partie (« Ce qui est exclu ») : titre ; tout titre en dessous d\'un article ou d\'une garantie : niveau 3 ; grille : la plus fine, en-têtes et cases vides comptent, seul un trait fait une rangée ; en-tête de rangée = la case de la colonne 1, en-tête de colonne = la case d\'en-tête la plus basse au-dessus ; une rangée-titre du tableau n\'est pas un titre de la page.</small>';
   P.reperes.forEach((r,i)=>{h+=`<div class="l" onmouseenter="voir(${r.n},true)" onmouseleave="voir(${r.n},false)" onfocusin="voir(${r.n},true)" onfocusout="voir(${r.n},false)"><b>Repère ${r.n}</b>
    ${['ligne','tableau','marge','doublon'].map(s=>`<label><input type="radio" name="s${i}" ${dis} ${r.statut==s?'checked':''} onchange="P.reperes[${i}].statut='${s}';dessiner()">${{ligne:'ligne',tableau:'dans un tableau (retiré)',marge:'marge, aucune ligne dessous (retiré)',doublon:'doublon : même ligne qu\'un repère plus petit (retiré)'}[s]}</label>`).join(' ')}
    ${r.statut=='ligne'?`<textarea rows="2" ${dis} oninput="P.reperes[${i}].texte=this.value">${v(r.texte)}</textarea>`:''}
@@ -200,6 +205,7 @@ function dessiner(){
     <div id="ap${i}"></div>`;
     if(ok){h+=`<p>Cases tirées au hasard (en jaune) : pour chacune, son texte et ses en-têtes (la case de gauche et la case du haut qui disent à quoi elle se rapporte).</p>`;
       t.cases.forEach((c,j)=>{h+=`<div>Rangée ${c.rangee}, colonne ${c.colonne}<br>texte <input type="text" ${dis} value="${v(c.texte)}" oninput="P.tableaux[${i}].cases[${j}].texte=this.value">
+       <label><input type="checkbox" ${dis} ${c.vide?'checked':''} onchange="P.tableaux[${i}].cases[${j}].vide=this.checked"> case vide</label>
        en-tête de rangée <input type="text" ${dis} value="${v(c.entete_rangee)}" oninput="P.tableaux[${i}].cases[${j}].entete_rangee=this.value">
        en-tête de colonne <input type="text" ${dis} value="${v(c.entete_colonne)}" oninput="P.tableaux[${i}].cases[${j}].entete_colonne=this.value"></div>`});}
     else h+=`<p><i>Les 5 cases seront tirées quand la grille sera enregistrée.</i></p>`;
@@ -301,7 +307,8 @@ def servir(tirage_f, images, verite_f, port):
                     avant = ancien["tableaux"][k - 1] if k <= len(ancien["tableaux"]) else {}
                     if avant.get("signature") == signature(n):
                         n["signature"] = avant["signature"]
-                        n["cases"] = [dict(c, texte=x.get("texte", ""), entete_rangee=x.get("entete_rangee", ""),
+                        n["cases"] = [dict(c, texte=x.get("texte", ""), vide=bool(x.get("vide")),
+                                           entete_rangee=x.get("entete_rangee", ""),
                                            entete_colonne=x.get("entete_colonne", ""))
                                       for c, x in zip(avant["cases"], t.get("cases", avant["cases"]), strict=False)]
                     else:
