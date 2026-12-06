@@ -29,3 +29,22 @@ range presque tout en listes (garanties, exclusions, conditions, obligations). U
    dans un paragraphe).
 4. **La part de chaque niveau décrit le corpus.** Elle peut servir à choisir les pages des mesures futures, par
    exemple en tirant davantage dans les niveaux rares (tirage stratifié), annoncé avant le tirage.
+5. **Pourquoi des puces et des tirets ?** Question de Stéphane : « pourquoi un document d'assureur est quasiment
+   toujours pensé avec des puces ou des tirets ? ». Réponses possibles, **hypothèses à vérifier** avant d'en faire une
+   affirmation du projet :
+   - **le droit pousse à découper** : le Code des assurances veut des exclusions « formelles et limitées »
+     (art. L113-1), et la jurisprudence écarte une exclusion qu'il faut interpréter ; il veut aussi les exclusions et
+     déchéances en « caractères très apparents » (art. L112-4). Une exclusion par tiret se cite seule ;
+   - **la liste porte une logique** : « sont exclus : – … – … » se lit « l'un ou l'autre » ; « la garantie
+     s'applique si : – … – … » se lit souvent « tous à la fois ». La mise en page encode des « et » et des « ou », ce
+     que la chaîne de règles de la v4 traduisait en conditions Prolog ;
+   - **les contrats s'écrivent par morceaux** : une bibliothèque de clauses où l'on ajoute ou retire un tiret d'une
+     édition à l'autre (à vérifier en comparant deux éditions d'une même CG) ;
+   - **la lisibilité est une exigence** : le document d'information normalisé (IPID, règlement d'exécution (UE)
+     2017/1469) est bâti en rubriques à puces (« Qu'est-ce qui est assuré ? », « Qu'est-ce qui n'est pas assuré ? »).
+
+   **Ce que cela ouvre** : si un élément de liste est une unité de sens (une exclusion, une condition), le **trajet
+   de l'expert** (étage 5) passe d'élément en élément : pour chaque exclusion de la liste, s'applique-t-elle au
+   sinistre ? L'unité de pas du trajet serait l'élément de liste plutôt que la clause entière. Questions mesurables :
+   quelle part des éléments de liste sont des exclusions, des conditions, des garanties ? Le « et » ou le « ou »
+   d'une liste est-il toujours écrit, ou faut-il le déduire ?
