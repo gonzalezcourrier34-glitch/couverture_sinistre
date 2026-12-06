@@ -19,6 +19,7 @@ from pathlib import Path
 
 GRAINE = 20261206
 NB_REPERES, NB_CASES = 8, 5
+STATUTS = ("ligne", "tableau", "marge", "doublon")   # « doublon » : précision 7 (annotation_precisions.md)
 
 
 def maintenant():
@@ -100,12 +101,18 @@ def erreurs_page(p):
     e = []
     gardees = []
     for rp in p["reperes"]:
-        if rp["statut"] not in ("ligne", "tableau", "marge"):
-            e.append(f"repère {rp['n']} : choisir « ligne », « dans un tableau » ou « marge »")
+        if rp["statut"] not in STATUTS:
+            e.append(f"repère {rp['n']} : choisir « ligne », « dans un tableau », « marge » ou « doublon »")
         elif rp["statut"] == "ligne":
             gardees.append(rp["n"])
             if not rp["texte"].strip():
                 e.append(f"repère {rp['n']} : ligne vide")
+    for rp in p["reperes"]:
+        if rp["statut"] == "doublon":
+            de = next((x for x in p["reperes"] if x["n"] == rp.get("de")), None)
+            if de is None or de["statut"] != "ligne" or de["n"] >= rp["n"]:
+                e.append(f"repère {rp['n']} : un doublon renvoie à un repère de plus petit numéro dont la ligne est "
+                         "gardée (précision 7)")
     if sorted(p["ordre"]) != sorted(gardees):
         e.append("ordre de lecture : il doit contenir chaque ligne gardée, une fois")
     if p["aucun_titre"] == bool(p["titres"]):
@@ -169,10 +176,11 @@ function dessiner(){
   const fin=P.etat=='finie', dis=fin?'disabled':'';
   let h=`<h2>${cur} — ${P.etat}</h2>`;
   if(fin) h+='<p>Page finie : verrouillée.</p>';
-  h+='<h3>Lignes (repères)</h3><small>Chaque repère est un petit cadre rouge (sans fond, pour laisser lire le texte), son numéro à côté, un point au centre : la ligne visée est celle qui passe sous le point. Passer la souris sur un repère ci-dessous le met en orange sur l\'image, avec un trait à sa hauteur. Recopier la ligne telle qu\'elle est écrite (tiret de fin de ligne compris) ; sans ligne sous le point : la plus proche au-dessous, dans la même colonne ; aucune : « marge ».<br><b>Précisions (annotation_precisions.md)</b> : un point dans l\'espace entre deux colonnes : « marge » ; un point dans l\'en-tête ou le pied de page : la ligne d\'en-tête ou de pied est gardée comme une ligne ordinaire, placée dans l\'ordre là où on la lit ; un point juste hors du texte d\'une colonne (avant son premier caractère, après sa fin) : « marge » ; le titre de partie répété dans l\'en-tête n\'est pas un titre de la page ; le point dans la hauteur des lettres d\'une ligne : cette ligne ; dans le blanc entre deux lignes : celle d\'en dessous.</small>';
+  h+='<h3>Lignes (repères)</h3><small>Chaque repère est un petit cadre rouge (sans fond, pour laisser lire le texte), son numéro à côté, un point au centre : la ligne visée est celle qui passe sous le point. Passer la souris sur un repère ci-dessous le met en orange sur l\'image, avec un trait à sa hauteur. Recopier la ligne telle qu\'elle est écrite (tiret de fin de ligne compris) ; sans ligne sous le point : la plus proche au-dessous, dans la même colonne ; aucune : « marge ».<br><b>Précisions (annotation_precisions.md)</b> : un point dans l\'espace entre deux colonnes : « marge » ; un point dans l\'en-tête ou le pied de page : la ligne d\'en-tête ou de pied est gardée comme une ligne ordinaire, placée dans l\'ordre là où on la lit ; un point juste hors du texte d\'une colonne (avant son premier caractère, après sa fin) : « marge » ; le titre de partie répété dans l\'en-tête n\'est pas un titre de la page ; le point dans la hauteur des lettres d\'une ligne : cette ligne ; dans le blanc entre deux lignes : celle d\'en dessous ; les numéros de clause dans la marge gauche font partie de leur ligne (la colonne commence au début des numéros) ; deux repères sur la même ligne : le plus petit numéro la garde, l\'autre est « doublon ».</small>';
   P.reperes.forEach((r,i)=>{h+=`<div class="l" onmouseenter="voir(${r.n},true)" onmouseleave="voir(${r.n},false)" onfocusin="voir(${r.n},true)" onfocusout="voir(${r.n},false)"><b>Repère ${r.n}</b>
-   ${['ligne','tableau','marge'].map(s=>`<label><input type="radio" name="s${i}" ${dis} ${r.statut==s?'checked':''} onchange="P.reperes[${i}].statut='${s}';dessiner()">${s=='ligne'?'ligne':s=='tableau'?'dans un tableau (retiré)':'marge, aucune ligne dessous (retiré)'}</label>`).join(' ')}
-   ${r.statut=='ligne'?`<textarea rows="2" ${dis} oninput="P.reperes[${i}].texte=this.value">${v(r.texte)}</textarea>`:''}</div>`});
+   ${['ligne','tableau','marge','doublon'].map(s=>`<label><input type="radio" name="s${i}" ${dis} ${r.statut==s?'checked':''} onchange="P.reperes[${i}].statut='${s}';dessiner()">${{ligne:'ligne',tableau:'dans un tableau (retiré)',marge:'marge, aucune ligne dessous (retiré)',doublon:'doublon : même ligne qu\'un repère plus petit (retiré)'}[s]}</label>`).join(' ')}
+   ${r.statut=='ligne'?`<textarea rows="2" ${dis} oninput="P.reperes[${i}].texte=this.value">${v(r.texte)}</textarea>`:''}
+   ${r.statut=='doublon'?`<br>même ligne que le repère <select ${dis} onchange="P.reperes[${i}].de=+this.value||null"><option></option>${P.reperes.filter(x=>x.n<r.n&&x.statut=='ligne').map(x=>`<option ${r.de==x.n?'selected':''}>${x.n}</option>`).join('')}</select>`:''}</div>`});
   const gard=P.reperes.filter(r=>r.statut=='ligne').map(r=>r.n);
   h+=`<p>Ordre de lecture des lignes gardées (${gard.join(', ')||'aucune'}) : numéros des repères dans l'ordre, séparés par des espaces<br>
    <input type="text" ${dis} value="${P.ordre.join(' ')}" oninput="P.ordre=this.value.split(/[^0-9]+/).filter(Boolean).map(Number)"></p>`;
@@ -277,8 +285,10 @@ def servir(tirage_f, images, verite_f, port):
             p = json.loads(json.dumps(ancien))
             # Les repères (positions) et les cases tirées viennent du serveur : seules les réponses sont reprises.
             for rp, rr in zip(p["reperes"], recu["reperes"], strict=True):
-                rp["statut"] = rr.get("statut", "") if rr.get("statut") in ("ligne", "tableau", "marge") else ""
+                rp["statut"] = rr.get("statut", "") if rr.get("statut") in STATUTS else ""
                 rp["texte"] = rr.get("texte", "") if rp["statut"] == "ligne" else ""
+                de = rr.get("de")
+                rp["de"] = de if rp["statut"] == "doublon" and isinstance(de, int) else None
             p["ordre"] = [int(x) for x in recu.get("ordre", []) if str(x).lstrip("-").isdigit()]
             p["titres"] = [{"texte": t.get("texte", ""), "niveau": t.get("niveau") if t.get("niveau") in (1, 2, 3)
                             else None} for t in recu.get("titres", [])]

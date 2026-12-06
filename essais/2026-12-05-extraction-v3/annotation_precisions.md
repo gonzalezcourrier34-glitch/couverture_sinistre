@@ -27,3 +27,19 @@ contrôle de forme avant « finie ».
    plus proche au-dessous »). En cas de doute, l'image en taille réelle (150 dpi) tranche. Écrite pendant
    l'annotation, à la demande de Stéphane, après un repère tombé au bas des lettres d'une ligne (rattaché à cette
    ligne).
+6. **Numéros de clause dans la marge gauche** (« 4.1.3.1.12 », imprimés à gauche du texte) : ils **font partie de leur
+   ligne**, recopiés avec elle. La colonne commence au début des numéros : un point dans cette zone n'est pas
+   « marge » ; il suit les règles habituelles (la ligne sous le point, sinon la plus proche au-dessous qui passe à sa
+   verticale). Décidé pendant l'annotation, avant de répondre au repère concerné.
+7. **Deux repères sur la même ligne** : le repère de **plus petit numéro garde la ligne** ; l'autre est retiré, avec
+   la réponse « doublon » et le numéro du repère qui garde la ligne (sinon la ligne compterait deux fois dans L et
+   O). La page d'annotation a un quatrième choix, « doublon », contrôlé avant « finie ». Décidé pendant
+   l'annotation, avant de répondre aux repères concernés.
+8. **Un numéro ne fait pas un titre.** Une ligne numérotée qui est une phrase (une clause, comme « 4.1.3.1.6 En ce
+   qui concerne les déplacements, la Compagnie ne couvre pas… », ou un élément d'énumération, comme
+   « 4.1.3.1.6.1 par l'Assuré, de véhicules aériens… ») **n'est pas un titre**, même en gras. Un titre **nomme une
+   partie** : il est court et n'est pas une phrase. Son niveau suit le sens : 1 chapitre, 2 article ou garantie,
+   3 sous-partie (critères v3), jamais la profondeur du numéro. Décision de Stéphane pendant l'annotation ; elle
+   remplace une première version (« toute ligne numérotée est un titre de niveau 2 »), écrite le même jour, jamais
+   commitée et jamais appliquée à une page : une page de clauses numérotées a montré que ces lignes sont du texte de
+   contrat, pas des titres.
