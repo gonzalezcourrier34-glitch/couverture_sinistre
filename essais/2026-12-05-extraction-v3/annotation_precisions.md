@@ -67,7 +67,8 @@ contrôle de forme avant « finie ».
 14. **En-têtes d'une case tirée** (lecture de la mesure C) :
     - **en-tête de rangée** = la case de la **colonne 1** dans la rangée de la case (si elle est fusionnée sur
       plusieurs rangées, c'est elle) ; pour une case de la colonne 1, c'est son propre texte ;
-    - **en-tête de colonne** = la **case d'en-tête la plus basse au-dessus** de la case, c'est-à-dire celle de la
+    - **en-tête de colonne** = la **case d'en-tête la plus basse au-dessus** de la case **qui ne couvre que cette
+      colonne** (correction du même jour, voir plus bas), sinon la plus basse ; d'ordinaire, celle de la
       dernière rangée d'en-tête avant les données (les rangées d'en-tête sont celles du haut, reconnues à leur style ;
       une case d'en-tête fusionnée sur plusieurs rangées d'en-tête compte) ; pour une case d'en-tête, c'est son propre
       texte. Ainsi une rangée-titre fusionnée sur toute la largeur (« Limites spécifiques… ») n'est l'en-tête d'aucune
@@ -77,6 +78,22 @@ contrôle de forme avant « finie ».
     - une **rangée-titre** en haut d'un tableau compte dans la grille (précision 13) mais **n'est pas un titre de la
       page** (elle nomme le tableau, pas une partie du contrat).
     Décidé pendant l'annotation, avant de répondre aux tableaux concernés.
+    **Correction de 14** (même jour, validée par Stéphane, avant de répondre au tableau concerné) : un tableau à deux
+    rangées d'en-tête dont la plus basse est fusionnée sur plusieurs colonnes (« Formule Économique / Équilibrée /
+    Confort » au-dessus de « Résidence principale (RP) ou Résidence secondaire (RS) », sur les trois) aurait donné le
+    même en-tête à trois colonnes. D'où : la case d'en-tête la plus basse **qui ne couvre que cette colonne** ; s'il
+    n'y en a aucune, la plus basse. Les **rangées intercalaires** d'un tableau (fusionnées sur toute la largeur,
+    comme « Options ») sont des rangées de la grille, pas des titres de la page ; pour une case de ces rangées,
+    l'en-tête de rangée est son propre texte. D-21 et F-71, finies avant 13, 14 et cette correction, sont à relire
+    par Stéphane.
+15. **Symboles dans une case** (coche, rectangle…) : un symbole se note par **un mot entre crochets**, toujours le
+    même : `[coche]` pour ✔, `[rectangle]` pour le petit rectangle (« non compris ») ; tout nouveau symbole reçoit
+    son mot la première fois qu'il est vu, ajouté ici. Le texte qui l'accompagne suit tel quel (`[coche] si RP`).
+    Une case qui ne contient qu'un symbole n'est pas une case vide. **Avant de lancer les outils**, un fichier
+    listera les écritures acceptées pour chaque symbole (par exemple `[coche]` = ✔, ✓, √), dont la mesure C se
+    servira ; un outil qui ne rend rien à la place d'un symbole a faux. Décidé pendant l'annotation, avant de
+    répondre au tableau concerné.
+    Symboles vus : `[coche]` (✔), `[rectangle]` (petit rectangle, « non compris »).
 
 ## Pages calées avec Claude (transparence)
 Les critères veulent une vérité écrite par Stéphane seul. Sur les pages ci-dessous, à sa demande, Claude a donné
