@@ -110,5 +110,12 @@ rendu (ces pages ne sont pas « sans aucun avis extérieur »).
 - **F-59** : statut de chaque repère (ligne, marge) et ligne visée, désignée par sa place ; pas les titres.
 - **A-25** : classement des titres et de leurs niveaux (« 2.2 » niveau 2 ; « 2.2.1 », sous-titres sans numéro et
   au-dessous niveau 3 ; bandeau « Attention » pas un titre) ; ligne visée par les repères 4 et 5.
+- **D-21** (tableau d'assistance) : façon de compter la grille, fusions visibles, en-têtes de rangée et de colonne,
+  statut des repères 2, 3, 5, 6, 7 et 8 ; rouverte le 7 déc. 2026 pour mise en conformité avec 14 corrigée.
+- **F-71** (tableaux à rangée-titre générique) : grille, en-têtes d'une case tirée selon 14 corrigée, statut des
+  repères 4 et 5 ; rouverte le 7 déc. 2026 pour mise en conformité ; tableau 2 sans en-tête propre à une colonne
+  (l'en-tête générique vaut pour les deux, confirmé par Stéphane).
+- **F-13** (tableau des formules) : symboles (précision 15), en-têtes de colonne sous un en-tête fusionné, rangées
+  intercalaires, statut des repères 1, 2, 3 et 8.
 - Autres pages : avis ponctuels sur un repère ou un titre montré par Stéphane (captures d'écran), chaque fois
-  transformé en précision générale ci-dessus (3 à 12).
+  transformé en précision générale ci-dessus (3 à 16).
