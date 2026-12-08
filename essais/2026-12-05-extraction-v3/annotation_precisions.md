@@ -93,7 +93,9 @@ contrôle de forme avant « finie ».
     listera les écritures acceptées pour chaque symbole (par exemple `[coche]` = ✔, ✓, √), dont la mesure C se
     servira ; un outil qui ne rend rien à la place d'un symbole a faux. Décidé pendant l'annotation, avant de
     répondre au tableau concerné.
-    Symboles vus : `[coche]` (✔), `[rectangle]` (petit rectangle, « non compris »).
+    Symboles vus : `[coche]` (✔), `[rectangle]` (petit rectangle creux, « non compris »), `[rond]` (●),
+    `[triangle]` (▲), `[barre]` (▬, barre épaisse pleine, distincte du petit rectangle creux) ; nommés par
+    leur forme, pas par leur sens (le sens est donné par la légende de la page, qui est du texte).
 16. **Rouvrir une page finie** : permis **seulement tant qu'aucun outil n'a été lancé** sur les 21 pages, pour mettre
     une page en conformité avec une précision décidée après qu'elle a été finie. Bouton « Rouvrir » sur la page
     finie, **raison obligatoire**, inscrite avec l'heure dans l'historique de la page (action « rouverte ») ; la page
@@ -101,6 +103,11 @@ contrôle de forme avant « finie ».
     reçoit un verrou définitif (`"verrou_definitif"` dans le fichier de vérité) : le serveur refuse alors toute
     réouverture. But du verrou d'origine, inchangé : ne jamais retoucher la vérité après avoir vu une sortie d'outil.
     Décidé par Stéphane pendant l'annotation, aucun outil n'ayant tourné.
+17. **Un tableau ou plusieurs ?** Un tableau dont les colonnes continuent, aux mêmes places, sous **une seule rangée
+    d'en-tête** est **un seul tableau**, même coupé par des intitulés. Ces intitulés sont des **rangées** :
+    intercalaires (fusionnées sur la largeur), ou rangées de données s'ils ont des valeurs dans les colonnes ; ce ne
+    sont pas des titres de la page (précision 14). Une légende sous le tableau (« ● Compris… ») est hors du tableau :
+    des lignes de texte. Décidé pendant l'annotation, avant de répondre à la page concernée (G-5).
 
 ## Pages calées avec Claude (transparence)
 Les critères veulent une vérité écrite par Stéphane seul. Sur les pages ci-dessous, à sa demande, Claude a donné
@@ -117,5 +124,8 @@ rendu (ces pages ne sont pas « sans aucun avis extérieur »).
   (l'en-tête générique vaut pour les deux, confirmé par Stéphane).
 - **F-13** (tableau des formules) : symboles (précision 15), en-têtes de colonne sous un en-tête fusionné, rangées
   intercalaires, statut des repères 1, 2, 3 et 8.
+- **G-5** (tableau des formules sur toute la page) : nombre de tableaux (un seul), intitulés rouges = rangées et non
+  titres, seul titre de la page, nombre de colonnes (5), symboles `[rond]`, `[triangle]`, `[barre]` ; pas le compte
+  des rangées.
 - Autres pages : avis ponctuels sur un repère ou un titre montré par Stéphane (captures d'écran), chaque fois
   transformé en précision générale ci-dessus (3 à 16).
