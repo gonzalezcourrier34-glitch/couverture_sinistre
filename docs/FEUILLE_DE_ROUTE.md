@@ -42,15 +42,36 @@ Chaque étage s'appuie sur le précédent.
 
 Une ligne par étape : **pourquoi**, ce qui a été **fait**, ce qu'on a **mesuré**, ce qu'on a **décidé**.
 
+### Le départ (avant le journal)
+
+Détail : `DEMARCHE.md` §§ 1 à 6.
+
+| Étape | Pourquoi | Fait | Mesuré | Décidé |
+|---|---|---|---|---|
+| Comprendre la consigne (§ 1) | Savoir ce qui est vraiment évalué avant d'écrire du code | Relecture de la demande et de ses deux cas (le vélo, la bougie) | — | Le verdict compte moins que la façon d'y arriver : citer ses sources, admettre ses limites, ne pas faire « un PDF dans un chatbot », tenir des centaines de contrats |
+| Écarter le RAG simple (§ 2) | Un contrat ne se lit pas par ressemblance | Analyse des échecs : l'exclusion ne ressemble pas à la question, le sens des mots est au lexique, chaque assureur rédige autrement | — | RAG simple écarté |
+| Choisir une méthode (§ 3) | Comparer plutôt que parier | Cinq méthodes envisagées : document brut, RAG simple, RAG structuré, verdict direct, grille de conditions | — | **Le modèle établit des faits, le code décide** : le principe qui ne changera plus ; « brut » gardé comme référence à battre |
+| Des données réelles (§ 4) | Tester sur autre chose que ce qu'on a écrit soi-même | Un contrat fictif et ses 14 sinistres, puis les vraies CG de A (48 pages) | Le vrai PDF casse le premier découpage (sommaire, lexique, puces) | Une correction et un test par cas ; profils d'assureur |
+| Reprendre SortirIA (§ 5) | Gagner du temps avec des briques éprouvées | Recherche hybride, deux juges, MLflow, Grafana, consignes versionnées | — | Presque tout retiré ensuite, faute d'utilité mesurée ; restent les consignes versionnées, le journal, Grafana |
+| Brancher Mistral (§ 6) | Appeler l'API de façon fiable | Paramètres, réponses en morceaux, réponses coupées | — | Erreurs explicites plutôt que silencieuses |
+
 ### La v4 (17 nov. → 5 déc. 2026)
 
-Détail : `COMPRENDRE.md`, `DEMARCHE.md`, `METRIQUES.md` § 5.
+Détail : `COMPRENDRE.md`, `DEMARCHE.md` (les « quatorze tournants » en tête, puis les parties I à X du journal),
+`METRIQUES.md` § 5.
 
 | Période | Pourquoi | Fait | Mesuré | Décidé |
 |---|---|---|---|---|
-| 17-18 nov. | Avoir une première réponse vérifiable | Chaîne de règles : Mistral lit la déclaration en faits, un moteur Prolog décide sur les règles du contrat | Golden set de A : 87 à 91 % justes ; LegalBench 55 % | Garder la chaîne, mesurer chaque retouche |
-| 18-24 nov. | Couvrir plus de garanties et de contrats | Règles rédigées par Mistral Large et contrôlées par le code ; contrats A, B, D ; lecture vérifiée par un second modèle | Jeux fermés : jusqu'à 92 à 100 % selon le contrat | **Découverte** : un jeu qui a servi à corriger ment (90 % devenus 58 % sur un jeu neuf) ; un jeu neuf à chaque mesure |
-| 25-26 nov. | Une méthode qui lit le contrat au lieu de le traduire | Lecture des clauses : Mistral Large juge chaque clause, une logique fixe décide, les règles contresignent | Jeu « cinq » (jamais vu) : 53 sur 60, aucun couvert à tort, contre 40 sur 60 et 4,7 pour les règles | La lecture des clauses devient la méthode par défaut |
+| 17 nov. (I) | Avoir une première réponse vérifiable | Grille de conditions remplie par le modèle, puis des fiches de questions compilées une fois par contrat | Quatre règles ajoutées en une matinée pour deux cas ; 13 « incertain » sur 14 | Ce qui appartient au contrat se calcule une fois ; mesurer avant de corriger (7.6, 7.11, 7.12) |
+| 17-18 nov. (II) | Les fiches plafonnent | Le contrat traduit en règles Prolog, un moteur décide | Sur les mêmes 14 cas : fiches 74 % et 2 couverts à tort, règles 100 % et 0, en 3 à 4 s | Le contrat devient des règles (7.15, 7.16 bis) ; mais 15 cas neufs donnent 2 couverts à tort : jeu de référence figé et banc rejoué (7.17, 7.21) |
+| 18 nov. (III) | Toutes les erreurs viennent de la lecture de la déclaration | Lecture vérifiée : chaque fait cite les mots de la déclaration, les faits décisifs sont confirmés | 87 → 90 % justes, 2,9 s ; LegalBench 55 % | Vérifier la lecture plutôt qu'allonger la consigne (7.26, 7.43 à 7.50) ; une seule méthode, un tiers du code retiré (7.36) |
+| 18-20 nov. (IV) | La méthode tient-elle sur un autre contrat ? | Règles rédigées par Mistral Large et contrôlées par le code ; contrats B et D | Un jeu fermé, écrit sans voir les règles : A 70 % au lieu de 90, B 57 % au lieu de 76 | Corriger la méthode, pas le contrat (7.51 à 7.61) ; deux jeux : l'un pour mettre au point, l'autre fermé (7.79 à 7.83) |
+| 20-22 nov. (V) | Ce que verrait un gestionnaire | L'écran, les questions posées, la fiche ; exemples validés pour la lecture | Trois corrections en une heure pour une même déclaration, aucune mesurée | **« Pas de rustine »** : une consigne ne contient que des principes ; celui qui lit n'est pas celui qui vérifie (7.133, 7.136) |
+| 22 nov. (VI) | Répondre à la question des centaines de contrats | Un quatrième contrat ajouté à froid | 11 min de rédaction, 22 contrôles bloquants, une erreur qu'aucun contrôle n'a vue | Le coût d'un contrat est mesuré et écrit ; ce n'est pas un bouton (7.148 à 7.159) |
+| 23-24 nov. (VII) | Qu'un inconnu puisse l'essayer | Mise en ligne, relecture la veille de la livraison | Décisions justes mais phrases hors sujet ; une correction de lecture fait couvrir à tort un cas six fois sur six | La réponse ne parle que du sinistre ; la correction est retirée (7.164 à 7.167) |
+| 24-25 nov. (VIII) | Les règles tiennent-elles sur des cas jamais vus ? | A et B traduits en entier ; jeux écrits sans voir les règles | 38 sur 60 et 7 couverts à tort ; deux tours de corrections n'y changent rien | **Découverte** : un jeu qui a servi à corriger ment (90 % devenus 58 % sur un jeu neuf) ; une seconde hypothèse |
+| 25-26 nov. (IX) | Une méthode qui lit le contrat au lieu de le traduire | Lecture des clauses : Mistral Large juge chaque clause, une logique fixe décide, les règles contresignent | Jeu « cinq » (jamais vu) : 53 sur 60, aucun couvert à tort, contre 40 sur 60 et 4,7 pour les règles | La lecture des clauses devient la méthode par défaut |
+| 26-28 nov. (X) | Ce que valent les chiffres | Passes répétées ; un seul appel avec tout le contrat, en comparaison | 53 à la 1re passe, 51 en moyenne sur quatre, 11 cas sur 60 changent ; le seul appel : 52 sur 60 mais 7 couverts à tort et la moitié des citations introuvables | Annoncer la moyenne avec sa marge ; la construction se justifie par la prudence et la preuve (7.221, 7.236 à 7.238) |
 | 27-29 nov. | Réduire les couverts à tort | Consignes de jugement v2, v4, v7 (versionnées) | « six » et « sept » : v4 71 % et 3 couverts à tort sur 120, v2 64 % et 10 | v4 en service, retenue sur les couverts à tort |
 | 30 nov. | Aller plus vite et moins cher | Moteur hybride, cascade Medium puis Large | « huit » : la cascade égale la v4 sans la dépasser | Non retenues (7.258, 7.268) |
 | 1er déc. | Désigner les chapitres plus vite | Désignation par le sens (embeddings) | « dix » : aussi juste, 30 % plus rapide, un couvert à tort de plus | Branchée ; aucun couvert à tort de « dix » ne vient d'elle (7.282) |
@@ -65,12 +86,19 @@ Détail : `REFONTE.md`, `METRIQUES.md` § 5, `essais/`.
 
 | Date | Pourquoi | Fait | Mesuré | Décidé |
 |---|---|---|---|---|
+| 2 déc. | Travailler à deux sans perdre la main | CLAUDE.md : guide du dépôt et règles de travail (pas de commit par Claude, Docker et migrations sous accord, appels payants annoncés) ; REFONTE.md remplace DEMARCHE.md | — | Stéphane pilote, une étape à la fois |
 | 2 déc. | Une base où chaque réponse se rattache au document | Base PostgreSQL et pgvector ; couche document conçue (`SCHEMA.md`) ; migrations 000 à 008 | Tests de schéma et de comportement | Une table à la fois, validée avant usage |
 | 2 déc. | Ne pas refuser les PDF scannés | Décision 28 : tous les types de PDF, lus en deux passes, un outil par bloc | — | Remplace la décision 27 (natifs seulement) |
 | 2-3 déc. | Lire les pages scannées | PaddleOCR-VL et PP-OCR sur les 7 scans de C | 1,2 à 3,4 % d'erreurs ; 46 s contre 2 s par page sur la carte graphique | Le désaccord des deux outils est un signal de contrôle (V3), pas un choix |
 | 3-5 déc. | Savoir quoi envoyer en reconnaissance | Contrôles P1 à P4 (image, texte invisible, caractères abîmés, lettres isolées) | Scans 7 sur 7 trouvés, mais 65 pages natives classées à tort ; aucun texte abîmé sur dix CG | P1 et P4 réécrits, P3 retiré |
 | 4-5 déc. | Lire la structure des pages | Mesure v2 : PyMuPDF (M1) contre PaddleOCR-VL (M2), 25 pages | Les tableaux cassent dans les deux | Aucune méthode retenue |
-| 5-9 déc. | Mesurer plus finement, par niveau de difficulté | Mesure v3 : critères, tirage de 21 pages en 4 niveaux, vérité annotée à la main (7 h), 4 outils (M1, M1-max, M2, M3) | Texte bon partout ; tableaux au mieux 7 sur 14 réussis ; titres en échec sur N2 (87 % des pages) ; deux passes identiques | Sortie 3 ; **correction non faite** : le plan change d'approche pour les tableaux |
+| 5 déc. | Séparer ce qui sert à la refonte de ce qui reste de la v4 | Données rangées (`data/jeux_cas/`, `data/v4/`) ; trace des essais dans `essais/` (sorties privées hors Git) | — | Un classement écrit dans `data/README.md` |
+| 5 déc. | Mesurer plus finement, par niveau de difficulté | Critères v3 : cinq mesures (L, O, G, C, T), seuils, niveaux N1 à N5 ; seuil GriTS-Top 0,95 vérifié sur des grilles d'essai | — | Critères validés par Stéphane, empreinte notée ; N5 non testé ; vérité écrite par Stéphane seul |
+| 5 déc. | Essayer une chaîne d'outils, comme le propose la thèse d'Ahmad | M3 décrite, mise au point sur les 25 pages déjà vues (4 bogues corrigés, aucune règle touchée), puis gelée | — | M3 gelée **avant** le tirage, empreinte notée |
+| 5-6 déc. | Des pages représentatives, sans choisir soi-même | Protocole écrit avant ; ordre des 474 pages fixé (graine 20261205) ; classement page par page | 85 % de N2 ; 21 pages retenues (N1 5, N2 6, N3 4, N4 6), N1 et N3 incomplets ; lecture pondérée par la part de chaque niveau | Erratum du protocole : C exclue à tort, ses 46 pages natives gardées en **réserve** ; piste notée : pourquoi les CG sont écrites en listes, et ce que cela ouvre pour les trajets d'expert |
+| 6-9 déc. | Une vérité juste et rejouable | Page d'annotation (image seule, repères tirés, titres, grilles, 5 cases tirées) ; 21 pages annotées par Stéphane | Environ 7 h, en 4 séances ; de quelques minutes à plus de 40 min par page | Précisions 1 à 18 décidées au fil des cas difficiles, avant d'y répondre ; aide de Claude notée à part ; bouton « Rouvrir » avec raison obligatoire |
+| 9 déc. | Ne rien pouvoir ajuster après avoir vu les résultats | Règles de sortie ; écritures des symboles et des puces ; verrou de la vérité ; M1-max ; GriTS de référence (Microsoft) vérifiée identique ; calcul écrit et essayé | L'essai du calcul révèle des saisies contradictoires et des en-têtes imbriqués | **Erratum 1** : verrou levé une fois, 8 pages corrigées par Stéphane, précision 14 bis, verrou reposé ; calcul gelé |
+| 9 déc. | Mesurer les outils | M1, M1-max, M2 (33 min sur la carte graphique), M3 ; stabilité sur 3 pages ; calcul | Texte bon partout ; tableaux au mieux 7 sur 14 réussis ; titres en échec sur N2 (87 % des pages) ; deux passes identiques | Sortie 3 ; **correction non faite** : le plan change d'approche pour les tableaux |
 | 9 déc. | Savoir ce que l'extraction doit protéger | Relevé des 27 couverts à tort passés (`essais/2026-12-05-extraction-v3/couverts_a_tort_causes.md`) | Aucun ne vient d'un texte mal lu ; en cause : le type des clauses, les définitions, les renvois | Entrée de l'étape 2 du plan |
 
 ## 4. Ce qui reste : le plan en 13 étapes (9 déc. 2026)
