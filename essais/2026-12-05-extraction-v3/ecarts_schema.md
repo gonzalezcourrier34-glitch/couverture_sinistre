@@ -90,10 +90,14 @@ qu'elles ont été relues.
 métier ne peut pas être supprimée, et c'est voulu. Mais supprimer une ancienne lecture efface de quoi comparer deux
 versions d'une règle : **en général, on désactive une lecture plutôt que de la supprimer.**
 
-**À préciser avant d'écrire la spécification** :
-- la suppression d'une lecture : interdite par la base, ou seulement évitée par habitude ;
-- les exceptions au refus de modification : `lecture.active` (nécessaire pour désactiver), et les rattachements
-  faits après coup (`entree_sommaire.section_id`, `renvoi.section_cible_id`).
+**Précisé ensuite par Stéphane (9 déc.)** :
+- **Suppression d'une lecture : l'habitude, plus une garde.** La base refuse de supprimer une lecture qui a été active
+  un jour (une colonne garde la trace « a été active ») ; une lecture ratée, jamais utilisée, peut être effacée. Une
+  lecture citée reste protégée par les liens.
+- **Exceptions au refus de modification** : `lecture.active` peut changer (pour désactiver) ; les rattachements faits
+  après coup (`entree_sommaire.section_id`, `renvoi.section_cible_id`) peuvent changer, **et chaque changement est
+  journalisé** (ancienne cible, nouvelle, date, raison). Corriger un renvoi mal rattaché, comme celui de A 5.4, ne
+  demande pas de relire tout le document. Aucune autre colonne des tables d'une lecture ne change.
 
 ## Restait à décider (avant le 9 déc.)
 
