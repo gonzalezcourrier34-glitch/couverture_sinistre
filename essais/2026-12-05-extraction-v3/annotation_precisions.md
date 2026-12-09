@@ -108,6 +108,10 @@ contrôle de forme avant « finie ».
     intercalaires (fusionnées sur la largeur), ou rangées de données s'ils ont des valeurs dans les colonnes ; ce ne
     sont pas des titres de la page (précision 14). Une légende sous le tableau (« ● Compris… ») est hors du tableau :
     des lignes de texte. Décidé pendant l'annotation, avant de répondre à la page concernée (G-5).
+18. **Tableau sans rangée d'en-tête** (la 1ʳᵉ rangée contient déjà des données, comme un sommaire en tableau) :
+    l'en-tête de colonne d'une case tirée est **vide** ; l'en-tête de rangée reste la case de la colonne 1 de sa
+    rangée (précision 14). Un encadré placé dans une case, sans trait qui l'en sépare, fait partie du texte de cette
+    case. Décidé pendant l'annotation, avant de répondre à la page concernée.
 
 ## Pages calées avec Claude (transparence)
 Les critères veulent une vérité écrite par Stéphane seul. Sur les pages ci-dessous, à sa demande, Claude a donné
@@ -127,5 +131,10 @@ rendu (ces pages ne sont pas « sans aucun avis extérieur »).
 - **G-5** (tableau des formules sur toute la page) : nombre de tableaux (un seul), intitulés rouges = rangées et non
   titres, seul titre de la page, nombre de colonnes (5), symboles `[rond]`, `[triangle]`, `[barre]` ; pas le compte
   des rangées.
+- **J-15** (paragraphe « Déménagement ») : trois repères dont le point tombe dans le blanc entre deux lignes, rattachés
+  à la ligne d'en dessous (précision 5) ; le plus petit numéro la garde, les deux autres « doublon » (précision 7).
+- **J-4** (sommaire en tableau) : tableau sans rangée d'en-tête (précision 18), encadré dans une case, intitulés du
+  sommaire = cases et non titres, en-tête courant pas un titre (à juger par Stéphane), statut des repères 1, 3, 5, 6
+  et 8.
 - Autres pages : avis ponctuels sur un repère ou un titre montré par Stéphane (captures d'écran), chaque fois
   transformé en précision générale ci-dessus (3 à 16).
