@@ -1,0 +1,23 @@
+{
+ "objet": "Stabilité (critères v3) : 3 pages tirées parmi les 21 par random.Random(20261209).sample(ordre de pages_v3.json, 3), pour une deuxième passe de chaque outil. Numéros seulement.",
+ "graine": 20261209,
+ "python": "3.14.6",
+ "ordre": [
+  "F-71",
+  "E-99",
+  "I-47"
+ ],
+ "natives": {
+  "E": [
+   99
+  ],
+  "F": [
+   71
+  ],
+  "I": [
+   47
+  ]
+ },
+ "tableaux": {},
+ "scannees": {}
+}
