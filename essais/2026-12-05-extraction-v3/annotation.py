@@ -171,6 +171,8 @@ h3{margin:14px 0 6px;border-bottom:1px solid #ccc}textarea,input[type=text]{widt
 .l{margin:6px 0;padding:4px;background:#f6f6f6}.err{color:#b00;white-space:pre-wrap}
 table.g{border-collapse:collapse;margin:6px 0}table.g td{border:1px solid #888;min-width:26px;height:20px;text-align:center;font-size:11px}
 table.g td.tiree{background:#fd6}button{margin:2px}
+.case{margin:8px 0;padding:4px;border-left:3px solid #fd6}table.champs{width:100%;border-collapse:collapse}
+table.champs td{padding:1px 3px;white-space:nowrap}table.champs td:nth-child(2){width:100%}
 </style>
 <div id="liste"></div><div id="img" onclick="this.classList.toggle('reelle')"><div id="cadre"></div></div><div id="form"></div>
 <script>
@@ -213,12 +215,10 @@ function dessiner(){
     <textarea rows="3" ${dis} oninput="lireFusions(${i},this.value)">${(t.fusions||[]).map(f=>f.join(' ')).join('\n')}</textarea>
     <div id="ap${i}"></div>`;
     if(ok){h+=`<p>Cases tirées au hasard (en jaune) : pour chacune, son texte et ses en-têtes (la case de gauche et la case du haut qui disent à quoi elle se rapporte).</p>`;
-      t.cases.forEach((c,j)=>{h+=`<div>Rangée ${c.rangee}, colonne ${c.colonne}<br>texte <input type="text" ${dis} value="${v(c.texte)}" oninput="P.tableaux[${i}].cases[${j}].texte=this.value">
-       <label><input type="checkbox" ${dis} ${c.vide?'checked':''} onchange="P.tableaux[${i}].cases[${j}].vide=this.checked"> case vide</label>
-       en-tête de rangée <input type="text" ${dis} value="${v(c.entete_rangee)}" oninput="P.tableaux[${i}].cases[${j}].entete_rangee=this.value">
-       <label><input type="checkbox" ${dis} ${c.entete_rangee_vide?'checked':''} onchange="P.tableaux[${i}].cases[${j}].entete_rangee_vide=this.checked"> en-tête de rangée vide</label>
-       en-tête de colonne <input type="text" ${dis} value="${v(c.entete_colonne)}" oninput="P.tableaux[${i}].cases[${j}].entete_colonne=this.value">
-       <label><input type="checkbox" ${dis} ${c.entete_colonne_vide?'checked':''} onchange="P.tableaux[${i}].cases[${j}].entete_colonne_vide=this.checked"> en-tête de colonne vide</label></div>`});}
+      const champ=(j,cle,nom,cv,c)=>`<tr><td>${nom}</td><td><input type="text" ${dis} value="${v(c[cle])}" oninput="P.tableaux[${i}].cases[${j}].${cle}=this.value"></td>
+        <td><label><input type="checkbox" ${dis} ${c[cv]?'checked':''} onchange="P.tableaux[${i}].cases[${j}].${cv}=this.checked"> vide</label></td></tr>`;
+      t.cases.forEach((c,j)=>{h+=`<div class="case"><b>Rangée ${c.rangee}, colonne ${c.colonne}</b><table class="champs">
+       ${champ(j,'texte','texte','vide',c)}${champ(j,'entete_rangee','en-tête de rangée','entete_rangee_vide',c)}${champ(j,'entete_colonne','en-tête de colonne','entete_colonne_vide',c)}</table></div>`});}
     else h+=`<p><i>Les 5 cases seront tirées quand la grille sera enregistrée.</i></p>`;
     h+='</div>';});
   h+=`<button ${dis} onclick="P.tableaux.push({rangees:null,colonnes:null,fusions:[]});dessiner()">+ tableau</button>`;
