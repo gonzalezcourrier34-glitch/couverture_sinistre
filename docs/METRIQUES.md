@@ -146,6 +146,57 @@ Les plus récentes d'abord. Les premières sont les mesures qui comptent : les d
 code figé, une seule fois. Dessous, l'historique complet de la chaîne de règles depuis le 17 novembre : il n'est pas à
 lire d'un trait, il sert à retrouver ce qu'une modification a déplacé.
 
+**9 déc. 2026 : l'extraction, mesure v3 (M1, M1-max, M2, M3)** (critères validés avant, version 3,
+`essais/2026-12-05-extraction-v3/criteres_extraction_v3.md` ; règles de sortie, écritures des symboles et calcul
+écrits et gelés avant tout passage d'outil ; scripts jetables, rien dans le code du projet). 21 pages natives tirées
+et classées par niveau de difficulté : N1 (5 pages), N2 (6), N3 (4, tableaux simples), N4 (6, tableaux à fusions) ;
+une réserve C est gardée pour vérifier une correction. Lecture pondérée selon la part de chaque niveau au tirage
+(schémas mis à part) : N1 0,015, **N2 0,871**, N3 0,011, N4 0,103. Vérité annotée par Stéphane seul
+(`data/lecture/verite-extraction.prive.json`, précisions 1 à 18 et 14 bis dans `annotation_precisions.md`), verrouillée
+par empreinte, puis **erratum 1** avant tout passage d'outil : l'essai du calcul a révélé des saisies contradictoires
+(3), des en-têtes de rangée imbriqués (précision 14 bis) et deux doublons non marqués ; 8 pages rouvertes et
+corrigées par Stéphane, verrou reposé (empreinte des pages `1880482f…`). Calcul essayé avant : une copie fidèle de la
+vérité réussit tout, une copie abîmée échoue là où on l'attend. **Sortie 3 (une correction, une seule ; M2 le plus
+proche) ; Stéphane choisit de clore la v3 sans faire la correction** (voir plus bas).
+- *Légende.* **M1** : PyMuPDF (texte et `find_tables()` par défaut). **M1-max** : M1 avec le meilleur réglage de
+  tables (stratégies `lines`, `lines_strict`, `text`, tolérances 5,0). **M2** : PaddleOCR-VL (modèle 1.6, carte
+  graphique RTX 4050), qui lit l'image. **M3** : blocs et titres de M2, texte repris des lettres du PDF, cases de
+  tableaux prises au PDF ou à M2, niveau des titres par style, numéro ou sommaire. **Mesures**, avec leur seuil :
+  L lettres (au plus 1 % de caractères faux, aucune ligne manquante, aucune erreur sur un chiffre, « € » ou « % ») ;
+  O ordre (au plus 2 % de lignes à déplacer) ; G tableaux (tous trouvés, au plus 1 faux, même nombre de rangées et
+  de colonnes, GriTS-Top ≥ 0,95, code de référence de `microsoft/table-transformer`) ; C cases tirées (toutes
+  justes : texte, en-tête de rangée, en-tête de colonne) ; T titres de niveau 1 et 2 (tous trouvés, au plus 1 faux
+  titre par page ; M1 et M1-max échouent d'office, faute de titres).
+
+| | L | O | G | C | T (niveaux 1-2) | Durée |
+|---|---|---|---|---|---|---|
+| **M1** | réussi sauf N3 (1,08 %) | échec N2 (4,5 %) | 11 tableaux sur 14 trouvés, 6 réussis, 1 faux | 21 cases justes sur 64 | échec d'office | 0,6 s/page |
+| **M1-max** | identique à M1 | identique | identique (`lines` retenue sur les 21 pages) | identique | échec d'office | 1,5 s/page |
+| **M2** | réussi sauf N3 (1,08 %) | réussi | 11 sur 14 trouvés, 7 réussis, 0 faux | 27 sur 64 | 20 sur 24 trouvés, 13 faux titres | 94,5 s/page |
+| **M3** | réussi sauf N3 (1,08 %) | réussi | 11 sur 14 trouvés, 7 réussis, 0 faux | 26 sur 64 | 17 sur 24 trouvés, 9 niveaux faux, 12 faux titres | M2 + quelques s |
+
+- **Par niveau** : seuls M2 et M3 passent un niveau entier, N1. N2 échoue aux titres (M2 : 8 titres sur 12, jusqu'à
+  2 faux par page ; M3 : 5 sur 12) ; N3 et N4 échouent aux tableaux (G et C) ; N3 échoue aussi à L pour les quatre
+  outils (même 1,08 %, leur texte venant des mêmes lettres du PDF).
+- **Le texte est bon partout** : aucune ligne manquante, aucune erreur grave, pour aucun outil ; la prose est bien
+  lue par l'outil gratuit le plus simple.
+- **Les tableaux cassent dans tous les outils** : GriTS-Top de 0,49 à 1,0 pour M1, de 0,85 à 1,0 pour M2 et M3 ;
+  les cases « rien rendu » dominent (37 sur 64 pour M1 et M3, 32 pour M2).
+- **M1-max n'apporte rien** : élargir les réglages de `find_tables()` ne change aucun tableau.
+- **Pondéré** (résultat de chaque niveau multiplié par son poids, `calcul_v3.py`) : M2 L 0,38 %, O 0 %, G 0,31, C 0,37, T 0,71 ; M3 L 0,57 %, O 0 %,
+  G 0,31, C 0,41, T 0,49 ; M1 et M1-max L 0,57 %, O 4,0 %, G 0,19, C 0,23, T 0.
+- **Stabilité** (3 pages tirées, graine 20261209 : F-71, E-99, I-47) : deux passes identiques au caractère près pour
+  les quatre outils, grilles comprises. Seule la durée de M2 varie (de 10 à 75 % d'une passe à l'autre).
+- **Sortie** : sortie 3 des règles écrites avant (une correction, une seule, sur M2, vérifiée sur la réserve C).
+  **Décision de Stéphane : la correction n'est pas faite.** Son plan général (9 déc.) change d'approche pour les
+  tableaux : un outil dédié (Docling, Camelot), choisi par un aiguillage région par région. La v3 sert d'entrée à ce
+  plan ; la réserve C reste intacte. Les 21 pages sont désormais « vues » : elles peuvent servir à mettre au point,
+  plus à une mesure finale.
+- **Limites** : N1 et N3 ont peu de pages ; les schémas sont mis à part ; F-71 et F-90 sont classées N3 malgré une
+  rangée-titre fusionnée ; B-108 n'a aucune ligne de texte ; la lecture des grilles de M1 (`extract()`, sans les
+  fusions) est approchée et peut être ambiguë ; la vérité a eu un erratum ; la stabilité n'a touché ni N2 ni N4 ;
+  la durée de M3 n'est pas notée à part ; le temps d'annotation de Stéphane n'est pas encore compté.
+
 **4 déc. 2026 : la structure des pages, PyMuPDF (M1) contre PaddleOCR-VL (M2)** (critères validés avant, version 2 ;
 script jetable, rien dans le code du projet). 25 pages tirées (graine 20261204) : 12 pages natives au hasard (2 de A,
 B, D, E, F, G), 6 pages tirées parmi celles où Stéphane avait vu un tableau mal ordonné (H, I, J), les 7 pages
