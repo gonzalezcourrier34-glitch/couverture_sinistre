@@ -195,7 +195,13 @@ proche) ; Stéphane choisit de clore la v3 sans faire la correction** (voir plus
 - **Limites** : N1 et N3 ont peu de pages ; les schémas sont mis à part ; F-71 et F-90 sont classées N3 malgré une
   rangée-titre fusionnée ; B-108 n'a aucune ligne de texte ; la lecture des grilles de M1 (`extract()`, sans les
   fusions) est approchée et peut être ambiguë ; la vérité a eu un erratum ; la stabilité n'a touché ni N2 ni N4 ;
-  la durée de M3 n'est pas notée à part ; le temps d'annotation de Stéphane n'est pas encore compté.
+  la durée de M3 n'est pas notée à part.
+- **Temps d'annotation** (estimé d'après l'historique des pages, qui ne note que les enregistrements) : 4 séances du
+  6 au 9 déc. (coupure à plus d'une heure sans enregistrement), **environ 7 h pour les 21 pages** (6,9 h entre le
+  premier et le dernier enregistrement de chaque séance, plus le travail avant le premier enregistrement, non noté),
+  soit environ 20 min par page ; de quelques minutes pour une page de texte à plus de 40 min pour un tableau à
+  fusions. L'erratum 1 a pris environ 15 min de plus. Ce temps comprend l'écriture des précisions avec Claude ; il ne
+  comprend ni la préparation de la page d'annotation ni l'écriture des critères.
 
 **4 déc. 2026 : la structure des pages, PyMuPDF (M1) contre PaddleOCR-VL (M2)** (critères validés avant, version 2 ;
 script jetable, rien dans le code du projet). 25 pages tirées (graine 20261204) : 12 pages natives au hasard (2 de A,

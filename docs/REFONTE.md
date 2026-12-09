@@ -126,3 +126,59 @@ Constaté le 2026-12-02 : 691 tests passent, 1 sauté (Prolog, sans lien avec la
 - Le code qui remplit la couche document à partir d'un PDF, avec ces contrôles.
 - Les questions ouvertes de `SCHEMA.md` : le chemin du fichier sur le disque, le tableau coupé sur deux pages, les renvois vers un tableau ou une page.
 - Les couches métier, contrat client et sinistres.
+
+### Extraction des pages : mesure v3 et changement d'approche (2026-12-09)
+
+**Quoi.** Une troisième mesure de l'extraction des pages des conditions générales, sur 21 pages natives tirées
+au hasard et classées en quatre niveaux de difficulté (N1 texte simple, N2 texte avec titres, N3 tableaux simples,
+N4 tableaux à fusions). Quatre outils comparés : PyMuPDF seul (M1), PyMuPDF avec le meilleur réglage de tableaux
+(M1-max), PaddleOCR-VL sur l'image de la page (M2), et une combinaison des deux (M3). Cinq mesures : les lettres,
+l'ordre de lecture, les tableaux (dont GriTS-Top, le code de référence de Microsoft), les cases tirées au sort
+(texte et en-têtes), les titres. Les deux mesures précédentes (4 déc.) n'avaient retenu aucune méthode ; la v3
+les reprend avec une vérité plus fine et des niveaux.
+
+**Pourquoi.** Avant de remplir la couche document, je veux savoir quel outil lit quoi, et avec quelle justesse.
+Chaque choix d'outil doit être une expérience chiffrée, pas une affirmation.
+
+**Comment c'est vérifié.**
+
+- Les critères, les seuils, les règles de sortie et le calcul sont écrits et gelés avant le passage du premier
+  outil (empreintes notées).
+- J'ai annoté seul les 21 pages dans une page d'annotation faite pour l'occasion (précisions 1 à 18 écrites au fil
+  des cas difficiles). Toute aide de Claude sur une page est notée à part.
+- La vérité est verrouillée. Un essai du calcul sur une copie de la vérité a révélé des saisies contradictoires et
+  des en-têtes de rangée imbriqués : j'ai levé le verrou une fois (erratum 1), corrigé 8 pages moi-même, puis
+  reposé le verrou, avant tout passage d'outil.
+- Le calcul est d'abord essayé : une copie fidèle de la vérité réussit tout, une copie abîmée échoue exactement là
+  où les erreurs ont été posées.
+- La stabilité : deux passes de chaque outil sur 3 pages tirées donnent le même résultat au caractère près.
+
+**Ce que ça donne** (détails dans `METRIQUES.md`).
+
+- Le texte est bien lu partout, par l'outil gratuit le plus simple : aucune ligne manquante, aucune erreur sur
+  un montant ou un pourcentage.
+- Les tableaux cassent avec tous les outils : 11 tableaux sur 14 trouvés au mieux, et moins de la moitié des
+  cases justes.
+- Les titres échouent sur le niveau le plus fréquent (N2, 87 % des pages) : trop de titres manqués ou de faux titres.
+- Régler PyMuPDF au mieux (M1-max) ne change rien.
+- PaddleOCR-VL prend environ 95 s par page sur la carte graphique, contre moins d'une seconde pour PyMuPDF.
+
+**Ma décision.** Les règles que j'avais écrites donnaient droit à une seule correction de M2. Je ne la fais pas :
+mon plan général change d'approche pour les tableaux. La prose restera lue par PyMuPDF ; les tableaux passeront
+par un outil dédié (Docling, Camelot en mode lattice), choisi par un aiguillage région par région que je mesurerai
+aussi. La v3 devient le point de départ de ce plan. La réserve de pages gardée pour vérifier reste intacte ; les
+21 pages mesurées sont désormais « vues » et ne serviront plus qu'à mettre au point.
+
+**Ce que j'en retiens.** Annoter une vérité est long et demande des règles qu'on découvre en annotant : 18
+précisions, un erratum. C'est un coût réel : environ 7 h pour les 21 pages, en 4 séances du 6 au 9 déc., soit
+environ 20 min par page (de quelques minutes pour une page de texte à plus de 40 min pour un tableau à fusions),
+plus environ 15 min pour l'erratum. Ce temps est estimé d'après l'historique des pages, qui ne note que les
+enregistrements ; il comprend l'écriture des précisions, mais ni la préparation de la page d'annotation ni
+l'écriture des critères.
+
+**Reste à faire.**
+
+- L'étude de faisabilité sur A et B : les informations à extraire, où elles se trouvent, et le seuil réglé sur
+  les « couverts à tort ».
+- La structure de la table de la couche document, avec la provenance de chaque élément.
+- Essayer Docling et Camelot sur les tableaux, puis mesurer sur des pages jamais vues.
