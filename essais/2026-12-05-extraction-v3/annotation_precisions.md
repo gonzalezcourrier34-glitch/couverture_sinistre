@@ -135,6 +135,7 @@ rendu (ces pages ne sont pas « sans aucun avis extérieur »).
   à la ligne d'en dessous (précision 5) ; le plus petit numéro la garde, les deux autres « doublon » (précision 7).
 - **J-4** (sommaire en tableau) : tableau sans rangée d'en-tête (précision 18), encadré dans une case, intitulés du
   sommaire = cases et non titres, en-tête courant pas un titre (à juger par Stéphane), statut des repères 1, 3, 5, 6
-  et 8.
+  et 8. Claude avait d'abord placé 3 et 6 « dans un tableau » ; vus en taille réelle par Stéphane, leurs points sont
+  à droite du bord du tableau (fin des traits) : « marge » (précision 3).
 - Autres pages : avis ponctuels sur un repère ou un titre montré par Stéphane (captures d'écran), chaque fois
-  transformé en précision générale ci-dessus (3 à 16).
+  transformé en précision générale ci-dessus (3 à 18).
