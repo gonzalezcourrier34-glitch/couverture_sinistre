@@ -1,0 +1,19 @@
+{
+ "objet": "Verrou définitif de la vérité v3 (précision 16), posé avant tout passage d'outil.",
+ "heure": "2026-12-09T11:38:40+01:00",
+ "verite": "data/lecture/verite-extraction.prive.json (non versionnée)",
+ "verite_pages_sha256": "64ac69aad6c9ef40287aa9f91d01bf0017a14244b4330858cf2c43afd61e3eed",
+ "verite_fichier_sha256": "e1e217bb9a5480b4c17fec539959a0bd2f945278817de8954f7e67bd6baaa10f",
+ "pages": 21,
+ "fichiers_sha256": {
+  "criteres_extraction_v3.md": "a8dae6e2e835630e062b644063b8b7407b843acaf7760abd923fde53048c96ec",
+  "annotation_precisions.md": "7e069aa5024dbb8404119ceac99fd5c52af2357bda316cbaa9bff6ea6668f38d",
+  "annotation.py": "ed35ee4d4000103151f592b33eac4d39232aa098bb9429630c93abd3afd05158",
+  "symboles_v3.md": "7c25d06c6ee5a9e0ec7caaf27c0efb57238ee6d4e6f5ccdec6a44b075fdff4c0",
+  "sorties_mesure_v3.md": "7cbf981486bd3230bf3d87bf2e808dae08b704942c909e57fb9ed535a3fadd7f",
+  "lecture_ponderee.md": "3afe1304b87c0c7d1368a8fa10a45a07a28751ac609aa7de7492e27bca2b4f32",
+  "m3.py": "d2a86470db6bbbb6e292a7f14cbafefa8c6bf6dac85c9343350f6b66ed5a43f8",
+  "tirage.json": "1a17530ec72784d2c28b93506bf755fb34060212257638488f8099c30ff47a88"
+ },
+ "verification": "sha256 de json.dumps(V['pages'], ensure_ascii=False, sort_keys=True, separators=(',', ':')) encodé en UTF-8"
+}
