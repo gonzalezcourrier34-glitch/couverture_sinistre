@@ -30,7 +30,7 @@ def test_le_document_se_lit():
     assert {"outil", "version_outil", "source_texte"} <= set(t["bloc"].colonnes)
     assert t["bloc"].colonnes["source_texte"].obligatoire is False and t["bloc"].colonnes["outil"].controlee
     assert t["bloc"].ajoutees == {"outil": "007", "version_outil": "007", "source_texte": "007",
-                                  "reponse_outil_id": "008"}
+                                  "reponse_outil_id": "008", "regle_aiguillage": "009"}
     assert t["lecture"].etrangeres["document_id"] == ("document", "id", "RESTRICT")
     assert not t["reponse_outil"].colonnes["reglages"].defaut      # « sans valeur par défaut » n'en annonce pas une
     assert all(c.obligatoire is not None for table in t.values() for c in table.colonnes.values())
