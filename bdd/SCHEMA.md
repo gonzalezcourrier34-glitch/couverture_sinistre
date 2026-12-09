@@ -54,8 +54,9 @@ erDiagram
     section |o--o{ controle_document : "est visée par"
     entree_sommaire |o--o{ controle_document : "est visée par"
     renvoi |o--o{ controle_document : "est visé par"
-    entree_sommaire |o--o{ rattachement : "change de section"
-    renvoi |o--o{ rattachement : "change de cible"
+    entree_sommaire |o--o{ rattachement : "est corrigée par"
+    renvoi |o--o{ rattachement : "est corrigé par"
+    section |o--o{ rattachement : "est retenue par"
     controle_document ||--o{ relecture : "est tranché par"
     document ||--o{ activation : "choisit sa lecture par"
     lecture |o--o{ activation : "est retenue par"
@@ -219,9 +220,9 @@ erDiagram
         bigint id PK
         bigint entree_sommaire_id FK "exactement un des deux"
         bigint renvoi_id FK
-        bigint ancienne_section_id FK "facultatif"
-        bigint nouvelle_section_id FK "facultatif"
+        bigint section_id FK "vide : rattachement retiré"
         text raison
+        text decide_par
         timestamptz fait_le
     }
     activation {
@@ -805,7 +806,7 @@ Pour `page_id` et `ligne_titre_id`, aucune option de suppression (`NO ACTION`) :
 - `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`.
 - `section_id` : facultatif, clé étrangère vers `section(id)`, `ON DELETE SET NULL` ; **unique quand il est rempli** (une contrainte `UNIQUE` ordinaire, qui laisse passer plusieurs valeurs vides).
 - **Modifiée par la migration 009** (spécifiée, pas encore écrite) : la clé étrangère de `section_id` perd son `ON DELETE SET NULL` et n'a plus d'option de suppression (`NO ACTION`). La ligne ci-dessus sera mise à jour quand 009 sera écrite.
-- **Seule colonne modifiable** (décision 31) : `section_id`, et chaque changement est journalisé dans `rattachement`. Toute autre modification est refusée par la base.
+- **Refusé par la base** (décision 31, migration 009) : toute modification. `section_id` est le rattachement d'origine, trouvé par la lecture ; une correction s'ajoute dans `rattachement`, et la vue `rattachement_retenu` donne celui qui fait foi.
 - **Contrôlé par le code d'insertion** :
   - la ligne et la section appartiennent à la même lecture que l'entrée ;
   - les rangs se suivent sans trou, dans l'ordre des lignes.
@@ -855,7 +856,7 @@ Dans l'exemple, sur la ligne « dans les conditions prévues à l'article 4 », 
 - `type_cible` : obligatoire, `CHECK (type_cible IN ('section', 'annexe', 'tableau', 'page', 'externe'))`.
 - `section_cible_id` : facultatif, clé étrangère vers `section(id)`, `ON DELETE SET NULL`.
 - **Modifiée par la migration 009** (spécifiée, pas encore écrite) : la clé étrangère de `section_cible_id` perd son `ON DELETE SET NULL` et n'a plus d'option de suppression (`NO ACTION`). La ligne ci-dessus sera mise à jour quand 009 sera écrite.
-- **Seule colonne modifiable** (décision 31) : `section_cible_id`, et chaque changement est journalisé dans `rattachement`. Toute autre modification est refusée par la base.
+- **Refusé par la base** (décision 31, migration 009) : toute modification. `section_cible_id` est le rattachement d'origine, trouvé par la lecture ; une correction s'ajoute dans `rattachement`, et la vue `rattachement_retenu` donne celui qui fait foi.
 - **Seuls les renvois vers une section ou une annexe peuvent viser une section du document** : `CHECK (section_cible_id IS NULL OR type_cible IN ('section', 'annexe'))`.
 - `origine` : obligatoire, `CHECK (origine IN ('lien_pdf', 'numerotation', 'llm', 'manuel'))`.
 - **Contrôlé par le code d'insertion** :
@@ -873,7 +874,7 @@ Dans l'exemple, sur la ligne « dans les conditions prévues à l'article 4 », 
 - **Une annexe peut viser une section** : une annexe figure souvent dans le plan comme une section. Les cibles `tableau` et `page` ne sont pas rattachées pour l'instant (voir « Questions ouvertes »).
 - **Seulement les renvois explicites** : un renvoi qui nomme sa cible se reconnaît sans interpréter. « Tel que défini ci-dessus » demande de comprendre le texte : c'est le travail de la couche métier.
 - ~~**`ON DELETE SET NULL` sur `section_cible_id`** : si on reconstruit le plan, le renvoi reste, simplement non rattaché.~~ **Remplacé par la migration 009**, pour la même raison que `entree_sommaire.section_id`.
-- **Un rattachement douteux** (le renvoi de A 5.4 vers « 2.4 ») est signalé par un contrôle (`controle_document`) ; s'il est faux, on le corrige en place, avec sa raison, sans relire tout le document (table `rattachement`).
+- **Un rattachement douteux** (le renvoi de A 5.4 vers « 2.4 ») est signalé par un contrôle (`controle_document`) ; s'il est faux, on ajoute une correction, avec sa raison, sans relire tout le document (table `rattachement`) ; le rattachement d'origine reste.
 - **`origine`** : un lien du PDF est posé par l'auteur, un `llm` interprète. Comme pour les sections, on peut relire en priorité les renvois les moins sûrs.
 
 ### Vue `table_des_matieres`
@@ -926,7 +927,7 @@ JOIN ordonne  o ON o.id = s.id
 LEFT JOIN entree_sommaire e ON e.section_id = s.id;
 ```
 
-**Modifiée par la migration 009** (spécifiée, pas encore écrite) : la vue est recréée avec `JOIN lecture_retenue r ON r.lecture_id = s.lecture_id` à la place de `JOIN lecture l ON l.id = s.lecture_id AND l.active` (la lecture reste jointe pour `nb_pages_lues`). Elle montre alors le plan de la lecture retenue de chaque document.
+**Modifiée par la migration 009** (spécifiée, pas encore écrite) : la vue est recréée avec `JOIN lecture_retenue r ON r.lecture_id = s.lecture_id` à la place de `JOIN lecture l ON l.id = s.lecture_id AND l.active` (la lecture reste jointe pour `nb_pages_lues`), et la page annoncée vient du rattachement qui fait foi (vue `rattachement_retenu`) plutôt que de `entree_sommaire.section_id`. Elle montre alors le plan de la lecture retenue de chaque document.
 
 **Comment les colonnes calculées sont obtenues.**
 
@@ -946,9 +947,7 @@ LEFT JOIN entree_sommaire e ON e.section_id = s.id;
 |---|---|---|
 | `lecture` | refusée | refusée si la lecture est inscrite au journal `activation` (par sa clé étrangère) |
 | `page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section` | refusée | permise seulement en cascade, quand la lecture entière est supprimée |
-| `entree_sommaire` | refusée, sauf `section_id`, journalisé | idem |
-| `renvoi` | refusée, sauf `section_cible_id`, journalisé | idem |
-| `controle_document`, `rattachement` | refusée | idem |
+| `entree_sommaire`, `renvoi`, `controle_document`, `rattachement` | refusée | idem |
 | `activation`, `relecture` | refusée | refusée |
 
 `TRUNCATE` (vider une table d'un coup, sans passer par les lignes) est refusé sur toutes ces tables : sinon il contournerait les déclencheurs de ligne.
@@ -965,14 +964,14 @@ LEFT JOIN entree_sommaire e ON e.section_id = s.id;
 
 Supprimer seule une ligne de texte, une case ou une section, la lecture restant, est donc refusé. Un test vérifie les deux cas : la suppression d'une lecture jamais active efface tout ; la suppression directe d'une ligne est refusée.
 
-**Comment un rattachement est journalisé.** Le code qui change `entree_sommaire.section_id` ou `renvoi.section_cible_id` donne d'abord sa raison, pour la transaction : `SET LOCAL couverture.raison = 'renvoi 2.4 : la cible est 5.4, même chapitre'`. Le déclencheur lit cette raison, refuse le changement si elle manque ou n'a aucun caractère visible, et écrit lui-même la ligne du journal (`rattachement`) : ancienne section, nouvelle section, raison, date. Un changement sans trace est impossible, même fait à la main.
+**Comment on corrige un rattachement.** On ne modifie ni l'entrée du sommaire ni le renvoi : on ajoute une correction dans `rattachement`, et la vue `rattachement_retenu` dit ce qui fait foi. Le rattachement d'origine reste lisible dans la lecture.
 
 **Raison des choix.**
 
 - **Dans la base, pas seulement dans le code** : c'est le choix de Stéphane (9 déc. 2026). Le code s'abstenait déjà de modifier une lecture, mais rien ne l'empêchait, et une erreur de programmation ou une commande à la main aurait effacé une trace sans bruit.
-- **Une exception à la décision 1**, assumée : on y évitait les déclencheurs, logique cachée dans la base. Ceux-ci sont décrits ici, peu nombreux, et chacun a son test. Ils ne calculent rien : ils refusent ou ils journalisent.
-- **La lecture elle-même ne change plus du tout** : choisir la lecture utilisée ne modifie pas la lecture, c'est une inscription au journal `activation`. La règle « rien ne se modifie dans une lecture » n'a ainsi aucune exception hors des deux rattachements.
-- **Les rattachements restent modifiables, avec journal** : corriger un renvoi mal rattaché ne doit pas obliger à relire tout le document. Le journal garde l'ancienne valeur : rien n'est perdu.
+- **Une exception à la décision 1**, assumée : on y évitait les déclencheurs, logique cachée dans la base. Ceux-ci sont décrits ici, peu nombreux, et chacun a son test. Ils ne calculent rien et n'écrivent rien : ils refusent.
+- **La lecture elle-même ne change plus du tout** : choisir la lecture utilisée ne modifie pas la lecture, c'est une inscription au journal `activation`. 
+- **Les rattachements se corrigent par ajout**, comme les activations : corriger un renvoi mal rattaché ne demande pas de relire tout le document, et le rattachement d'origine reste. La règle « rien ne se modifie dans une lecture » n'a ainsi **aucune exception**.
 - **Le parent déjà disparu, plutôt qu'un réglage de session** : on aurait pu autoriser la suppression par un réglage (« je supprime une lecture »), mais un réglage peut être posé par erreur. Le parent disparu ne se produit que dans une vraie cascade.
 
 ### Table `controle_document`
@@ -1028,17 +1027,17 @@ Supprimer seule une ligne de texte, une case ou une section, la lecture restant,
 
 ### Table `rattachement`
 
-**Rôle.** Le journal des changements de rattachement : une entrée du sommaire rattachée à une autre section, un renvoi rattaché à une autre cible. Écrit par la base elle-même (voir « Une lecture ne change plus »), jamais modifié.
+**Rôle.** Une correction de rattachement : une entrée du sommaire rattachée à une autre section, un renvoi rattaché à une autre cible. Le rattachement d'origine reste figé dans la lecture (`entree_sommaire.section_id`, `renvoi.section_cible_id`) ; les corrections s'ajoutent ici, et **la dernière fait foi** (vue `rattachement_retenu`). C'est le modèle du journal `activation` : on n'y fait qu'ajouter.
 
 | Colonne | Type SQL | Exemple | Description |
 |---|---|---|---|
-| `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
-| `entree_sommaire_id` | `bigint` | | L'entrée du sommaire dont la section a changé. |
-| `renvoi_id` | `bigint` | `8` | Le renvoi dont la cible a changé. |
-| `ancienne_section_id` | `bigint` | `14` | La section d'avant ; vide si l'élément n'était pas rattaché. |
-| `nouvelle_section_id` | `bigint` | `31` | La section d'après ; vide si le rattachement est retiré. |
-| `raison` | `text` | `renvoi 2.4 : la cible est 5.4, même chapitre` | Pourquoi, donnée par `couverture.raison`. |
-| `fait_le` | `timestamptz` | `2026-12-10 09:30:00+01` | Date du changement. |
+| `id` | `bigint`, généré automatiquement | `1` | Clé numérique ; donne l'ordre des corrections. |
+| `entree_sommaire_id` | `bigint` | | L'entrée du sommaire corrigée. |
+| `renvoi_id` | `bigint` | `8` | Le renvoi corrigé. |
+| `section_id` | `bigint` | `31` | La section retenue désormais ; vide pour retirer le rattachement. |
+| `raison` | `text` | `renvoi 2.4 : la cible est 5.4, même chapitre` | Pourquoi. |
+| `decide_par` | `text` | `Stéphane` | Qui a décidé. |
+| `fait_le` | `timestamptz` | `2026-12-10 09:30:00+01` | Date de la correction. |
 
 **Contraintes.**
 
@@ -1046,18 +1045,45 @@ Supprimer seule une ligne de texte, une case ou une section, la lecture restant,
 - `entree_sommaire_id` : facultatif, clé étrangère vers `entree_sommaire(id)`, `ON DELETE CASCADE`.
 - `renvoi_id` : facultatif, clé étrangère vers `renvoi(id)`, `ON DELETE CASCADE`.
 - **Exactement un élément** : `CHECK (num_nonnulls(entree_sommaire_id, renvoi_id) = 1)`.
-- `ancienne_section_id` : facultatif, clé étrangère vers `section(id)`.
-- `nouvelle_section_id` : facultatif, clé étrangère vers `section(id)`.
-- **Un vrai changement** : `CHECK (ancienne_section_id IS DISTINCT FROM nouvelle_section_id)` ; un « changement » sans changement n'est pas journalisé.
-- `raison` : obligatoire, avec au moins un caractère visible.
+- `section_id` : facultatif, clé étrangère vers `section(id)`.
+- `raison`, `decide_par` : obligatoires, avec au moins un caractère visible.
 - `fait_le` : obligatoire, vaut par défaut l'heure d'insertion.
-- **Index** sur chacune des quatre clés étrangères.
+- **Index** sur chacune des trois clés étrangères.
 - **Refusé par la base** : toute modification ; la suppression hors cascade.
+- **Contrôlé par le code d'insertion** :
+  - la section appartient à la même lecture que l'élément corrigé ;
+  - pour un renvoi, la section n'est remplie que si `type_cible` est `section` ou `annexe` (comme `renvoi.section_cible_id`) ;
+  - une section reste annoncée par une entrée du sommaire au plus, une fois les corrections appliquées : l'unicité de `entree_sommaire.section_id` ne peut plus être vérifiée par la base sur le rattachement retenu.
+
+### Vue `rattachement_retenu`
+
+**Rôle.** Le rattachement qui fait foi pour chaque entrée du sommaire et chaque renvoi : la dernière correction s'il y en a une, sinon celui d'origine.
+
+```sql
+CREATE VIEW rattachement_retenu AS
+SELECT 'entree_sommaire' AS sorte, e.id AS element_id,
+       coalesce(c.section_id, CASE WHEN c.id IS NULL THEN e.section_id END) AS section_id,
+       c.id IS NOT NULL AS corrige
+FROM entree_sommaire e
+LEFT JOIN LATERAL (SELECT r.id, r.section_id FROM rattachement r
+                   WHERE r.entree_sommaire_id = e.id ORDER BY r.id DESC LIMIT 1) c ON true
+UNION ALL
+SELECT 'renvoi', v.id,
+       coalesce(c.section_id, CASE WHEN c.id IS NULL THEN v.section_cible_id END),
+       c.id IS NOT NULL
+FROM renvoi v
+LEFT JOIN LATERAL (SELECT r.id, r.section_id FROM rattachement r
+                   WHERE r.renvoi_id = v.id ORDER BY r.id DESC LIMIT 1) c ON true;
+```
+
+**À savoir.** Une correction qui retire le rattachement (`section_id` vide) l'emporte sur celui d'origine : `section_id` est alors vide, et `corrige` vrai.
 
 **Raison des choix.**
 
-- **Écrit par le déclencheur, pas par le code** : un changement sans trace est impossible, même fait à la main.
-- **Dans la couche document** : il ne parle que de sections, d'entrées et de renvois. Si le changement vient d'une relecture, c'est la relecture qui le dit (sa `raison`), pas le journal qui pointe vers elle : la couche document ne pointe jamais plus haut.
+- **Une seule source pour chaque chose** : la lecture dit ce que la lecture a trouvé, les corrections disent ce qu'on a corrigé, et la vue dit ce qui fait foi. Aucune colonne n'est modifiée, donc rien ne peut changer sans laisser de trace : la règle « une lecture ne change plus » n'a aucune exception (décision 31).
+- **Pas d'ancienne section dans la correction** : elle se déduit (la correction d'avant, ou le rattachement d'origine). La recopier ferait une seconde source.
+- **Le prix** : l'unicité « une entrée du sommaire au plus par section » ne vaut plus, dans la base, que pour le rattachement d'origine ; sur le rattachement retenu, elle est vérifiée par le code.
+- **Dans la couche document** : il ne parle que de sections, d'entrées et de renvois. Si la correction vient d'une relecture, c'est la raison qui le dit, pas un lien vers la relecture : la couche document ne pointe jamais plus haut.
 
 ### Table `activation`
 
@@ -1180,7 +1206,7 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | `006_document_natif.sql` | `document` : colonnes `producteur`, `createur`, `chiffre` | écrite |
 | `007_bloc_source.sql` | `bloc` : colonnes `outil`, `version_outil`, `source_texte` | écrite |
 | `008_reponse_marque.sql` | `reponse_outil`, `marque`, vue `mise_en_forme` ; `bloc` : colonne `reponse_outil_id` | écrite |
-| `009_controle_relecture.sql` | `activation`, vue `lecture_retenue` ; `lecture` : colonne `active` et index `lecture_une_active` retirés, unicité (`id`, `document_id`) ; la vue du plan (`table_des_matieres`, créée par 004) recréée ; `bloc` : colonne `regle_aiguillage` ; `entree_sommaire.section_id` et `renvoi.section_cible_id` sans `SET NULL` ; `controle_document`, `rattachement`, `relecture` ; déclencheurs « une lecture ne change plus » | spécifiée, à écrire |
+| `009_controle_relecture.sql` | `activation`, vue `lecture_retenue` ; `lecture` : colonne `active` et index `lecture_une_active` retirés, unicité (`id`, `document_id`) ; la vue du plan (`table_des_matieres`, créée par 004) recréée ; `bloc` : colonne `regle_aiguillage` ; `entree_sommaire.section_id` et `renvoi.section_cible_id` sans `SET NULL` ; `controle_document`, `rattachement`, vue `rattachement_retenu`, `relecture` ; déclencheurs « une lecture ne change plus » | spécifiée, à écrire |
 
 **Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
 
@@ -1287,7 +1313,7 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 29. **Chaque appel à un outil de reconnaissance est gardé, avec sa réponse telle que reçue** (table `reponse_outil`) : ses réglages, son matériel, sa durée, son prix et son éventuelle erreur. Toutes les tentatives restent, réussies ou non ; rien n'est remplacé. La réponse est rattachée au document et au numéro de page, pas à une lecture : elle survit aux lectures et sert de cache. « Ne jamais payer deux fois » est un verrou de la base : un index unique partiel sur (`document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil`, `reglages`), limité aux réponses réussies et retenues ; une seconde réussite payée quand même est gardée, marquée doublon (`doublon_de`), avec son prix. Une page blanche reconnue est une réussite : un contenu, un Markdown vide. Pour que ce verrou joue, les réglages sont toujours écrits en entier et sous forme normalisée : `jsonb` garantit la forme (ordre des clés, espaces, écriture des nombres), le code d'insertion garantit le sens (types, valeurs par défaut écrites, Unicode NFC, pas de `null`), et deux `CHECK` de la base en vérifient une partie. Chaque bloc reconnu dit de quelle réponse il vient (`bloc.reponse_outil_id`). Les lignes et les marques en sont tirées par des règles notées dans `lecture.methode`, et peuvent être refaites sans relancer l'outil.
 30. **Le Markdown est gardé tel que lu, et repris comme indice.** Il est gardé tel que reçu dans `reponse_outil.markdown` ; ses titres, son gras, son italique et ses listes sont repérés sur les lignes dans la table `marque`. `ligne.texte` garde le texte imprimé, sans les signes. Règle symétrique de celle des segments : seules les lignes d'un bloc `natif` ont des segments, seules celles d'un bloc `reconnu` ont des marques, une ligne d'un bloc `invisible` n'a ni l'un ni l'autre. La vue `mise_en_forme` réunit segments et marques pour la lecture.
 
-31. **Une lecture ne change plus, et la base le garantit** (9 déc. 2026, Stéphane). Un nouvel aiguillage ou une nouvelle règle donne une nouvelle lecture ; l'ancienne reste pour comparer. Des déclencheurs refusent toute modification des tables d'une lecture (`page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section`, `entree_sommaire`, `renvoi`, et `lecture` elle-même), sauf les deux rattachements (`entree_sommaire.section_id`, `renvoi.section_cible_id`), dont chaque changement est journalisé par la base dans `rattachement`, avec sa raison. Une ligne de ces tables ne se supprime qu'en cascade, avec toute sa lecture ; `TRUNCATE` est refusé. Exception assumée à la décision 1 : voir « Une lecture ne change plus ».
+31. **Une lecture ne change plus, et la base le garantit** (9 déc. 2026, Stéphane). Un nouvel aiguillage ou une nouvelle règle donne une nouvelle lecture ; l'ancienne reste pour comparer. Des déclencheurs refusent toute modification des tables d'une lecture (`page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section`, `entree_sommaire`, `renvoi`, et `lecture` elle-même), sans aucune exception. Le choix de la lecture utilisée s'inscrit dans le journal `activation` (décision 32) ; un rattachement faux (`entree_sommaire.section_id`, `renvoi.section_cible_id`) se corrige par une correction ajoutée dans `rattachement`, la dernière faisant foi (vue `rattachement_retenu`). Une ligne de ces tables ne se supprime qu'en cascade, avec toute sa lecture ; `TRUNCATE` est refusé. Exception assumée à la décision 1 : voir « Une lecture ne change plus ».
 32. **Désactiver plutôt que supprimer, par un journal des activations** (9 déc. 2026, Stéphane). Le choix de la lecture utilisée est inscrit dans le journal `activation`, où l'on ne fait qu'ajouter : la lecture retenue d'un document est celle de sa dernière inscription (vue `lecture_retenue`), et une lecture « a été active » si elle y figure. `lecture.active` est retirée (migration 009) : une seule source, qui dit en plus quand, pourquoi et sur la décision de qui. Une lecture inscrite ne peut pas être supprimée (clé étrangère `RESTRICT`). Une lecture ratée, jamais inscrite, peut être supprimée avec tout ce qu'elle a produit, signaux compris, sauf si un de ses signaux a été relu.
 33. **`bloc.regle_aiguillage` : la branche qui a décidé du type du bloc**, obligatoire. La version de la règle est notée une fois, dans `lecture.methode`. Le nom est gardé, pas le contenu : la règle peut changer après l'essai de Docling sans rien figer dans la base.
 34. **Une table de contrôles par couche** : `controle_document` ne vise que des éléments de la couche document (une colonne par sorte de cible, `num_nonnulls(...) = 1`) ; la couche métier aura `controle_metier`. Seuls les signaux sont enregistrés ; la liste des contrôles appliqués est dans `lecture.methode`. Une erreur trouvée par une personne sans signal passe par un signal `manuel` : leur nombre mesure les erreurs silencieuses.
@@ -1297,6 +1323,7 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 
 ## Questions ouvertes
 
+- **Relire une seule page, sans relire tout le document** (9 déc. 2026, Stéphane : à faire, plus tard). Une lecture pourra être partielle (seulement les pages relues), et le journal `activation` se tiendra par page : (document, numéro de page, lecture). Choix déjà faits : **le plan, le sommaire et les renvois restent ceux de la lecture complète** (un contrôle signale un titre de section ou un renvoi posé sur une page remplacée) ; **une lecture partielle s'appuie sur une lecture complète précise** (colonne `lecture_de_base`), et une page ne se remplace que dans un document qui a déjà une lecture complète retenue. À spécifier dans une migration après 009.
 - **L'en-tête d'une case** : `cellule.entete` dit seulement « case d'en-tête : oui ou non ». Il ne dit ni s'il s'agit d'un en-tête de rangée ou de colonne, ni lequel s'applique à une case ; la mesure v3 a montré que c'est là que les outils se trompent (précision 14 bis). La forme attend l'essai de Docling (étape 7 du plan), qui dira ce que l'outil donne lui-même.
 - **Les lectures déjà enregistrées** : la migration 009 inscrit au journal chaque lecture active (raison « reprise de `lecture.active`, migration 009 »). Une lecture inactive qui a servi autrefois n'y figure pas, et reste donc supprimable. À regarder dans la base avant d'appliquer 009.
 - **Où vont les corrections de l'expert** : `relecture.correction` les écrit en clair ; la couche métier dira comment elle les lit.
