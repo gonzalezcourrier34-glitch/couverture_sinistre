@@ -1,0 +1,67 @@
+{
+ "objet": "Les 21 pages retenues par le tirage v3 (tirage.json), au format lu par structure_methodes.py (v2) et m1max.py. Numéros seulement.",
+ "ordre": [
+  "F-59",
+  "B-108",
+  "E-98",
+  "B-74",
+  "A-27",
+  "F-17",
+  "A-25",
+  "D-5",
+  "D-21",
+  "F-71",
+  "F-13",
+  "E-99",
+  "F-90",
+  "I-47",
+  "G-5",
+  "A-30",
+  "J-15",
+  "B-2",
+  "J-4",
+  "F-68",
+  "A-11"
+ ],
+ "natives": {
+  "A": [
+   11,
+   25,
+   27,
+   30
+  ],
+  "B": [
+   2,
+   74,
+   108
+  ],
+  "D": [
+   5,
+   21
+  ],
+  "E": [
+   98,
+   99
+  ],
+  "F": [
+   13,
+   17,
+   59,
+   68,
+   71,
+   90
+  ],
+  "G": [
+   5
+  ],
+  "I": [
+   47
+  ],
+  "J": [
+   4,
+   15
+  ]
+ },
+ "tableaux": {},
+ "scannees": {}
+}
