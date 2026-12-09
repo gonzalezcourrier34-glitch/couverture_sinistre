@@ -59,8 +59,45 @@ tableau ou une page non rattachés (le « page 8 » du lexique de A en est un).
 Tout cela pointera vers les lignes et les cases de la couche document, avec des liens qui empêchent de supprimer ce
 qui est cité (prévu par le schéma, décision 4).
 
-## À décider par Stéphane
+## Décisions de Stéphane (9 déc. 2026)
 
-- Le périmètre de l'étape 3 : les points 1 à 6 ci-dessus, ou une partie.
-- Le point 6 : l'alinéa, forme ou clause.
-- La forme des tables `controle` et `relecture`, et leur place (couche document, ou à côté de toutes les couches).
+**Périmètre : option 2**, la garde et la provenance complète : écarts 1 (contrôles), 2 (relecture), 3 (aiguillage),
+4 (renvoi douteux, comme contrôle) et 5 (en-têtes de case). L'écart 6 (l'alinéa) est renvoyé à la couche métier.
+
+Les sept points validés :
+
+1. **Les blocs ne sont jamais modifiés** : un nouvel aiguillage crée une nouvelle lecture, l'ancienne reste pour
+   comparer. **Une règle dans la base refuse toute modification** des tables d'une lecture : page, bloc, ligne,
+   segment, marque, cellule, section, entrée de sommaire, renvoi.
+2. **`bloc.regle_aiguillage`**, obligatoire : la branche de la règle qui a décidé du type du bloc. La version de la
+   règle reste dans `lecture.methode` (elle vaut pour toute la lecture).
+3. **`controle_document`** dans la couche 1, ne visant que des éléments de la couche document (une colonne facultative
+   par sorte d'élément, exactement une remplie : `num_nonnulls(...) = 1`) ; plus tard `controle_metier` dans la
+   couche 2. Raison : la couche document ne sait rien des contrats.
+4. **`relecture`** au-dessus des couches : elle vise les contrôles de n'importe quelle couche (une couche haute peut
+   pointer vers une couche basse, jamais l'inverse).
+5. **Les règles versionnées dans le code**, comme les consignes : une version écrite dans le code, l'empreinte du code
+   notée dans un manifeste, un test qui échoue si le code change sans que la version monte. Pas le commit seul : un
+   essai peut tourner sur du code non commité.
+6. **L'hésitation d'une règle est un contrôle** (« aiguillage hésitant », avec le second choix dans son résultat),
+   pas une colonne de `bloc`.
+7. **L'en-tête de case** (écart 5) attend l'essai de Docling (étape 7) avant d'être figé.
+
+**Migration** : une nouvelle migration 009 ; les migrations 006 à 008, écrites mais non appliquées, restent telles
+qu'elles ont été relues.
+
+**Suppression des lectures** (remarque de Stéphane) : une lecture citée par un contrôle, une relecture ou la couche
+métier ne peut pas être supprimée, et c'est voulu. Mais supprimer une ancienne lecture efface de quoi comparer deux
+versions d'une règle : **en général, on désactive une lecture plutôt que de la supprimer.**
+
+**À préciser avant d'écrire la spécification** :
+- la suppression d'une lecture : interdite par la base, ou seulement évitée par habitude ;
+- les exceptions au refus de modification : `lecture.active` (nécessaire pour désactiver), et les rattachements
+  faits après coup (`entree_sommaire.section_id`, `renvoi.section_cible_id`).
+
+## Restait à décider (avant le 9 déc.)
+
+- ~~Le périmètre de l'étape 3~~ : option 2.
+- ~~Le point 6 : l'alinéa~~ : renvoyé à la couche métier.
+- ~~La forme et la place des tables `controle` et `relecture`~~ : une table de contrôles par couche, la relecture
+  au-dessus des couches.
