@@ -87,7 +87,7 @@ Détail : `REFONTE.md`, `METRIQUES.md` § 5, `essais/`.
 | Date | Pourquoi | Fait | Mesuré | Décidé |
 |---|---|---|---|---|
 | 2 déc. | Travailler à deux sans perdre la main | CLAUDE.md : guide du dépôt et règles de travail (pas de commit par Claude, Docker et migrations sous accord, appels payants annoncés) ; REFONTE.md remplace DEMARCHE.md | — | Stéphane pilote, une étape à la fois |
-| 2 déc. | Une base où chaque réponse se rattache au document | Base PostgreSQL et pgvector ; couche document conçue (`SCHEMA.md`) ; migrations 000 à 008 | Tests de schéma et de comportement | Une table à la fois, validée avant usage |
+| 2 déc. | Une base où chaque réponse se rattache au document | Base PostgreSQL et pgvector ; couche document conçue (`SCHEMA.md`) ; migrations 000 à 005 appliquées, 006 à 008 écrites (pas encore appliquées) | Tests de schéma et de comportement | Une table à la fois, validée avant usage |
 | 2 déc. | Ne pas refuser les PDF scannés | Décision 28 : tous les types de PDF, lus en deux passes, un outil par bloc | — | Remplace la décision 27 (natifs seulement) |
 | 2-3 déc. | Lire les pages scannées | PaddleOCR-VL et PP-OCR sur les 7 scans de C | 1,2 à 3,4 % d'erreurs ; 46 s contre 2 s par page sur la carte graphique | Le désaccord des deux outils est un signal de contrôle (V3), pas un choix |
 | 3-5 déc. | Savoir quoi envoyer en reconnaissance | Contrôles P1 à P4 (image, texte invisible, caractères abîmés, lettres isolées) | Scans 7 sur 7 trouvés, mais 65 pages natives classées à tort ; aucun texte abîmé sur dix CG | P1 et P4 réécrits, P3 retiré |
@@ -100,6 +100,7 @@ Détail : `REFONTE.md`, `METRIQUES.md` § 5, `essais/`.
 | 9 déc. | Ne rien pouvoir ajuster après avoir vu les résultats | Règles de sortie ; écritures des symboles et des puces ; verrou de la vérité ; M1-max ; GriTS de référence (Microsoft) vérifiée identique ; calcul écrit et essayé | L'essai du calcul révèle des saisies contradictoires et des en-têtes imbriqués | **Erratum 1** : verrou levé une fois, 8 pages corrigées par Stéphane, précision 14 bis, verrou reposé ; calcul gelé |
 | 9 déc. | Mesurer les outils | M1, M1-max, M2 (33 min sur la carte graphique), M3 ; stabilité sur 3 pages ; calcul | Texte bon partout ; tableaux au mieux 7 sur 14 réussis ; titres en échec sur N2 (87 % des pages) ; deux passes identiques | Sortie 3 ; **correction non faite** : le plan change d'approche pour les tableaux |
 | 9 déc. | Savoir ce que l'extraction doit protéger | Relevé des 27 couverts à tort passés (`essais/2026-12-05-extraction-v3/couverts_a_tort_causes.md`) | Aucun ne vient d'un texte mal lu ; en cause : le type des clauses, les définitions, les renvois | Entrée de l'étape 2 du plan |
+| 9 déc. | Écrire, avant toute mesure, ce qu'il faut extraire, où, et avec quel seuil (étape 2) | Quatre comptes sur A et B ; 17 questions de faisabilité, réponses de Stéphane ; constats vérifiés sur les PDF | Montants surtout en prose dans B (71 contre 22) ; 4 faux renvois dans A ; puces de B suivies d'un caractère de contrôle ; 7 listes d'exclusions encadrées comme des tableaux dans B | Chaque élément garde valeur typée, texte source et adresse ; le travail porte sur la structure (types, liens, définitions), pas sur la lecture du texte ; zéro erreur silencieuse sur les familles coûteuses, le doute part en relecture |
 
 ## 4. Ce qui reste : le plan en 13 étapes (9 déc. 2026)
 
@@ -109,8 +110,8 @@ Les étapes 2 et 3 sont prioritaires et écrites par moi : tout le reste en dép
 |---|---|---|
 | **Partie 1** | **Persistance et structure** | |
 | 1 | La question de départ et la posture, dans mon carnet | À faire |
-| 2 | Faisabilité sur A et B : informations à extraire, où elles se trouvent, service minimum, seuil réglé sur les couverts à tort | **En cours** : questions écrites, cause des couverts à tort relevée |
-| 3 | Table de la couche document : page, position, type de région, étage, outil, contrôle ; tableaux cellule par cellule | En partie : `SCHEMA.md` et migrations 000 à 008 ; à revoir avec la provenance et le type de région |
+| 2 | Faisabilité sur A et B : informations à extraire, où elles se trouvent, service minimum, seuil réglé sur les couverts à tort | **Fait** (9 déc.) : réponses aux 17 questions (`essais/2026-12-05-extraction-v3/questions_faisabilite.md`), avec `couverts_a_tort_causes.md` et `comptes_a_b.md` |
+| 3 | Table de la couche document : page, position, type de région, étage, outil, contrôle ; tableaux cellule par cellule | En partie : `SCHEMA.md` (migrations 000 à 005 appliquées, 006 à 008 écrites) ; écarts relevés le 9 déc. (`essais/2026-12-05-extraction-v3/ecarts_schema.md`) : contrôles, relecture, aiguillage, en-têtes de case, alinéa |
 | **Partie 2** | **Outils et évaluation** | |
 | 4 | Vérité terrain annotée à la main, temps compté | Fait pour la v3 (21 pages, environ 7 h) ; à refaire sur des pages jamais vues pour la mesure finale |
 | 5 | Tri des documents : numérique propre, numérique malformé, scanné | En partie : scans trouvés (P2) ; la classe « malformé » n'est pas mesurée |
