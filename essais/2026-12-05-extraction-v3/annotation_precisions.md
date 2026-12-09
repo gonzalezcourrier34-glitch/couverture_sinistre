@@ -86,6 +86,15 @@ contrôle de forme avant « finie ».
     comme « Options ») sont des rangées de la grille, pas des titres de la page ; pour une case de ces rangées,
     l'en-tête de rangée est son propre texte. D-21 et F-71, finies avant 13, 14 et cette correction, sont à relire
     par Stéphane.
+14 bis. **En-têtes de rangée imbriqués** (9 déc. 2026, après le verrou, avant tout passage d'outil ; décision de
+    Stéphane, dans l'erratum 1 ci-dessous ; remplace, pour l'en-tête de rangée, « la case de la colonne 1 » de la
+    précision 14). Les **colonnes d'en-tête** sont celles de gauche, reconnues à leur style (fond, gras), comme les
+    rangées d'en-tête. L'en-tête de rangée d'une case est **la case d'en-tête la plus proche à sa gauche** (dans la
+    colonne d'en-tête la plus à droite) **qui ne couvre que cette rangée**, sinon la plus proche ; pour une case
+    d'en-tête, son propre texte. C'est le pendant de la règle des colonnes (14 corrigée). Exemple (D-21) : colonnes 1
+    (fond gris) et 2 (gras) d'en-tête ; une case sous « Assistance au relogement temporaire » (colonne 2, fusionnée)
+    a cet en-tête-là, pas celui de la colonne 1. Pour l'outil (mesure C), l'en-tête de rangée est juste s'il est dans
+    une case de la même rangée, à gauche de la case ou sur elle (pendant de « au-dessus » pour les colonnes).
 15. **Symboles dans une case** (coche, rectangle…) : un symbole se note par **un mot entre crochets**, toujours le
     même : `[coche]` pour ✔, `[rectangle]` pour le petit rectangle (« non compris ») ; tout nouveau symbole reçoit
     son mot la première fois qu'il est vu, ajouté ici. Le texte qui l'accompagne suit tel quel (`[coche] si RP`).
@@ -143,3 +152,43 @@ rendu (ces pages ne sont pas « sans aucun avis extérieur »).
   à droite du bord du tableau (fin des traits) : « marge » (précision 3).
 - Autres pages : avis ponctuels sur un repère ou un titre montré par Stéphane (captures d'écran), chaque fois
   transformé en précision générale ci-dessus (3 à 18).
+
+## Erratum 1 (9 déc. 2026, après le verrou, avant tout passage d'outil)
+**Ce qui a été trouvé.** L'essai du calcul (`calcul_v3_essai.py`, qui fabrique une sortie parfaite à partir de la
+vérité) a buté sur **3 saisies contradictoires** : un même texte tapé deux fois, différemment.
+- **F-13**, case (20,1) : son texte et son propre en-tête de rangée (identiques par la précision 14) différaient d'un
+  « s » final ;
+- **F-90**, tableau 1 : le texte de la case d'en-tête (2,2) et l'en-tête de colonne noté pour la case (3,2)
+  différaient d'un « s » final ;
+- **A-30**, tableau 1 : l'en-tête de colonne noté pour (4,2) commençait par « L », celui de (7,2) et (8,2) par « l ».
+Avec la tolérance zéro de C, un outil parfait aurait échoué sur ces cases : N3 et N4 auraient échoué à C pour tous les
+outils. Les autres textes presque identiques ont été vérifiés : vraies rangées différentes (A-11), ou espace finale
+effacée par la normalisation (F-90, tableau 2).
+
+**Décision de Stéphane (choix 1)**, d'après les images : F-13 **avec** le « s », F-90 **sans** le « s », A-30 « **L** »
+majuscule.
+
+**Trouvé ensuite par le même essai** (avant toute correction) :
+- **en-têtes de rangée imbriqués** : D-21 a deux colonnes d'en-tête ; pour des cases sous la même case de la colonne
+  1, Stéphane avait pris tantôt la colonne 1, tantôt la colonne 2. D'où la **précision 14 bis** (la case d'en-tête
+  la plus proche à gauche), qui touche toutes les cases tirées des tableaux à plusieurs colonnes d'en-tête ;
+- **doublons non marqués** : E-98 (repères 2 et 7) et B-74 (repères 1 et 7) ont deux repères au même texte ; ces
+  pages ont été finies avant la précision 7 (choix « doublon »).
+
+**Méthode (validée par Stéphane)** : un premier script de correction (3 saisies) a été écrit puis retiré sans avoir
+touché la vraie vérité, la correction devenant trop large pour un script. Le verrou est **levé une fois** (l'ancien
+est gardé dans la vérité et dans `verrou_verite_v3.json`) ; Stéphane rouvre les pages concernées dans la page
+d'annotation, avec la raison « erratum 1 », et corrige lui-même : les en-têtes de rangée selon la 14 bis (10 pages à
+tableaux), F-13, F-90 et A-30 selon ses choix, les doublons de E-98 et B-74 si c'est la même ligne. Puis contrôle de
+forme, essai du calcul (la copie fidèle doit tout réussir), et **verrou reposé** avec les nouvelles empreintes.
+
+**Fait** (2026-12-09 à 12:50) : verrou levé le 2026-12-09 à 12:31 ; pages rouvertes et corrigées par
+Stéphane, chacune avec sa raison dans son historique : F-59, E-98, B-74, D-21, F-13, F-90, A-30, J-4. Contrôle : 21 pages finies, aucune
+erreur de forme, plus aucune saisie contradictoire (les seules ressemblances restantes sont de vraies rangées
+différentes de A-11) ; essai du calcul : la copie fidèle réussit tout (M1 : T échoue d'office), la copie abîmée
+échoue là où on l'attend. Verrou reposé (empreintes dans `verrou_verite_v3.json`).
+
+**Pourquoi c'est permis une fois.** Le verrou sert à empêcher toute retouche après avoir vu une sortie d'outil ; aucun
+outil n'avait tourné. La règle de la précision 16 (« plus aucune réouverture ») est levée **une seule fois**, pour ces
+seules saisies. Après le premier passage d'un outil, plus rien ne change, même une faute trouvée ensuite : elle sera
+rendue comme une limite.

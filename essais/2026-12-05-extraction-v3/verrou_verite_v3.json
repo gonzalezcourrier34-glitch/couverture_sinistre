@@ -1,19 +1,54 @@
 {
- "objet": "Verrou définitif de la vérité v3 (précision 16), posé avant tout passage d'outil.",
- "heure": "2026-12-09T11:38:40+01:00",
+ "objet": "Verrou définitif de la vérité v3 (précision 16), reposé après l'erratum 1, avant tout passage d'outil.",
+ "heure": "2026-12-09T12:50:06+01:00",
  "verite": "data/lecture/verite-extraction.prive.json (non versionnée)",
- "verite_pages_sha256": "64ac69aad6c9ef40287aa9f91d01bf0017a14244b4330858cf2c43afd61e3eed",
- "verite_fichier_sha256": "e1e217bb9a5480b4c17fec539959a0bd2f945278817de8954f7e67bd6baaa10f",
+ "verite_pages_sha256": "1880482f4d3ed5fcc439cd69554df1232e0ef43fabdf114ffa1319b8ae1f5586",
+ "verite_fichier_sha256": "9a516795fffecd23d1e6282c10819f00d81f0a2c92bfee84c2b29d62b270d4fa",
  "pages": 21,
  "fichiers_sha256": {
   "criteres_extraction_v3.md": "a8dae6e2e835630e062b644063b8b7407b843acaf7760abd923fde53048c96ec",
-  "annotation_precisions.md": "7e069aa5024dbb8404119ceac99fd5c52af2357bda316cbaa9bff6ea6668f38d",
-  "annotation.py": "ed35ee4d4000103151f592b33eac4d39232aa098bb9429630c93abd3afd05158",
+  "annotation_precisions.md": "d64f920b2855b055a43d57ba707b776c71120079f6a60f6dfab898bda368467a",
+  "annotation.py": "fa67faedf5afeb2173ba7c93023037984d7516517d40f8eb3bd6cde1c12bed23",
   "symboles_v3.md": "7c25d06c6ee5a9e0ec7caaf27c0efb57238ee6d4e6f5ccdec6a44b075fdff4c0",
   "sorties_mesure_v3.md": "7cbf981486bd3230bf3d87bf2e808dae08b704942c909e57fb9ed535a3fadd7f",
   "lecture_ponderee.md": "3afe1304b87c0c7d1368a8fa10a45a07a28751ac609aa7de7492e27bca2b4f32",
   "m3.py": "d2a86470db6bbbb6e292a7f14cbafefa8c6bf6dac85c9343350f6b66ed5a43f8",
-  "tirage.json": "1a17530ec72784d2c28b93506bf755fb34060212257638488f8099c30ff47a88"
+  "m1max.py": "5861128eec60d6623facf2d7907c21d9ba2be6098ef85dc2589dc1548531c4f3",
+  "pages_v3.json": "567e50d2c17d5678a0099b05e77bda60490a0bf3838dda8d47bcd29accaad881",
+  "tirage.json": "1a17530ec72784d2c28b93506bf755fb34060212257638488f8099c30ff47a88",
+  "calcul_v3.py": "9a0bf84f352c16a1d6faacc3f3c69fde2d147207d8f3b4fb6caa7ef6473ee48d",
+  "calcul_v3_essai.py": "569cca3ba34570353652ce760eef8f5f16ad2b4528306723c984ad6580f9eaed",
+  "grits_reference.py": "75c13031657252c251f5d0b483aca2601e229a06d46e60d0aa3c739418f543d7",
+  "../2026-12-04-structure/structure_methodes.py": "6db19e8dee47fbeac878e1721bc2f62eae8b71f6fc67f91e79c5ee587ecbe1ad"
  },
- "verification": "sha256 de json.dumps(V['pages'], ensure_ascii=False, sort_keys=True, separators=(',', ':')) encodé en UTF-8"
+ "verification": "sha256 de json.dumps(V['pages'], ensure_ascii=False, sort_keys=True, separators=(',', ':')) encodé en UTF-8",
+ "erratum_1": {
+  "leve_le": "2026-12-09T12:31:47+01:00",
+  "pages_rouvertes": [
+   "F-59",
+   "E-98",
+   "B-74",
+   "D-21",
+   "F-13",
+   "F-90",
+   "A-30",
+   "J-4"
+  ],
+  "voir": "annotation_precisions.md, Erratum 1",
+  "verrou_precedent": {
+   "heure": "2026-12-09T11:38:40+01:00",
+   "verite_pages_sha256": "64ac69aad6c9ef40287aa9f91d01bf0017a14244b4330858cf2c43afd61e3eed",
+   "verite_fichier_sha256": "e1e217bb9a5480b4c17fec539959a0bd2f945278817de8954f7e67bd6baaa10f",
+   "fichiers_sha256": {
+    "criteres_extraction_v3.md": "a8dae6e2e835630e062b644063b8b7407b843acaf7760abd923fde53048c96ec",
+    "annotation_precisions.md": "7e069aa5024dbb8404119ceac99fd5c52af2357bda316cbaa9bff6ea6668f38d",
+    "annotation.py": "ed35ee4d4000103151f592b33eac4d39232aa098bb9429630c93abd3afd05158",
+    "symboles_v3.md": "7c25d06c6ee5a9e0ec7caaf27c0efb57238ee6d4e6f5ccdec6a44b075fdff4c0",
+    "sorties_mesure_v3.md": "7cbf981486bd3230bf3d87bf2e808dae08b704942c909e57fb9ed535a3fadd7f",
+    "lecture_ponderee.md": "3afe1304b87c0c7d1368a8fa10a45a07a28751ac609aa7de7492e27bca2b4f32",
+    "m3.py": "d2a86470db6bbbb6e292a7f14cbafefa8c6bf6dac85c9343350f6b66ed5a43f8",
+    "tirage.json": "1a17530ec72784d2c28b93506bf755fb34060212257638488f8099c30ff47a88"
+   }
+  }
+ }
 }
