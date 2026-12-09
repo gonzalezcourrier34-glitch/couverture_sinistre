@@ -92,7 +92,8 @@ def tirer_cases(page, k, t):
     toutes = cases_de(t)
     r = random.Random(f"{GRAINE}-{page}-tableau{k}-{signature(t)}")
     choisies = sorted(r.sample(toutes, min(NB_CASES, len(toutes))))
-    return [{"rangee": i, "colonne": j, "texte": "", "vide": False, "entete_rangee": "", "entete_colonne": ""}
+    return [{"rangee": i, "colonne": j, "texte": "", "vide": False, "entete_rangee": "", "entete_rangee_vide": False,
+             "entete_colonne": "", "entete_colonne_vide": False}
             for i, j in choisies]
 
 
@@ -135,6 +136,14 @@ def erreurs_page(p):
             elif not c.get("vide") and not c["texte"].strip():
                 e.append(f"tableau {k}, case rangée {c['rangee']} colonne {c['colonne']} : texte vide (cocher "
                          "« case vide » si la case l'est vraiment, précision 13)")
+            for champ, nom in (("entete_rangee", "en-tête de rangée"), ("entete_colonne", "en-tête de colonne")):
+                coche, vide = c.get(champ + "_vide"), not c.get(champ, "").strip()
+                if coche and not vide:
+                    e.append(f"tableau {k}, case rangée {c['rangee']} colonne {c['colonne']} : cochée « {nom} vide » "
+                             "mais l'en-tête est rempli")
+                elif vide and not coche:
+                    e.append(f"tableau {k}, case rangée {c['rangee']} colonne {c['colonne']} : {nom} vide (cocher "
+                             f"« {nom} vide » s'il l'est vraiment, précisions 14 et 18)")
     return e
 
 
@@ -207,7 +216,9 @@ function dessiner(){
       t.cases.forEach((c,j)=>{h+=`<div>Rangée ${c.rangee}, colonne ${c.colonne}<br>texte <input type="text" ${dis} value="${v(c.texte)}" oninput="P.tableaux[${i}].cases[${j}].texte=this.value">
        <label><input type="checkbox" ${dis} ${c.vide?'checked':''} onchange="P.tableaux[${i}].cases[${j}].vide=this.checked"> case vide</label>
        en-tête de rangée <input type="text" ${dis} value="${v(c.entete_rangee)}" oninput="P.tableaux[${i}].cases[${j}].entete_rangee=this.value">
-       en-tête de colonne <input type="text" ${dis} value="${v(c.entete_colonne)}" oninput="P.tableaux[${i}].cases[${j}].entete_colonne=this.value"></div>`});}
+       <label><input type="checkbox" ${dis} ${c.entete_rangee_vide?'checked':''} onchange="P.tableaux[${i}].cases[${j}].entete_rangee_vide=this.checked"> en-tête de rangée vide</label>
+       en-tête de colonne <input type="text" ${dis} value="${v(c.entete_colonne)}" oninput="P.tableaux[${i}].cases[${j}].entete_colonne=this.value">
+       <label><input type="checkbox" ${dis} ${c.entete_colonne_vide?'checked':''} onchange="P.tableaux[${i}].cases[${j}].entete_colonne_vide=this.checked"> en-tête de colonne vide</label></div>`});}
     else h+=`<p><i>Les 5 cases seront tirées quand la grille sera enregistrée.</i></p>`;
     h+='</div>';});
   h+=`<button ${dis} onclick="P.tableaux.push({rangees:null,colonnes:null,fusions:[]});dessiner()">+ tableau</button>`;
@@ -317,7 +328,9 @@ def servir(tirage_f, images, verite_f, port):
                         n["signature"] = avant["signature"]
                         n["cases"] = [dict(c, texte=x.get("texte", ""), vide=bool(x.get("vide")),
                                            entete_rangee=x.get("entete_rangee", ""),
-                                           entete_colonne=x.get("entete_colonne", ""))
+                                           entete_rangee_vide=bool(x.get("entete_rangee_vide")),
+                                           entete_colonne=x.get("entete_colonne", ""),
+                                           entete_colonne_vide=bool(x.get("entete_colonne_vide")))
                                       for c, x in zip(avant["cases"], t.get("cases", avant["cases"]), strict=False)]
                     else:
                         n["signature"], n["cases"] = signature(n), tirer_cases(page, k, n)

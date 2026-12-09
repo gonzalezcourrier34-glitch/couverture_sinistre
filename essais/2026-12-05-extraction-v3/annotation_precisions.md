@@ -112,6 +112,10 @@ contrôle de forme avant « finie ».
     l'en-tête de colonne d'une case tirée est **vide** ; l'en-tête de rangée reste la case de la colonne 1 de sa
     rangée (précision 14). Un encadré placé dans une case, sans trait qui l'en sépare, fait partie du texte de cette
     case. Décidé pendant l'annotation, avant de répondre à la page concernée.
+    **En-tête vide coché** (ajout du même jour, à la demande de Stéphane) : comme « case vide » pour le texte, chaque
+    case tirée a deux cases à cocher, « en-tête de rangée vide » et « en-tête de colonne vide », contrôlées avant
+    « finie » (un en-tête vide doit être coché, un en-tête coché doit être vide), pour distinguer un vrai en-tête vide
+    (précision 18 ; case en haut à gauche vide, précision 14) d'un oubli.
 
 ## Pages calées avec Claude (transparence)
 Les critères veulent une vérité écrite par Stéphane seul. Sur les pages ci-dessous, à sa demande, Claude a donné
