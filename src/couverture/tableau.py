@@ -181,13 +181,28 @@ def cout_du_journal(chemin_base: Path) -> tuple[int, float]:
     return n, float(cout)
 
 
-def erreurs(chemin: Path = ERREURS) -> dict[str, int]:
-    """Les erreurs connues par état (dernière colonne : « ouverte », « corrigée »…)."""
-    compte: dict[str, int] = {}
-    for rangee in lignes_de_tableau(chemin):
-        etat = rangee[-1].split()[0].lower() if rangee[-1] else "?"
-        compte[etat] = compte.get(etat, 0) + 1
-    return compte
+def erreurs(chemin: Path = ERREURS) -> list[dict[str, str]]:
+    """Les erreurs connues : pour chacune, sa rubrique (le titre « ## » au-dessus de son tableau), sa gravité et son
+    état (premier mot, en minuscules). Les colonnes sont trouvées par leur en-tête (« Gravité », « État »)."""
+    if not chemin.exists():
+        return []
+    resultat, rubrique, colonnes = [], "?", None
+    for ligne in chemin.read_text(encoding="utf-8").splitlines():
+        if ligne.startswith("## "):
+            rubrique, colonnes = ligne[3:].split(" (")[0].split(" :")[0].strip(), None
+            continue
+        if not ligne.startswith("|"):
+            colonnes = None
+            continue
+        cellules = [c.strip() for c in ligne.strip().strip("|").split("|")]
+        if colonnes is None:
+            colonnes = {nom.lower(): i for i, nom in enumerate(cellules)}
+        elif not all(re.fullmatch(r":?-+:?", c) for c in cellules):
+            def cellule(nom):
+                i = colonnes.get(nom)
+                return cellules[i].split()[0].lower() if i is not None and i < len(cellules) and cellules[i] else "?"
+            resultat.append({"rubrique": rubrique, "gravite": cellule("gravité"), "etat": cellule("état")})
+    return resultat
 
 
 # --- le tableau ------------------------------------------------------------------------------------------------------
@@ -197,7 +212,7 @@ def lire_releve_tests(chemin: Path = RELEVE_TESTS) -> dict | None:
 
 
 def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str], console: list[str] | None,
-            journal: tuple[int, float], erreurs_connues: dict[str, int], code: str, date: str) -> str:
+            journal: tuple[int, float], erreurs_connues: list[dict[str, str]], code: str, date: str) -> str:
     """Le texte du tableau de bord."""
     l = ["# Tableau de bord", "",
          f"Généré par `couverture tableau` le {date}, code `{code}`. **Ne pas modifier à la main** : régénérer.", ""]
@@ -224,9 +239,14 @@ def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str], cons
           "passes `juger`).", ""]
     l += ["## Erreurs connues", ""]
     if erreurs_connues:
-        l += ["Dans `docs/ERREURS_CONNUES.md` : "
-              + ", ".join(f"{n} {etat}{'s' if n > 1 and not etat.endswith('s') else ''}"
-                          for etat, n in sorted(erreurs_connues.items())) + "."]
+        l += ["Dans `docs/ERREURS_CONNUES.md`, par rubrique :", "",
+              "| Rubrique | Ouvertes | dont haute | dont moyenne | dont basse | Corrigées |", "|---|---|---|---|---|---|"]
+        for rubrique in dict.fromkeys(e["rubrique"] for e in erreurs_connues):
+            ici = [e for e in erreurs_connues if e["rubrique"] == rubrique]
+            ouvertes = [e for e in ici if e["etat"] == "ouverte"]
+            l.append(f"| {rubrique} | {len(ouvertes)} | "
+                     + " | ".join(str(sum(e["gravite"] == g for e in ouvertes)) for g in ("haute", "moyenne", "basse"))
+                     + f" | {sum(e['etat'] == 'corrigée' for e in ici)} |")
     else:
         l += ["Aucune erreur inscrite dans `docs/ERREURS_CONNUES.md`."]
     return "\n".join(l) + "\n"

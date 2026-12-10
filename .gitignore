@@ -24,3 +24,4 @@ data/lecture/*.prive.*
 data/essais/
 # Les secrets de l'image en ligne (DEMARCHE 7.161) ; le modèle enligne.env.exemple, lui, est versionné
 deploiement/*.env
+.coverage

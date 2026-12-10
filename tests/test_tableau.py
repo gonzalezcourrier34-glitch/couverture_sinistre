@@ -54,13 +54,25 @@ def test_tableaux_markdown_et_dernier_releve(tmp_path):
     assert tb.dernier_releve_console(f) == ["10 déc.", "43,05 €", ""]
 
 
-def test_erreurs_comptees_par_etat(tmp_path):
+def test_erreurs_par_rubrique_gravite_et_etat(tmp_path):
     f = tmp_path / "erreurs.md"
-    f.write_text("| N° | Date | Erreur | Gravité | État |\n|---|---|---|---|---|\n"
-                 "| 1 | 9 déc. | a | haute | ouverte |\n| 2 | 9 déc. | b | basse | corrigée (`abc123`) |\n"
-                 "| 3 | 10 déc. | c | basse | Ouverte |\n", encoding="utf-8")
-    assert tb.erreurs(f) == {"ouverte": 2, "corrigée": 1}
-    assert tb.erreurs(tmp_path / "absent.md") == {}
+    en_tete = ["| N° | Constat | Erreur | Gravité | Source | État |", "|---|---|---|---|---|---|"]
+    f.write_text("\n".join([
+        "# Erreurs", "", "## Gravité", "", "- **haute** : …", "", "## Refonte", "", *en_tete,
+        "| 10 | 9 déc. | a | haute | x | ouverte |", "",
+        "## v4 (archivée) : leçons pour la couche métier", "", "Texte.", "", *en_tete,
+        "| 1 | 9 déc. | b | Haute | y | Ouverte |",
+        "| 7 | 9 déc. | c | basse | z | corrigée (`abc123`) |", ""]), encoding="utf-8")
+    assert tb.erreurs(f) == [{"rubrique": "Refonte", "gravite": "haute", "etat": "ouverte"},
+                             {"rubrique": "v4", "gravite": "haute", "etat": "ouverte"},
+                             {"rubrique": "v4", "gravite": "basse", "etat": "corrigée"}]
+    assert tb.erreurs(tmp_path / "absent.md") == []
+
+
+def test_erreurs_du_projet_lues():
+    lues = tb.erreurs()
+    assert {e["rubrique"] for e in lues} == {"Refonte", "Mesure", "v4"}
+    assert all(e["gravite"] in {"haute", "moyenne", "basse"} and e["etat"] in {"ouverte", "corrigée"} for e in lues)
 
 
 def test_cout_du_journal_en_lecture_seule(tmp_path):
@@ -77,7 +89,7 @@ def test_cout_du_journal_en_lecture_seule(tmp_path):
 
 
 def test_rediger_sans_releve():
-    texte = tb.rediger(None, [tb.GardeFou("Versions des consignes", "ok")], ["9 déc. 2026 : x"], None, (0, 0.0), {},
+    texte = tb.rediger(None, [tb.GardeFou("Versions des consignes", "ok")], ["9 déc. 2026 : x"], None, (0, 0.0), [],
                        "abc1234", "2026-12-10 18:00")
     assert "Ne pas modifier à la main" in texte
     assert "Aucun relevé : lancer `uv run couverture tableau --tests`" in texte
@@ -90,18 +102,21 @@ def test_rediger_complet():
               "tests": {"reussis": 1065, "echoues": 0, "sautes": 1, "duree_s": 555},
               "couverture": {"total": 81.5, "paquets": {"document": 95.0, "llm": 70.0}}}
     texte = tb.rediger(releve, [tb.GardeFou("Base PostgreSQL conforme à ses migrations", "problème", "2 écart(s)")],
-                       ["a", "b"], ["10 déc.", "43,05 €", ""], (12, 1.234), {"ouverte": 2, "corrigée": 1},
+                       ["a", "b"], ["10 déc.", "43,05 €", ""], (12, 1.234),
+                       [{"rubrique": "Refonte", "gravite": "haute", "etat": "ouverte"},
+                        {"rubrique": "v4", "gravite": "haute", "etat": "ouverte"},
+                        {"rubrique": "v4", "gravite": "basse", "etat": "ouverte"},
+                        {"rubrique": "v4", "gravite": "moyenne", "etat": "corrigée"}],
                        "abc1234", "2026-12-10 18:00")
     assert "| 1065 | 0 | 1 | 9 min 15 s | 81.5 % |" in texte
     assert "`document` 95.0 %, `llm` 70.0 %" in texte
     assert "| problème | 2 écart(s) |" in texte
     assert "10 déc. ; 43,05 €" in texte and "12 analyses, 1.23 $" in texte
-    assert "1 corrigée, 2 ouvertes" in texte
+    assert "| Refonte | 1 | 1 | 0 | 0 | 0 |" in texte and "| v4 | 2 | 1 | 0 | 1 | 1 |" in texte
 
 
 def test_fichiers_tenus_par_stephane_lisibles():
     """Les deux fichiers créés vides se lisent sans erreur."""
-    assert tb.erreurs() == {} or all(n > 0 for n in tb.erreurs().values())
     assert tb.dernier_releve_console() is None or len(tb.dernier_releve_console()) == 3
 
 
