@@ -6,7 +6,7 @@ Ce document est la spécification de la base. Chaque table y est décrite avant 
 
 | Couche | Ce qu'elle décrit | État |
 |---|---|---|
-| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois ; les contrôles de la lecture, le journal des rattachements et celui des activations | créée (migrations 000 à 005) ; 006, 007 et 008 écrites, pas encore appliquées ; 009 écrite (9 déc. 2026), pas encore appliquée |
+| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois ; les contrôles de la lecture, le journal des rattachements et celui des activations | créée : migrations 000 à 009 appliquées (006 à 009 le 10 déc. 2026) |
 | 2. Métier | Le catalogue des risques, les clauses, leurs phrases et leurs embeddings, le vocabulaire et ses synonymes, les liens entre clauses et risques | à venir |
 | 3. Contrat client (fictif) | L'assuré, son édition des conditions générales, ses conditions particulières et ses avenants | à venir |
 | 4. Sinistres | La déclaration, les faits avec leur preuve, la décision | à venir |
