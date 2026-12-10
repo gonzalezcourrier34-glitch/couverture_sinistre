@@ -24,6 +24,7 @@ from pathlib import Path
 
 from .controle import Constat, comparer_au_document, controler, nettoyer_metadonnee
 from .modele import BlocLu, LectureLue, PageLue
+from .regles import versionnage
 
 
 class LectureRefusee(Exception):
@@ -66,6 +67,10 @@ def enregistrer(cx, chemin: str | Path, lecture: LectureLue) -> Enregistrement:
         resultat.anomalies.append(Constat("document", "nom de fichier sans caractère visible"))
     if not resultat.anomalies:
         resultat.anomalies.extend(_pas_encore_enregistrable(lecture))
+    if not resultat.anomalies:
+        # Aucune lecture faite avec du code de règle non versionné n'entre dans la base (SCHEMA.md, décision 36).
+        resultat.anomalies.extend(Constat("lecture", p)
+                                  for p in versionnage.verifier_lecture(lecture.regles, lecture.methode))
     if resultat.anomalies:
         raise LectureRefusee(resultat.anomalies)
     empreinte, taille = empreinte_fichier(chemin)

@@ -154,7 +154,11 @@ class LectureLue:
     `nb_pages_document` est le nombre de pages du fichier selon l'outil : il remplit `document.nb_pages` quand le
     document entre dans la base, et sert au contrôle (une lecture qui s'arrête en route est incomplète). De même,
     `producteur`, `createur` et `chiffre` sont lus dans le fichier et remplissent la table `document` ; un PDF qui
-    exige un mot de passe ne donne pas de lecture. Pas de valeur par défaut : le lecteur doit les donner."""
+    exige un mot de passe ne donne pas de lecture. Pas de valeur par défaut : le lecteur doit les donner.
+
+    `regles` : les règles de lecture du projet que la lecture a appliquées (aiguillage, contrôles), par leur nom dans
+    `document/regles`. `methode` les cite avec leur version ; l'enregistrement refuse une règle dont le code ne
+    correspond pas au manifeste (SCHEMA.md, décision 36). Vide pour une lecture qui n'en applique aucune."""
 
     outil: str
     version_outil: str
@@ -165,6 +169,7 @@ class LectureLue:
     chiffre: bool
     avec_segments: bool = False
     pages: list[PageLue] = field(default_factory=list)
+    regles: list[str] = field(default_factory=list)   # les règles de lecture appliquées (document/regles), par nom
 
     @property
     def nb_pages_lues(self) -> int:

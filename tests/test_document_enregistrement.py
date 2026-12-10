@@ -180,6 +180,16 @@ def test_grille_ecrite_avec_cases_fusionnees(base_migree, fichier):
         == [(1, 1, 2, "x"), (2, 1, 1, "x"), (2, 2, 1, "")]
 
 
+def test_regle_non_versionnee_refusee(base_migree, fichier):
+    """Décision 36 : une lecture qui cite une règle inconnue, ou dont le code ne correspond pas au manifeste, n'entre
+    pas dans la base (le détail est testé dans test_document_regles.py)."""
+    lect = lecture()
+    lect.regles = ["aiguillage-inconnu"]
+    with pytest.raises(LectureRefusee, match="aiguillage-inconnu : inconnue"):
+        enregistrer(base_migree, fichier, lect)
+    assert compter(base_migree, "document", "lecture") == (0, 0)
+
+
 # --- activation -------------------------------------------------------------------------------------------------
 
 def active(cx):
