@@ -28,6 +28,7 @@ chiffres sont là pour la compenser.
 |---|---|---|---|---|---|---|
 | 1 | 10 déc. 2026 | Mesure v3 de l'extraction (9 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet | 64 verdicts sur 64 identiques ; 2 écarts de chiffres, 1 ambiguïté des critères ; la vérité a 1 fusion manquante et 31 fautes de saisie (recalcul indicatif, vérifié : 4 verdicts de L changent) | voir n° 1 | close |
 | 2 | 10 déc. 2026 | Migration 009 (appliquée le 10 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 309 tests écrits d'après la seule spécification : 299 passent, 2 échouent (un seul écart), 8 observations ; couvrent les règles des 26 tests de Claude | voir n° 2 | close |
+| 3 | 10 déc. 2026 | Migration 010 (écrite, non appliquée) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 72 tests écrits d'après la seule spécification, tous passent ; chaque refus comparé à son message mot pour mot, et selon le cas à son code d'erreur et à sa contrainte ; couvrent les règles des 33 tests de Claude | voir n° 3 | close |
 
 ## Sans vérification
 
@@ -39,7 +40,7 @@ les compte.
 |---|---|---|---|---|
 | 10 déc. 2026 | Migrations 006 à 008 appliquées à la vraie base | migration | appliquées avant la règle | à vérifier |
 | 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
-| 10 déc. 2026 | Migration 010 (écrite, pas encore appliquée à la vraie base) | migration | à vérifier avant `--migrer` | à vérifier |
+| 10 déc. 2026 | Migration 010 (écrite, pas encore appliquée à la vraie base) | migration | à vérifier avant `--migrer` | vérifié (n° 3), pas encore appliquée |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
 
@@ -139,7 +140,7 @@ texte de la raison de reprise ni le cas d'une lecture active incomplète.
 **Tirage de Stéphane** (graine 20261210, la même que pour le n° 1 ; 3 au hasard parmi les 299 tests réussis, 2 parmi les
 écarts) : P13-ligne (reprise : lignes identiques avant et après 009) ; K03 (un signal à sept cibles est refusé) ; E07
 (relecture avec une correction « texte » permise) ; P05 (raison de la reprise) ; P09 (lecture active incomplète).
-**Tirage regardé par Stéphane** (10 déc. 2026, page locale `tirage_stephane	irage_n2.html` : règle, description du
+**Tirage regardé par Stéphane** (10 déc. 2026, page locale `tirage_stephane/tirage_n2.html` : règle, description du
 vérificateur, code brut et résultat brut, sans avis de Claude) : P13-ligne conforme, données non vides ; K03 conforme,
 bonne contrainte nommée ; E07 conforme ; P05 échec attendu (écart 1) ; P09 observation attendue (écart 2). Claude les
 avait lus de son côté (lecture de modèle, qui ne remplace pas ce contrôle) dans `regles.md`, `tests_009.py` et `resultats.json` : chaque test vérifie
@@ -152,3 +153,54 @@ sur 5.
 un test de refus peut donc passer pour une mauvaise raison (une faute de frappe dans le SQL, par exemple). Seul K03 a
 été lu avec son message (`controle_document_une_cible`) : c'est le seul refus prouvé. Les autres tests de refus ne
 prouvent qu'« une erreur », pas la bonne. Règle pour les vérifications suivantes (« Comment », ci-dessus).
+
+## N° 3 : migration 010 (non appliquée)
+
+**Vérificateur** : une session Claude Code lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-migration-010`,
+hors du projet, sans accès à cette conversation ni à la vraie base. Base PostgreSQL jetable (conteneur lancé par
+Stéphane, port 5440, même image que la vraie base, sans volume). Consigne validée par Stéphane, donnée mot pour mot :
+dresser les règles de la 010 d'après la seule spécification, écrire un test par règle, **chaque test de refus nommant
+la contrainte ou le message attendu** (règle tirée de la limite de la n° 2), faire réellement les transactions
+successives, tester les lectures déjà présentes (000 à 009, données fictives, puis 010) et l'issue de secours,
+rapporter des faits, signaler sans trancher ce qui est ambigu ou muet.
+
+**Fichiers envoyés** (liste montrée à Stéphane et validée avant l'envoi) : `migrations/000` à `010` (copies exactes ;
+010 : `ff2047439b04e9be…`) et `SCHEMA.md` (copie sans les constats, `2fc20b5afcad0366…`). Empreintes revérifiées
+après la session : inchangées. Non envoyés : les tests de Claude (dont `tests/test_bdd_010.py`), le code de `src/`,
+les résultats de la suite, les fichiers de la n° 2.
+
+**Retirés de la copie de `SCHEMA.md`** : les 7 constats retirés pour la n° 2 ; la phrase de l'issue de secours « Les
+tests de la migration 010 vérifient la procédure… » ; la fin de la décision 38 « Spécifiée le 10 déc. 2026 ;
+migration 010 prévue, vérifiée avant d'être appliquée. »
+
+**Résultat** : 72 tests, tous passent. Chaque refus est comparé à son message mot pour mot (`message_primary`), et
+selon le cas à son code d'erreur (`P0001`, `23001`, `0A000`) et au nom de sa contrainte ; un refus pour une autre
+raison compte comme un échec. Aucun désaccord avec les 33 tests de Claude, dont il couvre toutes les règles. En plus :
+une valeur NULL fournie pour `transaction`, une modification qui ne change rien, un document qui n'a qu'une réponse,
+`INSERT … SELECT` et `COPY`, une lecture interrompue, une lecture refaite en entier qui réutilise une réponse, des
+données intactes après la 010, une lecture ancienne sans contenu, une autre session pendant une correction (elle
+attend), des corrections de `reponse_outil` et de `ligne`, une correction qui toucherait 2 lignes. Non testé par lui :
+le vrai programme `migrer` (absent du dossier, imité avec sa table `migration_appliquee`) ; les tests de Claude passent
+par `migrer`.
+
+| Écart ou silence | Constat | Décision de Stéphane |
+|---|---|---|
+| Journal `activation` (point 1) | un document inscrit au journal sans lecture ni réponse ne se supprime pas (`activation_document_id_fkey`) ; la spécification ne citait que lecture et réponse | la base a raison : la phrase de `SCHEMA.md` est complétée |
+| Quel déclencheur désactiver (point 2) | « le déclencheur de la table », au singulier, alors que plusieurs tables en ont plusieurs | seulement celui qui refuse la modification (`BEFORE UPDATE`), sur la seule table corrigée ; `lecture.transaction` ne se corrige jamais par cette voie |
+| Numéro d'une correction qui échoue (point 3) | la spécification était muette | elle n'est pas inscrite au suivi ; on corrige le fichier sous le même numéro |
+| Renvois vers une autre lecture (point 4) | une ligne ajoutée peut viser, par `section.page_id`, `entree_sommaire.ligne_id`, `renvoi.section_cible_id`…, un élément d'une autre lecture ; non contrôlé par la base, antérieur à la 010 ; non testé | limite connue : erreur n° 12, **à fermer avant l'ingestion de vraies données** |
+| Remarques sans décision | messages écrits pour une seule table d'exemple ; code `23001` (et non `23503`) pour une clé `RESTRICT` ; `controle_document` dans le tableau des parents mais hors des tables refusées ; dans des points de reprise, `pg_current_xact_id()` rend la transaction principale ; une autre session attend pendant une correction | aucune |
+
+**Tirage de Stéphane** (graine 202612103 ; 3 au hasard parmi les 67 tests qui ne sont pas des écarts, 2 au hasard
+parmi les 5 écarts ou remarques testés ; le point 4, sans test, ne pouvait pas être tiré ; page locale
+`tirage_stephane/tirage_n3.html` : règle, attendu, obtenu, code brut, sans avis de Claude) : **R11-close-La-ligne**
+conforme (même message mot pour mot, code `P0001`) ; **R8-document-delete-libre** conforme (le contrôle est le compte
+à 0 de la ligne 371 de `tests_010.py`, repris par `reussite`) ; **R4-meme-transaction** conforme
+(`lecture.transaction` = `pg_current_xact_id()` = 877) ; **R12-ligne** conforme (correction faite, déclencheur
+réactivé, trace inscrite ; le fichier suit l'ordre de la spécification) ; **R13-correction_ancienne_valeur_absente.sql**
+conforme (message attendu, valeur inchangée, déclencheur actif, aucune trace nouvelle).
+
+**Limite de la vérification n° 3.** R8-document-delete-libre crée et supprime le document dans la même transaction :
+il ne prouve pas qu'un document enregistré plus tôt se supprime plus tard ; ce cas est couvert par le test de Claude
+`test_document_sans_lecture_supprimable`. L'issue de secours n'a été vérifiée par le relecteur qu'avec un suivi imité.
+La 010 est vérifiée, **pas appliquée** : `--migrer` attend la décision de Stéphane.

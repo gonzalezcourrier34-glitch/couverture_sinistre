@@ -17,6 +17,7 @@ compte les erreurs par rubrique, par gravité et par état (premier mot de la co
 | N° | Constat | Erreur | Gravité | Source | État |
 |---|---|---|---|---|---|
 | 10 | 9 déc. 2026 | Aucun outil mesuré ne lit correctement les tableaux ni les titres : au mieux 7 tableaux réussis sur 14 (M2), 12 faux titres (M2 ; 13 à l'origine, correction après coup du 10 déc. 2026, vérification n° 1), aucun titre pour M1. La v3 est close sans correction | haute | `docs/METRIQUES.md`, partie 5, mesure du 9 déc. | ouverte |
+| 12 | 10 déc. 2026 | Une ligne ajoutée à une lecture peut, par `section.page_id`, `section.ligne_titre_id`, `entree_sommaire.ligne_id`, `entree_sommaire.section_id` ou `renvoi.section_cible_id`, viser un élément d'une **autre** lecture : rien ne l'empêche dans la base, et cela casse la traçabilité. Le problème existait avant la 010 | haute | `docs/VERIFICATIONS.md`, n° 3 | ouverte ; **échéance : à fermer avant l'ingestion de vraies données** |
 
 ## Mesure (commune à la v4 et à la refonte : les jeux de cas sont partagés)
 
