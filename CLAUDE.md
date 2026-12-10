@@ -44,6 +44,16 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 
 ## Règles de travail (Stéphane pilote)
 
+**Rôles (vérité définitive, 10 déc. 2026).** Stéphane est l'architecte et le chef d'orchestre. Il ne code pas, mais rien ne se décide ni ne s'accepte sans lui. Claude code, propose et vérifie, sans jamais trancher à sa place.
+
+| Domaine | Ce que Stéphane possède | Son outil de contrôle | Ce que Claude doit faire |
+|---|---|---|---|
+| Architecture logicielle | les modules et leurs responsabilités | `docs/ARCHITECTURE.md`, écrit par Stéphane | respecter ce qui est interdit entre modules ; un écart se propose, il ne se code pas d'office |
+| Architecture de la base | les tables, les liens, les règles | `bdd/SCHEMA.md` + le test qui le compare à la base | aucune table ni règle sans spécification validée dans SCHEMA.md |
+| Confiance dans Claude Code | ce qui est accepté ou refusé | plan avant modification, tests verts, critères écrits avant, vérification indépendante des résultats importants | annoncer ce qui a été vérifié et ce qui ne l'a pas été |
+| Métriques générales | la santé du projet | un tableau de bord : tests, couverture, mesures v3, coût Mistral, erreurs connues | le tenir à jour à chaque étape |
+| Orchestration | l'ordre des étapes et les priorités | la feuille de route + son carnet | ne pas commencer une étape sans sa demande ; une étape finit par sa validation |
+
 - Ne jamais lire ni modifier `.env`, `.env.*` (sauf `.env.example`), `deploiement/enligne.env` ni `.github/` : Stéphane les modifie lui-même.
 - Ne jamais faire de `git commit` ni de `git push` : proposer les commandes, Stéphane les lance.
 - Ne jamais supprimer de fichier sans accord explicite.

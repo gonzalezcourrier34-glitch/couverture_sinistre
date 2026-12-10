@@ -128,6 +128,17 @@ Les étapes 2 et 3 sont prioritaires et écrites par moi : tout le reste en dép
 
 **Ce qui reste ouvert depuis la v4** : faire relire les bonnes réponses par quelqu'un du métier.
 
+### Les rôles (10 déc. 2026, vérité définitive)
+
+Stéphane est l'architecte et le chef d'orchestre : il ne code pas, mais rien ne se décide ni ne s'accepte sans lui. Claude code, propose et vérifie. Le tableau des cinq domaines (architecture logicielle, architecture de la base, confiance dans Claude Code, métriques générales, orchestration), avec l'outil de contrôle de chacun, est dans `CLAUDE.md` (« Règles de travail »).
+
+Outils de contrôle qui manquent encore, chacun une étape à venir :
+
+- ~~`docs/ARCHITECTURE.md`~~ fait le 10 déc. : décisions de Stéphane, cinq interdits, exceptions connues de la v4, garde-fou `tests/test_architecture.py` ;
+- le tableau de bord : couverture des tests et liste des erreurs connues à créer ; tests, mesures v3 et coût Mistral existent déjà (METRIQUES.md, journal des analyses) ;
+- la vérification indépendante des résultats importants (un relecteur qui reçoit le code et les données, pas les conclusions) ;
+- la comparaison de `SCHEMA.md` à la vraie base (aujourd'hui, seulement à une base jetable migrée).
+
 ## 5. Les règles de travail tirées des leçons
 
 - **Les critères avant la mesure.** Seuils, règles de sortie et calcul sont écrits et gelés avant le premier passage
