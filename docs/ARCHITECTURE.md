@@ -30,7 +30,9 @@ seul modifie ce document (`CLAUDE.md`, « Règles de travail »). Le schéma de 
 - `document/` : la couche 1, un PDF lu tel quel (forme d'une lecture en mémoire, contrôle avant l'enregistrement,
   écriture dans la base et journal des activations, réglages des outils, versionnage des règles de lecture) ;
 - `migrations` : les fichiers SQL numérotés, appliqués dans l'ordre ;
-- `pg` : la connexion PostgreSQL.
+- `pg` : la connexion PostgreSQL ;
+- `schema_base` : la structure de la vraie base comparée à celle de ses migrations (`couverture pg --comparer`),
+  en lecture seule.
 
 **Le socle**, qui ne dépend de rien :
 
@@ -49,7 +51,7 @@ schéma de la base.
 ```
  4   cli   api                       points d'entrée
  3   redaction   mesure
- 2   analyse          document
+ 2   analyse          document   schema_base
  1   contrat          migrations   pg
  0   config  texte  models  llm  consignes  progression      le socle
      └──── v4 ────┘   └─ refonte ─┘
@@ -58,7 +60,7 @@ schéma de la base.
 ## Les cinq interdits
 
 - **a.** Le socle n'importe aucun autre paquet.
-- **b.** La refonte (`document/`, `migrations`, `pg`) n'importe rien de la v4.
+- **b.** La refonte (`document/`, `schema_base`, `migrations`, `pg`) n'importe rien de la v4.
 - **c.** Une couche n'importe jamais une couche plus haute.
 - **d.** Aucun module d'analyse n'importe `mesure`.
 - **e.** Aucun nom privé (`_x`) n'est utilisé hors de son paquet.

@@ -15,12 +15,12 @@ RACINE = Path(__file__).resolve().parents[1] / "src" / "couverture"
 COUCHES = {
     "config": 0, "texte": 0, "models": 0, "llm": 0, "consignes": 0, "progression": 0,   # le socle
     "migrations": 1, "pg": 1, "contrat": 1,
-    "document": 2, "analyse": 2,
+    "document": 2, "schema_base": 2, "analyse": 2,
     "redaction": 3, "mesure": 3,
     "cli": 4, "api": 4,
 }
 SOCLE = {p for p, c in COUCHES.items() if c == 0}
-REFONTE = {"document", "migrations", "pg"}
+REFONTE = {"document", "schema_base", "migrations", "pg"}
 V4 = {"analyse", "contrat", "redaction", "mesure", "models", "api"}
 
 # Exceptions connues de la v4 (docs/ARCHITECTURE.md, « Exceptions connues de la v4 ») : (module, cible, interdit).

@@ -137,7 +137,7 @@ Outils de contrôle qui manquent encore, chacun une étape à venir :
 - ~~`docs/ARCHITECTURE.md`~~ fait le 10 déc. : décisions de Stéphane, cinq interdits, exceptions connues de la v4, garde-fou `tests/test_architecture.py` ;
 - le tableau de bord : couverture des tests et liste des erreurs connues à créer ; tests, mesures v3 et coût Mistral existent déjà (METRIQUES.md, journal des analyses) ;
 - la vérification indépendante des résultats importants (un relecteur qui reçoit le code et les données, pas les conclusions) ;
-- la comparaison de `SCHEMA.md` à la vraie base (aujourd'hui, seulement à une base jetable migrée).
+- ~~la comparaison de `SCHEMA.md` à la vraie base~~ faite le 10 déc. : `couverture pg --comparer` compare la vraie base, en lecture seule, à une base jetable qui a reçu les mêmes migrations ; `SCHEMA.md` est comparé à la base jetable complète par les tests.
 
 ## 5. Les règles de travail tirées des leçons
 

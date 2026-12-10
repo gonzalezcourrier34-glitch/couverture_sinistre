@@ -2,6 +2,7 @@
 
   couverture pg             # vérifie la connexion et les versions ; n'écrit rien
   couverture pg --etat      # migrations appliquées et en attente ; n'écrit rien
+  couverture pg --comparer  # structure de la base comparée à celle de ses migrations ; n'écrit rien dans la base
   couverture pg --migrer    # applique les migrations en attente (bdd/migrations/) ; écrit dans la base
 """
 
@@ -13,7 +14,7 @@ from pathlib import Path
 import psycopg
 
 from .. import migrations as mg
-from .. import pg
+from .. import pg, schema_base
 from ..contrat.base import Base
 
 
@@ -22,6 +23,9 @@ def ajouter(sous) -> None:
     p = sous.add_parser("pg", help="Base PostgreSQL + pgvector : connexion, état des migrations, migration")
     choix = p.add_mutually_exclusive_group()
     choix.add_argument("--etat", action="store_true", help="Migrations appliquées et en attente (ne modifie rien)")
+    choix.add_argument("--comparer", action="store_true",
+                       help="Comparer la structure de la base à celle de ses migrations (ne modifie rien dans la "
+                            "base ; une base jetable est créée puis effacée sur le même serveur)")
     choix.add_argument("--migrer", action="store_true", help="Appliquer les migrations en attente")
     p.set_defaults(executer=executer)
 
@@ -33,6 +37,8 @@ def executer(a, base: Base, donnees: Path) -> int:
         print(f"Base       : {p.utilisateur}@{p.hote}:{p.port}/{p.base}", flush=True)
         if a.etat:
             return _etat(p)
+        if a.comparer:
+            return _comparer(p)
         if a.migrer:
             return _migrer(p)
         return _verifier(p)
@@ -71,6 +77,32 @@ def _etat(p: pg.Parametres) -> int:
     for probleme in e.problemes:
         print(f"! {probleme}")
     return 1 if e.problemes else 0
+
+
+def _comparer(p: pg.Parametres) -> int:
+    print("Lecture seule de la base ; base jetable créée puis effacée sur le même serveur…", flush=True)
+    c = schema_base.comparer(p)
+    faites = [f"{a.numero:03d}" for a in c.appliquees]
+    print(f"Migrations appliquées : {', '.join(faites) if faites else 'aucune'}")
+    for probleme in c.problemes:
+        print(f"! {probleme}")
+    if c.problemes:
+        print("Rien n'a été comparé : le dossier des migrations et la table de suivi ne concordent pas.")
+        return 1
+    print("Objets comparés : " + ", ".join(f"{n} {sorte}(s)" for sorte, n in c.nombres.items()))
+    for ecart in c.ecarts:
+        print(f"! {ecart}")
+    if c.ecarts:
+        print(f"{len(c.ecarts)} écart(s) entre la base et ses migrations.")
+        return 1
+    print("Conforme : la structure de la base est exactement celle de ses migrations.")
+    if c.en_attente:
+        print(f"En attente : {', '.join(f.chemin.name for f in c.en_attente)} ; SCHEMA.md décrit la base après "
+              "celles-ci (relancer --comparer après --migrer).")
+    else:
+        print("Aucune migration en attente : la base correspond donc aussi à SCHEMA.md (vérifié par "
+              "tests/test_bdd_schema.py).")
+    return 0
 
 
 def _migrer(p: pg.Parametres) -> int:
