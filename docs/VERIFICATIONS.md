@@ -39,6 +39,7 @@ les compte.
 |---|---|---|---|---|
 | 10 déc. 2026 | Migrations 006 à 008 appliquées à la vraie base | migration | appliquées avant la règle | à vérifier |
 | 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
+| 10 déc. 2026 | Migration 010 (écrite, pas encore appliquée à la vraie base) | migration | à vérifier avant `--migrer` | à vérifier |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
 

@@ -206,7 +206,8 @@ def test_reponse_retenue_protegee_par_ses_doublons(un_document):
     cx, d = un_document
     retenue = reponse(cx, d)
     reponse(cx, d, doublon_de=retenue)
-    with pytest.raises(psycopg.errors.ForeignKeyViolation), cx.transaction():
+    # Depuis la migration 010 (décision 38), toute suppression d'une réponse est refusée, avant même la clé étrangère.
+    with pytest.raises(psycopg.errors.RaiseException, match="suppression refusée sur « reponse_outil » : ne change plus"), cx.transaction():
         cx.execute("DELETE FROM reponse_outil WHERE id = %s", (retenue,))
 
 
@@ -259,7 +260,8 @@ def test_supprimer_une_lecture_garde_ses_reponses(une_page_et_sa_reponse):
 def test_reponse_dont_un_bloc_est_tire_protegee(une_page_et_sa_reponse):
     cx, _, p, r = une_page_et_sa_reponse
     reconnu(cx, p, r)
-    with pytest.raises(psycopg.errors.ForeignKeyViolation), cx.transaction():
+    # Depuis la migration 010 (décision 38), toute suppression d'une réponse est refusée, avant même la clé étrangère.
+    with pytest.raises(psycopg.errors.RaiseException, match="suppression refusée sur « reponse_outil » : ne change plus"), cx.transaction():
         cx.execute("DELETE FROM reponse_outil WHERE id = %s", (r,))
 
 
