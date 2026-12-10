@@ -25,6 +25,7 @@ chiffres sont là pour la compenser.
 | N° | Date | Résultat vérifié | Vérificateur | Verdict | Décision de Stéphane | État |
 |---|---|---|---|---|---|---|
 | 1 | 10 déc. 2026 | Mesure v3 de l'extraction (9 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet | 64 verdicts sur 64 identiques ; 2 écarts de chiffres, 1 ambiguïté des critères ; la vérité a 1 fusion manquante et 31 fautes de saisie (recalcul indicatif, vérifié : 4 verdicts de L changent) | voir n° 1 | close |
+| 2 | 10 déc. 2026 | Migration 009 (appliquée le 10 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 309 tests écrits d'après la seule spécification : 299 passent, 2 échouent (un seul écart), 8 observations ; couvrent les règles des 26 tests de Claude | voir n° 2 | close (tirage à regarder) |
 
 ## Sans vérification
 
@@ -34,7 +35,8 @@ les compte.
 
 | Date | Résultat important | Catégorie | Pourquoi | État |
 |---|---|---|---|---|
-| 10 déc. 2026 | Migrations 006 à 009 appliquées à la vraie base | migration | appliquées avant la règle ; vérification après coup de la 009 déjà prévue | à vérifier |
+| 10 déc. 2026 | Migrations 006 à 008 appliquées à la vraie base | migration | appliquées avant la règle | à vérifier |
+| 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
 
@@ -94,3 +96,44 @@ compte 32 éléments touchés pour 31 fautes : une case qui dépend d'un en-têt
 **Signal du relecteur, examiné** : les lignes fausses chez les quatre outils à chaque niveau étaient toutes des fautes
 de la vérité ; parmi les cases ratées par les quatre en N3, 3 le sont aussi. Voir la ligne « Fautes de saisie »
 ci-dessus. Seules les fautes sur lesquelles les quatre outils s'accordent ont pu être trouvées ainsi.
+
+## N° 2 : migration 009 (appliquée le 10 déc. 2026)
+
+**Vérificateur** : une session Claude Code lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-migration-009`,
+hors du projet, sans accès à cette conversation ni à la vraie base. Base PostgreSQL jetable (conteneur lancé par
+Stéphane, port 5440, même image que la vraie base, sans volume). Consigne validée par Stéphane, donnée mot pour mot :
+dresser les règles de la 009 d'après la seule spécification, écrire un test par règle, tester la reprise des données
+(000 à 008, données fictives, puis 009), rapporter des faits, signaler sans trancher ce qui est ambigu ou muet.
+
+**État de la vraie base avant 009** (relevé en lecture seule du 10 déc. à 12 h 59, juste avant `--migrer`) : vide, toutes
+les tables à 0 ligne, migrations 000 à 005 inscrites. La reprise des données n'a donc jamais tourné sur de vraies
+données : elle est vérifiée sur la base jetable, pas sur la vraie base.
+
+**Envoyé** (liste validée par Stéphane ; empreintes SHA-256, 16 premiers caractères) :
+
+- `migrations/000_vector.sql` à `009_controle_relecture.sql`, copies exactes (009 : `97c3d7495308c200`) ;
+- `SCHEMA.md` `95f0951c70aea997` : copie de `bdd/SCHEMA.md` sans ses constats (état « créée : migrations 000 à 009
+  appliquées » de la couche 1 ; « les tests de schéma les vérifient » ; « Un test vérifie les deux cas… » ; « et chacun
+  a son test » ; le paragraphe « Les tests » ; la fin de la décision 36, « Construit le 10 déc. 2026… » ; la colonne
+  « État » du tableau des migrations).
+
+**Non envoyé** : les tests de Claude (`tests/test_bdd_*.py`), `pg.py`, `migrations.py`, `schema_base.py`, le résultat de
+`pg --comparer`, `docker-compose.yml`, tout `.env`.
+
+**Comparaison** : entrées intactes après la session (11 empreintes revérifiées). Le vérificateur a écrit `regles.md`
+(chaque règle et sa phrase source), `tests_009.py` et `resultats.json` : **309 tests, 299 passent, 2 échouent, 8
+observations**. Ses tests couvrent toutes les règles des 26 tests de Claude ; les tests de Claude ne vérifiaient ni le
+texte de la raison de reprise ni le cas d'une lecture active incomplète.
+
+| Écart ou silence | Constat | Décision de Stéphane |
+|---|---|---|
+| Raison de la reprise (P05, P05b) | `SCHEMA.md` annonçait « reprise de `lecture.active`, migration 009 » ; la migration écrit « reprise de lecture.active (migration 009) » ; sans effet (base vide) | la spécification s'aligne sur la migration appliquée, avec un erratum dans `SCHEMA.md` |
+| Lecture active incomplète (P09) | la reprise l'inscrirait au journal, contre la décision 2 (contrôlée seulement par le code avant 009) ; sans effet (base vide) | une phrase dans `SCHEMA.md` |
+| Ajouts à une lecture enregistrée (point 7) | la base refuse de modifier ou supprimer ce qu'une lecture a produit, mais laisse y ajouter des pages, blocs, lignes… | Stéphane penche pour interdire ; trois approches demandées à Claude, puis décision ; une migration 010 passerait par une vérification |
+| `document` et `reponse_outil` (point 9) | hors du tableau « une lecture ne change plus » : leur modification n'est pas bloquée | idem |
+| Autres silences | moment où l'unicité de `entree_sommaire.section_id` est vérifiée (tout de suite ; la clé étrangère, en fin de transaction) ; deux clés étrangères sur `activation` ; index de la clé à deux colonnes ; auteur et date des inscriptions de reprise ; contenu des tables nouvelles après reprise | à préciser dans `SCHEMA.md` avec la 010 |
+
+**Tirage de Stéphane** (graine 20261210, la même que pour le n° 1 ; 3 au hasard parmi les 299 tests réussis, 2 parmi les
+écarts) : P13-ligne (reprise : lignes identiques avant et après 009) ; K03 (un signal à sept cibles est refusé) ; E07
+(relecture avec une correction « texte » permise) ; P05 (raison de la reprise) ; P09 (lecture active incomplète).
+À regarder dans `regles.md` et `tests_009.py`.

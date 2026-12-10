@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-10 16:58, code `f167c3e + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-10 20:20, code `8a4abc2 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -48,8 +48,8 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 1 close(s), 0 en cours. Résultats importants sans vérification : **3 à vérifier**, 0 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 2 close(s), 0 en cours. Résultats importants sans vérification : **3 à vérifier**, 0 exempté(s).
 
-- Migrations 006 à 009 appliquées à la vraie base
+- Migrations 006 à 008 appliquées à la vraie base
 - `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4)
 - Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1)
