@@ -24,7 +24,7 @@ chiffres sont là pour la compenser.
 
 | N° | Date | Résultat vérifié | Vérificateur | Verdict | Décision de Stéphane | État |
 |---|---|---|---|---|---|---|
-| 1 | 10 déc. 2026 | Mesure v3 de l'extraction (9 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet | 64 verdicts sur 64 identiques ; 3 écarts de chiffres, 1 limite de la vérité, 1 ambiguïté des critères | voir n° 1 | en cours |
+| 1 | 10 déc. 2026 | Mesure v3 de l'extraction (9 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet | 64 verdicts sur 64 identiques ; 2 écarts de chiffres, 1 limite de la vérité, 1 ambiguïté des critères | voir n° 1 | en cours |
 
 ## N° 1 : mesure v3 (9 déc. 2026)
 
@@ -58,7 +58,7 @@ verdicts, la sortie.
 | Grille de M1 (F-13, D-21) | Claude lit une rangée dont seule la colonne 1 a une case comme une bande pleine largeur (lecture hors critères) ; le relecteur non | Claude | vu sur F-13 : rangées 3, 9, 13, 23 en bandes ; 6 tableaux réussis tiennent |
 | Fusion 2.2 à 2.4 de F-13 | absente de la vérité et des deux lectures de M1 | la vérité est incomplète | rendue comme une limite (précision 16), pas d'erratum |
 | `figure_title` (F-71) | Claude le compte comme titre ; le relecteur non | le relecteur | c'est une légende : M2 a 12 faux titres, non 13 |
-| Rien rendu / mal rendu (C, T) | mêmes totaux, répartition différente | ambiguïté des critères | à trancher |
+| Rien rendu / mal rendu (C, T) | mêmes totaux, répartition différente (103 cases de C : « rien rendu » pour Claude, « mal rendu » pour le relecteur ; l'inverse pour une partie des titres de T) | ambiguïté des critères | règle commune, tirée des critères : rien rendu = l'outil n'a pas vu ; mal rendu = il l'a vue mais la rend mal. C : lecture du relecteur (9 / 34, 11 / 26, 11 / 27) ; T : lecture de Claude. Vu sur D-21, F-90, B-2 |
 
 **Tirage de Stéphane** (graine 20261210, univers de 332 éléments outil × page × mesure) :
 

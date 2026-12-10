@@ -198,7 +198,7 @@ proche) ; Stéphane choisit de clore la v3 sans faire la correction** (voir plus
   la durée de M3 n'est pas notée à part.
 - **Vérification indépendante (10 déc. 2026, `docs/VERIFICATIONS.md`, n° 1).** Un second calcul, écrit par un relecteur
   à partir des seuls critères, donne les **mêmes 64 verdicts** (outil × niveau × mesure) et la même sortie. Il a fait
-  apparaître trois choses :
+  apparaître quatre choses :
   - **une limite de la vérité** : F-13 omet une fusion (cases 2.2 à 2.4, une seule case sur la page, vu par
     Stéphane). Recalculé avec cette fusion, sur une copie : GriTS de F-13 de 0,989 à 1,000 pour M2 et M3, de 0,989 à
     0,982 pour M1 et M1-max ; aucun verdict ni compte ne change. La vérité verrouillée n'est pas corrigée (précision
@@ -210,9 +210,14 @@ proche) ; Stéphane choisit de clore la v3 sans faire la correction** (voir plus
     1 a une case comme une bande pleine largeur. Le relecteur ne le faisait pas. Stéphane a vérifié sur F-13 que les
     rangées 3, 9, 13 et 23 sont bien des bandes : les **6 tableaux réussis** de M1 et M1-max tiennent.
 
-  **Reste ouvert** : la répartition des échecs entre « rien rendu » et « mal rendu » (C et T) dépend d'une définition
-  que les critères laissent ambiguë. Les deux calculs ont les mêmes totaux, mais pas la même répartition. La phrase
-  « les cases rien rendu dominent (37 sur 64…) » en dépend.
+  - **une ambiguïté des critères, tranchée** : les deux calculs ont les mêmes totaux d'échecs, mais ne les répartissent
+    pas de la même façon entre « rien rendu » et « mal rendu ». Règle retenue par Stéphane, tirée des critères
+    (« rien rendu : il n'a pas vu ») : **rien rendu = l'outil n'a pas vu l'information ; mal rendu = il l'a vue, mais
+    la rend mal** (case non rattachée à ses en-têtes, texte non rendu comme titre, mauvais niveau). Pour C, c'est la
+    lecture du relecteur : cases ratées, rien rendu / mal rendu, **M1 et M1-max 9 / 34, M2 11 / 26, M3 11 / 27**. Pour
+    T, c'est celle du calcul, inchangée. Avec cette règle, la phrase « les cases rien rendu dominent (37 sur 64…) » est
+    fausse : **ce sont les cases mal rendues qui dominent** ; les outils lisent le texte des cases, mais le rattachent
+    mal à ses en-têtes. Aucun verdict ne change.
 - **Temps d'annotation** (estimé d'après l'historique des pages, qui ne note que les enregistrements) : 4 séances du
   6 au 9 déc. (coupure à plus d'une heure sans enregistrement), **environ 7 h pour les 21 pages** (6,9 h entre le
   premier et le dernier enregistrement de chaque séance, plus le travail avant le premier enregistrement, non noté),
