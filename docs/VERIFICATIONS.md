@@ -27,7 +27,7 @@ chiffres sont là pour la compenser.
 | N° | Date | Résultat vérifié | Vérificateur | Verdict | Décision de Stéphane | État |
 |---|---|---|---|---|---|---|
 | 1 | 10 déc. 2026 | Mesure v3 de l'extraction (9 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet | 64 verdicts sur 64 identiques ; 2 écarts de chiffres, 1 ambiguïté des critères ; la vérité a 1 fusion manquante et 31 fautes de saisie (recalcul indicatif, vérifié : 4 verdicts de L changent) | voir n° 1 | close |
-| 2 | 10 déc. 2026 | Migration 009 (appliquée le 10 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 309 tests écrits d'après la seule spécification : 299 passent, 2 échouent (un seul écart), 8 observations ; couvrent les règles des 26 tests de Claude | voir n° 2 | close (tirage à regarder) |
+| 2 | 10 déc. 2026 | Migration 009 (appliquée le 10 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 309 tests écrits d'après la seule spécification : 299 passent, 2 échouent (un seul écart), 8 observations ; couvrent les règles des 26 tests de Claude | voir n° 2 | close |
 
 ## Sans vérification
 
@@ -138,8 +138,10 @@ texte de la raison de reprise ni le cas d'une lecture active incomplète.
 **Tirage de Stéphane** (graine 20261210, la même que pour le n° 1 ; 3 au hasard parmi les 299 tests réussis, 2 parmi les
 écarts) : P13-ligne (reprise : lignes identiques avant et après 009) ; K03 (un signal à sept cibles est refusé) ; E07
 (relecture avec une correction « texte » permise) ; P05 (raison de la reprise) ; P09 (lecture active incomplète).
-**Le tirage reste à regarder par Stéphane** : c'est le contrôle humain, qui ne dépend d'aucun modèle. Claude les a lus
-de son côté (lecture de modèle, qui ne remplace pas ce contrôle) dans `regles.md`, `tests_009.py` et `resultats.json` : chaque test vérifie
+**Tirage regardé par Stéphane** (10 déc. 2026, page locale `tirage_stephane	irage_n2.html` : règle, description du
+vérificateur, code brut et résultat brut, sans avis de Claude) : P13-ligne conforme, données non vides ; K03 conforme,
+bonne contrainte nommée ; E07 conforme ; P05 échec attendu (écart 1) ; P09 observation attendue (écart 2). Claude les
+avait lus de son côté (lecture de modèle, qui ne remplace pas ce contrôle) dans `regles.md`, `tests_009.py` et `resultats.json` : chaque test vérifie
 bien la phrase qu'il cite. K03 est refusé par la bonne contrainte (`controle_document_une_cible`, message relevé) ;
 E07 insère une relecture avec `correction = 'texte'`, acceptée ; P13-ligne compare toutes les lignes, colonne par
 colonne, relevées avant 009 (le jeu en contient : le test n'est pas vide) et après ; P05 lit la raison écrite par la
