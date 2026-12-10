@@ -67,3 +67,4 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 - Ne jamais versionner les PDF des assureurs.
 - Avant toute modification : proposer un plan court et attendre la validation de Stéphane. Une étape à la fois.
 - Expliquer chaque changement en termes simples : quoi, pourquoi, et comment le vérifier.
+- À la fin de chaque étape : régénérer le tableau de bord (`uv run couverture tableau`, `--tests` après un changement de code) et le joindre au commit.

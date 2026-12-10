@@ -1,0 +1,32 @@
+{
+  "date": "2026-12-10T13:16",
+  "code": "9f13c2c + modifications",
+  "tests": {
+    "reussis": 1076,
+    "echoues": 0,
+    "sautes": 1,
+    "duree_s": 320
+  },
+  "couverture": {
+    "total": 87.1,
+    "paquets": {
+      "analyse": 95.5,
+      "api": 91.9,
+      "cli": 52.5,
+      "config": 100.0,
+      "consignes": 68.4,
+      "contrat": 91.1,
+      "document": 99.3,
+      "llm": 86.0,
+      "mesure": 91.9,
+      "migrations": 100.0,
+      "models": 100.0,
+      "pg": 100.0,
+      "progression": 51.0,
+      "redaction": 91.8,
+      "schema_base": 98.6,
+      "tableau": 81.2,
+      "texte": 100.0
+    }
+  }
+}

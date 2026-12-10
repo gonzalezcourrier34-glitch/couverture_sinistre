@@ -1,0 +1,113 @@
+"""Le tableau de bord (`couverture tableau`) : chaque lecture sur des fichiers d'essai, puis la rédaction."""
+
+import json
+import sqlite3
+from pathlib import Path
+
+from couverture import tableau as tb
+
+JUNIT = """<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="1" failures="2"
+ skipped="3" tests="20" time="125.4"></testsuite></testsuites>"""
+
+
+def test_lire_junit(tmp_path):
+    f = tmp_path / "junit.xml"
+    f.write_text(JUNIT, encoding="utf-8")
+    assert tb.lire_junit(f) == {"reussis": 14, "echoues": 3, "sautes": 3, "duree_s": 125}
+
+
+def test_lire_couverture_par_paquet(tmp_path):
+    def fichier(couvertes, lignes):
+        return {"summary": {"covered_lines": couvertes, "num_statements": lignes}}
+    f = tmp_path / "cov.json"
+    f.write_text(json.dumps({"totals": {"percent_covered": 71.234}, "files": {
+        "src\\couverture\\__init__.py": fichier(1, 1),
+        "src\\couverture\\llm.py": fichier(30, 40),
+        "src/couverture/document/modele.py": fichier(45, 50),
+        "src/couverture/document/regles/versionnage.py": fichier(5, 50),
+    }}), encoding="utf-8")
+    assert tb.lire_couverture(f) == {"total": 71.2, "paquets": {"document": 50.0, "llm": 75.0}}
+
+
+def test_mesures_titres_dates_mot_pour_mot(tmp_path):
+    f = tmp_path / "METRIQUES.md"
+    f.write_text("## 4. Les portes\n**1er déc. : pas une mesure**\n## 5. Dernières mesures\n\nIntro **en gras**.\n\n"
+                 "**9 déc. 2026 : l'extraction, v3** (critères…)\n- détail\n**4 déc. 2026 : la structure** suite\n"
+                 "**3 déc. : sur deux\nlignes** (suite)\n"
+                 "## 6. Ce que valent les chiffres\n**8 déc. : hors partie**\n", encoding="utf-8")
+    assert tb.mesures(f) == ["9 déc. 2026 : l'extraction, v3", "4 déc. 2026 : la structure",
+                             "3 déc. : sur deux lignes"]
+
+
+def test_mesures_du_projet_lues():
+    titres = tb.mesures()
+    assert len(titres) > 50 and titres[0].startswith("9 déc. 2026")
+
+
+def test_tableaux_markdown_et_dernier_releve(tmp_path):
+    f = tmp_path / "couts.md"
+    assert tb.dernier_releve_console(f) is None
+    f.write_text("# Coûts\n\n| Date | Montant | Remarque |\n|---|---|---|\n", encoding="utf-8")
+    assert tb.dernier_releve_console(f) is None
+    f.write_text(f.read_text(encoding="utf-8") + "| 1er déc. | 41,20 € | depuis le début |\n"
+                 "| 10 déc. | 43,05 € | |\n", encoding="utf-8")
+    assert tb.dernier_releve_console(f) == ["10 déc.", "43,05 €", ""]
+
+
+def test_erreurs_comptees_par_etat(tmp_path):
+    f = tmp_path / "erreurs.md"
+    f.write_text("| N° | Date | Erreur | Gravité | État |\n|---|---|---|---|---|\n"
+                 "| 1 | 9 déc. | a | haute | ouverte |\n| 2 | 9 déc. | b | basse | corrigée (`abc123`) |\n"
+                 "| 3 | 10 déc. | c | basse | Ouverte |\n", encoding="utf-8")
+    assert tb.erreurs(f) == {"ouverte": 2, "corrigée": 1}
+    assert tb.erreurs(tmp_path / "absent.md") == {}
+
+
+def test_cout_du_journal_en_lecture_seule(tmp_path):
+    base = tmp_path / "base.sqlite"
+    assert tb.cout_du_journal(base) == (0, 0.0) and not base.exists()
+    with sqlite3.connect(base) as cx:
+        cx.execute("CREATE TABLE autre (x)")
+    assert tb.cout_du_journal(base) == (0, 0.0)            # pas de journal : rien n'est créé
+    with sqlite3.connect(base) as cx:
+        cx.execute("CREATE TABLE analyses (cout_usd REAL)")
+        cx.executemany("INSERT INTO analyses VALUES (?)", [(0.08,), (None,), (0.09,)])
+    n, cout = tb.cout_du_journal(base)
+    assert n == 3 and round(cout, 2) == 0.17
+
+
+def test_rediger_sans_releve():
+    texte = tb.rediger(None, [tb.GardeFou("Versions des consignes", "ok")], ["9 déc. 2026 : x"], None, (0, 0.0), {},
+                       "abc1234", "2026-12-10 18:00")
+    assert "Ne pas modifier à la main" in texte
+    assert "Aucun relevé : lancer `uv run couverture tableau --tests`" in texte
+    assert "| Versions des consignes | ok |  |" in texte
+    assert "aucun relevé noté" in texte and "Aucune erreur inscrite" in texte
+
+
+def test_rediger_complet():
+    releve = {"date": "2026-12-10T17:00", "code": "abc1234",
+              "tests": {"reussis": 1065, "echoues": 0, "sautes": 1, "duree_s": 555},
+              "couverture": {"total": 81.5, "paquets": {"document": 95.0, "llm": 70.0}}}
+    texte = tb.rediger(releve, [tb.GardeFou("Base PostgreSQL conforme à ses migrations", "problème", "2 écart(s)")],
+                       ["a", "b"], ["10 déc.", "43,05 €", ""], (12, 1.234), {"ouverte": 2, "corrigée": 1},
+                       "abc1234", "2026-12-10 18:00")
+    assert "| 1065 | 0 | 1 | 9 min 15 s | 81.5 % |" in texte
+    assert "`document` 95.0 %, `llm` 70.0 %" in texte
+    assert "| problème | 2 écart(s) |" in texte
+    assert "10 déc. ; 43,05 €" in texte and "12 analyses, 1.23 $" in texte
+    assert "1 corrigée, 2 ouvertes" in texte
+
+
+def test_fichiers_tenus_par_stephane_lisibles():
+    """Les deux fichiers créés vides se lisent sans erreur."""
+    assert tb.erreurs() == {} or all(n > 0 for n in tb.erreurs().values())
+    assert tb.dernier_releve_console() is None or len(tb.dernier_releve_console()) == 3
+
+
+def test_ecrire_n_ecrit_que_le_tableau(tmp_path, monkeypatch):
+    monkeypatch.setattr(tb, "TABLEAU", tmp_path / "TABLEAU_DE_BORD.md")
+    monkeypatch.setattr(tb, "garde_fous", lambda avec_base: [tb.GardeFou("essai", "ok")])
+    texte = tb.ecrire(Path(tmp_path / "base.sqlite"), avec_base=False)
+    assert (tmp_path / "TABLEAU_DE_BORD.md").read_text(encoding="utf-8") == texte
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["TABLEAU_DE_BORD.md"]

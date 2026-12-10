@@ -16,7 +16,7 @@ COUCHES = {
     "config": 0, "texte": 0, "models": 0, "llm": 0, "consignes": 0, "progression": 0,   # le socle
     "migrations": 1, "pg": 1, "contrat": 1,
     "document": 2, "schema_base": 2, "analyse": 2,
-    "redaction": 3, "mesure": 3,
+    "redaction": 3, "mesure": 3, "tableau": 3,
     "cli": 4, "api": 4,
 }
 SOCLE = {p for p, c in COUCHES.items() if c == 0}

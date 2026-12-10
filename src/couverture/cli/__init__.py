@@ -28,10 +28,10 @@ from pathlib import Path
 from ..config import charger_env
 from ..contrat.base import Base
 from . import (analyser, api, banc, cascade, clauses, contrats, exemples, formules, ingerer, journal, juger, modele, pg,
-               rediger, regles, sens, versions)
+               rediger, regles, sens, tableau, versions)
 
 COMMANDES = (ingerer, contrats, clauses, regles, formules, rediger, analyser, juger, banc, exemples, api, versions, modele,
-             journal, cascade, sens, pg)
+             journal, cascade, sens, pg, tableau)
 
 
 def main(argv: list[str] | None = None) -> int:

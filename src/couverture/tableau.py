@@ -1,0 +1,241 @@
+"""Le tableau de bord du projet (`couverture tableau`) : la santé du projet en une page, pour Stéphane.
+
+Écrit `docs/TABLEAU_DE_BORD.md`, un fichier **généré** : on ne le retouche jamais à la main, on le régénère, et on le
+commite (Git montre son évolution d'une étape à l'autre). Aucun appel payant ; rien n'est écrit ailleurs que dans
+`docs/`.
+
+- **Tests et couverture** : relevés par `couverture tableau --tests`, qui lance toute la suite avec la couverture
+  (plusieurs minutes) et garde le résultat dans `docs/tableau/tests.json`. Sans `--tests`, le tableau reprend le
+  dernier relevé et dit de quand il date.
+- **Garde-fous** : versions des consignes et des règles de lecture, architecture (test des imports), base PostgreSQL
+  comparée à ses migrations (`pg --comparer`, en lecture seule ; « non vérifiée » si la base ne répond pas).
+- **Mesures** : le titre daté de chaque mesure de `docs/METRIQUES.md` (partie 5), repris mot pour mot.
+- **Coût Mistral** : le dernier relevé de la console noté par Stéphane dans `docs/couts_mistral.md`, et le total du
+  journal des analyses (qui ne compte ni les bancs ni les passes `juger`).
+- **Erreurs connues** : comptées dans `docs/ERREURS_CONNUES.md`, liste validée par Stéphane.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import sqlite3
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from datetime import datetime
+from pathlib import Path
+
+import psycopg
+
+from . import consignes, pg, schema_base
+from . import migrations as mg
+from .document.regles import versionnage
+
+RACINE = Path(__file__).resolve().parents[2]
+DOCS = RACINE / "docs"
+TABLEAU = DOCS / "TABLEAU_DE_BORD.md"
+RELEVE_TESTS = DOCS / "tableau" / "tests.json"
+COUTS = DOCS / "couts_mistral.md"
+ERREURS = DOCS / "ERREURS_CONNUES.md"
+METRIQUES = DOCS / "METRIQUES.md"
+
+
+def _git(*args: str) -> str:
+    try:
+        return subprocess.run(["git", *args], cwd=RACINE, capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "?"
+
+
+def version_du_code() -> str:
+    """Le commit courant, suivi de « + modifications » si des fichiers suivis ont changé depuis."""
+    commit = _git("rev-parse", "--short", "HEAD")
+    return commit + (" + modifications" if _git("status", "--porcelain", "--untracked-files=no") else "")
+
+
+# --- tests et couverture -------------------------------------------------------------------------------------------
+
+def lire_junit(chemin: Path) -> dict:
+    """Le compte d'une passe de pytest, dans son rapport JUnit."""
+    racine = ET.parse(chemin).getroot()
+    suites = [racine] if racine.tag == "testsuite" else list(racine.iter("testsuite"))
+    total = {k: sum(int(s.get(k, 0)) for s in suites) for k in ("tests", "failures", "errors", "skipped")}
+    duree = sum(float(s.get("time", 0)) for s in suites)
+    return {"reussis": total["tests"] - total["failures"] - total["errors"] - total["skipped"],
+            "echoues": total["failures"] + total["errors"], "sautes": total["skipped"], "duree_s": round(duree)}
+
+
+def lire_couverture(chemin: Path) -> dict:
+    """La couverture des lignes, totale et par paquet de `src/couverture/`, dans le rapport JSON de coverage."""
+    d = json.loads(chemin.read_text(encoding="utf-8"))
+    paquets: dict[str, list[int]] = {}
+    for fichier, info in d["files"].items():
+        parties = Path(fichier).as_posix().split("couverture/", 1)[-1].split("/")
+        paquet = parties[0].removesuffix(".py")
+        if paquet == "__init__":
+            continue
+        s = info["summary"]
+        cumul = paquets.setdefault(paquet, [0, 0])
+        cumul[0] += s["covered_lines"]
+        cumul[1] += s["num_statements"]
+    return {"total": round(d["totals"]["percent_covered"], 1),
+            "paquets": {p: round(100 * c / n, 1) if n else 100.0 for p, (c, n) in sorted(paquets.items())}}
+
+
+def relever_tests() -> dict:
+    """Lance toute la suite avec la couverture, et garde le résultat dans `docs/tableau/tests.json`."""
+    with tempfile.TemporaryDirectory() as dossier:
+        junit, cov = Path(dossier) / "junit.xml", Path(dossier) / "couverture.json"
+        subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", f"--junitxml={junit}",
+                        "--cov=couverture", f"--cov-report=json:{cov}", "--cov-report="], cwd=RACINE, check=False,
+                       env={**os.environ, "COVERAGE_FILE": str(Path(dossier) / ".coverage")})   # rien à la racine
+        releve = {"date": datetime.now().isoformat(timespec="minutes"), "code": version_du_code(),
+                  "tests": lire_junit(junit), "couverture": lire_couverture(cov)}
+    RELEVE_TESTS.parent.mkdir(parents=True, exist_ok=True)
+    RELEVE_TESTS.write_text(json.dumps(releve, ensure_ascii=False, indent=2) + "\n", encoding="utf-8", newline="\n")
+    return releve
+
+
+# --- garde-fous ------------------------------------------------------------------------------------------------------
+
+@dataclass
+class GardeFou:
+    nom: str
+    etat: str          # « ok », « problème », « non vérifié »
+    detail: str = ""
+
+
+def garde_fous(avec_base: bool = True) -> list[GardeFou]:
+    """L'état de chaque garde-fou, vérifié maintenant. Ne fait que lire."""
+    resultat = []
+    for nom, verifier in (("Versions des consignes", consignes.verifier),
+                          ("Versions des règles de lecture", versionnage.verifier)):
+        problemes = verifier()
+        resultat.append(GardeFou(nom, "problème" if problemes else "ok", " ; ".join(problemes)))
+    archi = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_architecture.py"],
+                           cwd=RACINE, capture_output=True, text=True)
+    resultat.append(GardeFou("Architecture (imports)", "ok" if archi.returncode == 0 else "problème",
+                             "" if archi.returncode == 0 else "lancer `uv run pytest tests/test_architecture.py`"))
+    if not avec_base:
+        resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "non vérifié", "vérification écartée"))
+        return resultat
+    try:
+        c = schema_base.comparer(pg.parametres())
+    except (pg.ErreurPG, mg.ErreurMigration, psycopg.Error) as e:   # base arrêtée, mot de passe absent…
+        resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "non vérifié",
+                                 f"base injoignable ({type(e).__name__})"))
+        return resultat
+    derniere = f"{c.appliquees[-1].numero:03d}" if c.appliquees else "aucune"
+    attente = f", {len(c.en_attente)} en attente" if c.en_attente else ", aucune en attente"
+    resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "ok" if c.conforme else "problème",
+                             f"migrations jusqu'à {derniere}{attente}"
+                             + (f" ; {len(c.ecarts) + len(c.problemes)} écart(s)" if not c.conforme else "")))
+    return resultat
+
+
+# --- mesures, coûts, erreurs -----------------------------------------------------------------------------------------
+
+def mesures(chemin: Path = METRIQUES) -> list[str]:
+    """Les titres datés des mesures de METRIQUES.md, partie 5, du plus récent au plus ancien, mot pour mot."""
+    texte = chemin.read_text(encoding="utf-8")
+    partie = texte.split("\n## 5.", 1)[1].split("\n## 6.", 1)[0]
+    return [" ".join(t.split()) for t in re.findall(r"^\*\*(\d[^*]*)\*\*", partie, re.MULTILINE)]
+
+
+def lignes_de_tableau(chemin: Path) -> list[list[str]]:
+    """Les rangées de données des tableaux Markdown d'un fichier (sans en-tête ni séparateur) ; vide s'il manque."""
+    if not chemin.exists():
+        return []
+    rangees, en_tete_vu = [], False
+    for ligne in chemin.read_text(encoding="utf-8").splitlines():
+        if not ligne.startswith("|"):
+            en_tete_vu = False
+            continue
+        cellules = [c.strip() for c in ligne.strip().strip("|").split("|")]
+        if all(re.fullmatch(r":?-+:?", c) for c in cellules):
+            en_tete_vu = True
+        elif en_tete_vu:
+            rangees.append(cellules)
+    return rangees
+
+
+def dernier_releve_console(chemin: Path = COUTS) -> list[str] | None:
+    """La dernière rangée de `docs/couts_mistral.md` (date, montant, remarque), ou None s'il n'y en a pas."""
+    rangees = lignes_de_tableau(chemin)
+    return rangees[-1] if rangees else None
+
+
+def cout_du_journal(chemin_base: Path) -> tuple[int, float]:
+    """(analyses, coût en dollars) du journal des analyses, lu en lecture seule ; (0, 0) sans base ni journal."""
+    if not chemin_base.exists():
+        return 0, 0.0
+    try:
+        with sqlite3.connect(f"file:{chemin_base.as_posix()}?mode=ro", uri=True) as cx:
+            n, cout = cx.execute("SELECT count(*), coalesce(sum(cout_usd), 0) FROM analyses").fetchone()
+    except sqlite3.Error:
+        return 0, 0.0
+    return n, float(cout)
+
+
+def erreurs(chemin: Path = ERREURS) -> dict[str, int]:
+    """Les erreurs connues par état (dernière colonne : « ouverte », « corrigée »…)."""
+    compte: dict[str, int] = {}
+    for rangee in lignes_de_tableau(chemin):
+        etat = rangee[-1].split()[0].lower() if rangee[-1] else "?"
+        compte[etat] = compte.get(etat, 0) + 1
+    return compte
+
+
+# --- le tableau ------------------------------------------------------------------------------------------------------
+
+def lire_releve_tests(chemin: Path = RELEVE_TESTS) -> dict | None:
+    return json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
+
+
+def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str], console: list[str] | None,
+            journal: tuple[int, float], erreurs_connues: dict[str, int], code: str, date: str) -> str:
+    """Le texte du tableau de bord."""
+    l = ["# Tableau de bord", "",
+         f"Généré par `couverture tableau` le {date}, code `{code}`. **Ne pas modifier à la main** : régénérer.", ""]
+    l += ["## Tests et couverture", ""]
+    if releve is None:
+        l += ["Aucun relevé : lancer `uv run couverture tableau --tests` (toute la suite, plusieurs minutes).", ""]
+    else:
+        t, c = releve["tests"], releve["couverture"]
+        l += [f"Relevé du {releve['date']}, code `{releve['code']}`.", "",
+              "| Réussis | Échoués | Sautés | Durée | Couverture des lignes |", "|---|---|---|---|---|",
+              f"| {t['reussis']} | {t['echoues']} | {t['sautes']} | {t['duree_s'] // 60} min {t['duree_s'] % 60} s "
+              f"| {c['total']} % |", "",
+              "Couverture par paquet : " + ", ".join(f"`{p}` {v} %" for p, v in c["paquets"].items()) + ".", ""]
+    l += ["## Garde-fous", "", "| Garde-fou | État | Détail |", "|---|---|---|"]
+    l += [f"| {g.nom} | {g.etat} | {g.detail} |" for g in gardes]
+    l += ["", "## Mesures", "", f"{len(titres)} mesures dans `docs/METRIQUES.md` (partie 5). Les cinq dernières :", ""]
+    l += [f"- {titre}" for titre in titres[:5]]
+    l += ["", "## Coût Mistral", ""]
+    if console:
+        l += [f"- **Console Mistral** (relevé par Stéphane, `docs/couts_mistral.md`) : {' ; '.join(console)}."]
+    else:
+        l += ["- **Console Mistral** : aucun relevé noté dans `docs/couts_mistral.md`."]
+    l += [f"- **Journal des analyses** : {journal[0]} analyses, {journal[1]:.2f} $ (ne compte ni les bancs ni les "
+          "passes `juger`).", ""]
+    l += ["## Erreurs connues", ""]
+    if erreurs_connues:
+        l += ["Dans `docs/ERREURS_CONNUES.md` : "
+              + ", ".join(f"{n} {etat}{'s' if n > 1 and not etat.endswith('s') else ''}"
+                          for etat, n in sorted(erreurs_connues.items())) + "."]
+    else:
+        l += ["Aucune erreur inscrite dans `docs/ERREURS_CONNUES.md`."]
+    return "\n".join(l) + "\n"
+
+
+def ecrire(chemin_base: Path, avec_base: bool = True) -> str:
+    """Relève tout ce qui est rapide, écrit `docs/TABLEAU_DE_BORD.md` et rend son texte."""
+    texte = rediger(lire_releve_tests(), garde_fous(avec_base), mesures(), dernier_releve_console(),
+                    cout_du_journal(chemin_base), erreurs(), version_du_code(),
+                    datetime.now().isoformat(sep=" ", timespec="minutes"))
+    TABLEAU.write_text(texte, encoding="utf-8", newline="\n")
+    return texte

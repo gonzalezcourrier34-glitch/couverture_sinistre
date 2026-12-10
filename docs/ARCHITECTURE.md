@@ -34,6 +34,10 @@ seul modifie ce document (`CLAUDE.md`, « Règles de travail »). Le schéma de 
 - `schema_base` : la structure de la vraie base comparée à celle de ses migrations (`couverture pg --comparer`),
   en lecture seule.
 
+**Le suivi du projet** :
+
+- `tableau` : le tableau de bord (`couverture tableau`) ; il lit tout le projet, sans rien modifier.
+
 **Le socle**, qui ne dépend de rien :
 
 - `llm` : les appels Mistral, en simple HTTP ;
@@ -50,7 +54,7 @@ schéma de la base.
 
 ```
  4   cli   api                       points d'entrée
- 3   redaction   mesure
+ 3   redaction   mesure                       tableau
  2   analyse          document   schema_base
  1   contrat          migrations   pg
  0   config  texte  models  llm  consignes  progression      le socle
