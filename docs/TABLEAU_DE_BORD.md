@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-10 21:44, code `d5e4523 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-10 21:54, code `20d8400 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -19,7 +19,7 @@ Couverture par paquet : `analyse` 95.5 %, `api` 91.9 %, `cli` 52.5 %, `config` 1
 | Versions des consignes | ok |  |
 | Versions des règles de lecture | ok |  |
 | Architecture (imports) | ok |  |
-| Base PostgreSQL conforme à ses migrations | ok | migrations jusqu'à 009, 1 en attente |
+| Base PostgreSQL conforme à ses migrations | ok | migrations jusqu'à 010, aucune en attente |
 
 ## Mesures
 
@@ -42,7 +42,7 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 | Rubrique | Ouvertes | dont haute | dont moyenne | dont basse | Corrigées |
 |---|---|---|---|---|---|
-| Refonte | 2 | 2 | 0 | 0 | 0 |
+| Refonte | 3 | 2 | 1 | 0 | 0 |
 | Mesure | 3 | 2 | 1 | 0 | 0 |
 | v4 | 7 | 5 | 1 | 1 | 0 |
 
