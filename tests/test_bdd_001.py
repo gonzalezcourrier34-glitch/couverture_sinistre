@@ -15,9 +15,19 @@ def document(cx, empreinte=EMPREINTE, nom="assureur-a-habitation-2025.pdf", tail
 
 
 def lecture(cx, document_id, outil="pdfplumber", version="0.11.4", methode="marges-v1", pages=48, active=False):
-    return cx.execute("INSERT INTO lecture (document_id, outil, version_outil, methode, nb_pages_lues, active)"
-                      " VALUES (%s, %s, %s, %s, %s, %s) RETURNING id",
-                      (document_id, outil, version, methode, pages, active)).fetchone()[0]
+    """Une lecture fictive ; `active` : retenue aussitôt, par une inscription au journal `activation` (migration 009)."""
+    i = cx.execute("INSERT INTO lecture (document_id, outil, version_outil, methode, nb_pages_lues)"
+                   " VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                   (document_id, outil, version, methode, pages)).fetchone()[0]
+    if active:
+        retenir(cx, document_id, i)
+    return i
+
+
+def retenir(cx, document_id, lecture_id, raison="essai", decide_par="test"):
+    """Inscrit la lecture au journal `activation` (migration 009) ; `lecture_id` None : aucune lecture retenue."""
+    return cx.execute("INSERT INTO activation (document_id, lecture_id, raison, decide_par) VALUES (%s, %s, %s, %s)"
+                      " RETURNING id", (document_id, lecture_id, raison, decide_par)).fetchone()[0]
 
 
 def refuse(cx, sql, params=(), erreur=psycopg.errors.IntegrityError):
@@ -78,9 +88,8 @@ def test_id_genere_jamais_impose(base_migree):
 def test_lecture_valide_et_valeurs_par_defaut(base_migree):
     cx = base_migree
     i = lecture(cx, document(cx))
-    lu_le, active, avec_segments = cx.execute(
-        "SELECT lu_le, active, avec_segments FROM lecture WHERE id = %s", (i,)).fetchone()
-    assert lu_le is not None and active is False and avec_segments is False
+    lu_le, avec_segments = cx.execute("SELECT lu_le, avec_segments FROM lecture WHERE id = %s", (i,)).fetchone()
+    assert lu_le is not None and avec_segments is False
 
 
 def test_lecture_sans_document(base_migree):
@@ -108,16 +117,6 @@ def test_relire_avec_le_meme_outil_permis(base_migree):
     d = document(cx)
     lecture(cx, d)
     lecture(cx, d)
-
-
-def test_une_seule_lecture_active_par_document(base_migree):
-    cx = base_migree
-    d, autre = document(cx), document(cx, empreinte="b" * 64)
-    lecture(cx, d, active=True)
-    lecture(cx, d)                       # inactive : permise
-    lecture(cx, autre, active=True)      # active d'un autre document : permise
-    with pytest.raises(psycopg.errors.UniqueViolation, match="lecture_une_active"):
-        lecture(cx, d, active=True)
 
 
 def test_zero_lecture_active_permise(base_migree):

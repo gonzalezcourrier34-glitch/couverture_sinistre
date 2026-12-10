@@ -21,14 +21,15 @@ SELON_TYPE = object()  # source par défaut : aucune pour une image, `natif` sin
 
 
 def bloc(cx, page_id, ordre=1, type_bloc="texte", zone="corps", x0=56.7, y0=102.4, x1=538.6, y1=180.0,
-         outil="pymupdf", version_outil="2.2", source_texte=SELON_TYPE, reponse_outil_id=None):
+         outil="pymupdf", version_outil="2.2", source_texte=SELON_TYPE, reponse_outil_id=None,
+         regle_aiguillage="essai"):
     if source_texte is SELON_TYPE:
         source_texte = None if type_bloc == "image" else "natif"
     return cx.execute("INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,"
-                      " source_texte, reponse_outil_id) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)"
-                      " RETURNING id",
+                      " source_texte, reponse_outil_id, regle_aiguillage)"
+                      " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
                       (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte,
-                       reponse_outil_id)).fetchone()[0]
+                       reponse_outil_id, regle_aiguillage)).fetchone()[0]
 
 
 @pytest.fixture
@@ -146,13 +147,16 @@ def test_supprimer_une_lecture_efface_pages_et_blocs(une_lecture):
     assert (compte(cx, "page"), compte(cx, "bloc")) == (0, 0)
 
 
-def test_supprimer_une_page_efface_ses_blocs_seulement(une_lecture):
+def test_supprimer_une_page_seule_refuse(une_lecture):
+    """Migration 009 : une page ne part qu'avec toute sa lecture (SCHEMA.md, décision 31)."""
     cx, l = une_lecture
-    p1, p2 = page(cx, l, numero=1), page(cx, l, numero=2)
+    p1 = page(cx, l, numero=1)
     bloc(cx, p1)
-    bloc(cx, p2)
-    cx.execute("DELETE FROM page WHERE id = %s", (p1,))
-    assert cx.execute("SELECT array_agg(page_id) FROM bloc").fetchone()[0] == [p2]
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+        cx.execute("DELETE FROM page WHERE id = %s", (p1,))
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+        cx.execute("DELETE FROM bloc")
+    assert (compte(cx, "page"), compte(cx, "bloc")) == (1, 1)
 
 
 def test_document_toujours_protege(une_lecture):

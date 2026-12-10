@@ -9,7 +9,7 @@ from couverture.document.modele import (BlocLu, CelluleLue, LectureLue, LigneLue
                                         SegmentLu)
 
 R = Rectangle(56.7, 118.2, 512.3, 129.8)
-PYMUPDF = {"outil": "pymupdf", "version_outil": "2.2", "source_texte": "natif"}
+PYMUPDF = {"outil": "pymupdf", "version_outil": "2.2", "source_texte": "natif", "regle_aiguillage": "essai"}
 
 
 def lecture_fictive() -> LectureLue:
@@ -44,7 +44,8 @@ def test_une_lecture_se_construit_et_garde_l_ordre():
 def test_valeurs_par_defaut():
     page = PageLue(3, 595.28, 841.89)
     cellule = CelluleLue(1, 1, "", R)
-    bloc = BlocLu("image", "corps", R, outil="pymupdf", version_outil="2.2", source_texte=None)
+    bloc = BlocLu("image", "corps", R, outil="pymupdf", version_outil="2.2", source_texte=None,
+                  regle_aiguillage="essai")
     assert (page.rotation, page.blocs) == (0, [])
     assert (bloc.lignes, bloc.cellules, bloc.reponse) == ([], [], None)
     assert (LigneLue("x", R).marques, MarqueLue(0, 1, "gras").niveau) == ([], None)

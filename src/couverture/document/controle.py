@@ -166,6 +166,7 @@ class _Controle:
         des segments et des marques en dépendent), None sinon."""
         self.texte_visible(ici, "outil", bloc.outil)
         self.texte_visible(ici, "version_outil", bloc.version_outil)
+        self.texte_visible(ici, "regle_aiguillage", bloc.regle_aiguillage)
         source = bloc.source_texte
         if source is not None and source not in SOURCES:
             self.anomalie(ici, f"source du texte inconnue « {source} » (attendu : natif, invisible ou reconnu)")

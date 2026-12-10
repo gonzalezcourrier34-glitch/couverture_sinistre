@@ -131,13 +131,16 @@ def test_supprimer_une_lecture_efface_tout_jusqu_aux_segments(une_lecture):
     assert cx.execute("SELECT (SELECT count(*) FROM ligne), (SELECT count(*) FROM segment)").fetchone() == (0, 0)
 
 
-def test_supprimer_une_ligne_efface_ses_segments(un_bloc):
+def test_supprimer_une_ligne_ou_un_segment_seul_refuse(un_bloc):
+    """Migration 009 : une ligne et ses segments ne partent qu'avec toute leur lecture (SCHEMA.md, décision 31)."""
     cx, b = un_bloc
-    l1, l2 = ligne(cx, b, rang=1), ligne(cx, b, rang=2)
+    l1 = ligne(cx, b, rang=1)
     segment(cx, l1)
-    segment(cx, l2)
-    cx.execute("DELETE FROM ligne WHERE id = %s", (l1,))
-    assert cx.execute("SELECT array_agg(ligne_id) FROM segment").fetchone()[0] == [l2]
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+        cx.execute("DELETE FROM ligne WHERE id = %s", (l1,))
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+        cx.execute("DELETE FROM segment")
+    assert cx.execute("SELECT (SELECT count(*) FROM ligne), (SELECT count(*) FROM segment)").fetchone() == (1, 1)
 
 
 # --- vue ligne_numerotee ----------------------------------------------------------------------------------------

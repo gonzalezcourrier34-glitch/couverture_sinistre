@@ -97,12 +97,16 @@ def test_une_case_par_position(un_tableau):
         cellule(cx, b, rangee=2, colonne=3)
 
 
-def test_supprimer_le_bloc_efface_ses_cellules(un_tableau):
+def test_supprimer_un_bloc_ou_une_case_seuls_refuse(un_tableau):
+    """Migration 009 : un bloc et ses cases ne partent qu'avec toute leur lecture (SCHEMA.md, décision 31)."""
     cx, b = un_tableau
     cellule(cx, b)
     cellule(cx, b, colonne=2)
-    cx.execute("DELETE FROM bloc WHERE id = %s", (b,))
-    assert cx.execute("SELECT count(*) FROM cellule").fetchone()[0] == 0
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+        cx.execute("DELETE FROM bloc WHERE id = %s", (b,))
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+        cx.execute("DELETE FROM cellule")
+    assert cx.execute("SELECT count(*) FROM cellule").fetchone()[0] == 2
 
 
 # --- renvoi -----------------------------------------------------------------------------------------------------
@@ -154,21 +158,27 @@ def test_un_renvoi_par_debut_de_ligne(une_ligne):
         renvoi(cx, i, debut=32, fin=39)
 
 
-def test_supprimer_la_section_visee_detache_le_renvoi(lect, une_ligne):
-    """`ON DELETE SET NULL` : le renvoi reste, avec sa cible écrite, simplement non rattaché."""
+def test_rattachement_du_renvoi_fige(lect, une_ligne):
+    """Migration 009 : plus de `ON DELETE SET NULL` ; la section visée ne part pas seule, et le rattachement
+    d'origine ne se modifie pas (une correction s'ajoute dans `rattachement`)."""
     cx, i = une_ligne
     s = lect.section(4, numero="4")
     r = renvoi(cx, i, section_cible_id=s)
-    cx.execute("DELETE FROM section WHERE id = %s", (s,))
-    assert cx.execute("SELECT section_cible_id, cible_texte FROM renvoi WHERE id = %s",
-                      (r,)).fetchone() == (None, "article 4")
+    with pytest.raises(psycopg.errors.RaiseException):
+        cx.execute("DELETE FROM section WHERE id = %s", (s,))
+    with pytest.raises(psycopg.errors.RaiseException):
+        cx.execute("UPDATE renvoi SET section_cible_id = NULL WHERE id = %s", (r,))
+    assert cx.execute("SELECT section_cible_id FROM renvoi WHERE id = %s", (r,)).fetchone()[0] == s
 
 
-def test_supprimer_la_ligne_efface_ses_renvois(une_ligne):
+def test_supprimer_une_ligne_ou_un_renvoi_seuls_refuse(une_ligne):
     cx, i = une_ligne
     renvoi(cx, i)
-    cx.execute("DELETE FROM ligne WHERE id = %s", (i,))
-    assert cx.execute("SELECT count(*) FROM renvoi").fetchone()[0] == 0
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+        cx.execute("DELETE FROM ligne WHERE id = %s", (i,))
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+        cx.execute("DELETE FROM renvoi")
+    assert cx.execute("SELECT count(*) FROM renvoi").fetchone()[0] == 1
 
 
 def test_supprimer_la_lecture_efface_toute_la_couche(lect, une_ligne):

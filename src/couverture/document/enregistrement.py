@@ -6,7 +6,8 @@
 2. dans **une seule transaction** : le document est retrouvé par son empreinte ou créé, comparé à la lecture s'il
    existait déjà, puis la lecture et tout son contenu sont écrits. Si quoi que ce soit échoue, rien ne reste, pas
    même un document créé pour l'occasion ;
-3. la lecture est enregistrée **inactive** : l'activation est une action à part (`activer`).
+3. la lecture n'est pas retenue : la retenir est une action à part (`activer`), inscrite au journal `activation`.
+   Une fois enregistrée, la lecture ne change plus : la base refuse toute modification (SCHEMA.md, décision 31).
 
 Les réponses des outils de reconnaissance ne font pas partie de cette transaction : elles sont enregistrées à part,
 tout de suite après chaque appel, et restent si la lecture est refusée (SCHEMA.md, table `reponse_outil`). Tant que
@@ -128,10 +129,10 @@ def _ids(cur) -> list[int]:
 def _bloc(cx, page_id: int, ordre: int, bloc: BlocLu) -> None:
     r = bloc.rectangle
     bloc_id = cx.execute(
-        "INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte)"
-        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+        "INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte,"
+        " regle_aiguillage) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
         (page_id, ordre, bloc.type_bloc, bloc.zone, r.x0, r.y0, r.x1, r.y1, bloc.outil, bloc.version_outil,
-         bloc.source_texte)).fetchone()[0]
+         bloc.source_texte, bloc.regle_aiguillage)).fetchone()[0]
     with cx.cursor() as cur:
         if bloc.lignes:
             cur.executemany(
@@ -153,11 +154,16 @@ def _bloc(cx, page_id: int, ordre: int, bloc: BlocLu) -> None:
                   c.rectangle.x0, c.rectangle.y0, c.rectangle.x1, c.rectangle.y1) for c in bloc.cellules])
 
 
-def activer(cx, lecture_id: int) -> int | None:
-    """Rend la lecture active pour son document, et désactive l'ancienne dans la même transaction.
+def activer(cx, lecture_id: int, raison: str, decide_par: str) -> int | None:
+    """Retient la lecture pour son document : une inscription au journal `activation` (SCHEMA.md, décision 32). La
+    lecture elle-même ne change pas ; l'ancienne reste dans la base, simplement plus retenue.
 
-    Refuse une lecture inconnue ou incomplète (moins de pages lues que le document n'en a). Rend l'id de la
-    lecture qui était active avant, ou None."""
+    Refuse une lecture inconnue ou incomplète (moins de pages lues que le document n'en a), et une raison ou un
+    décideur sans caractère visible. Si la lecture est déjà retenue, rien n'est inscrit. Rend l'id de la lecture
+    retenue avant, ou None."""
+    for nom, valeur in (("raison", raison), ("decide_par", decide_par)):
+        if not isinstance(valeur, str) or not valeur.strip():
+            raise ActivationRefusee(f"{nom} sans caractère visible")
     with cx.transaction():
         ligne = cx.execute("SELECT l.document_id, l.nb_pages_lues, d.nb_pages FROM lecture l"
                            " JOIN document d ON d.id = l.document_id WHERE l.id = %s", (lecture_id,)).fetchone()
@@ -168,10 +174,14 @@ def activer(cx, lecture_id: int) -> int | None:
             raise ActivationRefusee(f"lecture {lecture_id} incomplète : {lues} pages lues sur {nb_pages}")
         # Verrou sur le document : deux activations simultanées pour un même document passent l'une après l'autre.
         cx.execute("SELECT 1 FROM document WHERE id = %s FOR UPDATE", (document_id,))
-        avant = cx.execute("SELECT id FROM lecture WHERE document_id = %s AND active", (document_id,)).fetchone()
-        avant = avant[0] if avant else None
+        avant = retenue(cx, document_id)
         if avant != lecture_id:
-            # D'abord désactiver : l'index unique partiel refuserait deux lectures actives, même un instant.
-            cx.execute("UPDATE lecture SET active = false WHERE document_id = %s AND active", (document_id,))
-            cx.execute("UPDATE lecture SET active = true WHERE id = %s", (lecture_id,))
+            cx.execute("INSERT INTO activation (document_id, lecture_id, raison, decide_par) VALUES (%s, %s, %s, %s)",
+                       (document_id, lecture_id, raison, decide_par))
     return avant
+
+
+def retenue(cx, document_id: int) -> int | None:
+    """La lecture retenue du document (vue `lecture_retenue`), ou None."""
+    ligne = cx.execute("SELECT lecture_id FROM lecture_retenue WHERE document_id = %s", (document_id,)).fetchone()
+    return ligne[0] if ligne else None

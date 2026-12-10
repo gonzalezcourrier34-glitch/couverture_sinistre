@@ -117,9 +117,10 @@ class CelluleLue:
 class BlocLu:
     """Une zone d'une page, d'un seul type : ses lignes (bloc `texte`) ou ses cellules (bloc `tableau`).
 
-    `outil`, `version_outil` et `source_texte` (None pour une image) se donnent par leur nom et n'ont pas de valeur
-    par défaut : chaque bloc dit qui l'a lu et d'où vient son texte (SCHEMA.md, décision 28). `reponse` : la réponse
-    d'outil dont un bloc `reconnu` est tiré, None pour les autres."""
+    `outil`, `version_outil`, `source_texte` (None pour une image) et `regle_aiguillage` se donnent par leur nom et
+    n'ont pas de valeur par défaut : chaque bloc dit qui l'a lu, d'où vient son texte (SCHEMA.md, décision 28) et quelle
+    branche de la règle d'aiguillage a décidé de son type (décision 33). `reponse` : la réponse d'outil dont un bloc
+    `reconnu` est tiré, None pour les autres."""
 
     type_bloc: TypeBloc
     zone: Zone
@@ -130,6 +131,7 @@ class BlocLu:
     outil: str
     version_outil: str
     source_texte: SourceTexte | None
+    regle_aiguillage: str
     reponse: ReponseOutilLue | None = None
 
 

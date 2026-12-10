@@ -30,7 +30,7 @@ def entree(cx, lecture_id, ligne_id, rang=1, titre="Les garanties", numero="1", 
 class Lecture:
     """Une lecture fictive de 48 pages, avec des pages créées à la demande et une ligne par page."""
 
-    def __init__(self, cx, active=True, empreinte="a" * 64):
+    def __init__(self, cx, active=False, empreinte="a" * 64):
         self.cx = cx
         self.document = document(cx, empreinte=empreinte)
         self.id = lecture(cx, self.document, active=active)
@@ -81,8 +81,10 @@ def test_section_y_non_fini_refuse(lect, valeur):
 
 
 def test_section_ne_peut_etre_son_propre_parent(lect):
-    s = lect.section(1)
-    refuse(lect.cx, psycopg.errors.CheckViolation, "UPDATE section SET parent_id = id WHERE id = %s", (s,))
+    """Une section ne se modifie plus (migration 009) : le contrôle se vérifie à l'insertion, en choisissant l'id."""
+    refuse(lect.cx, psycopg.errors.CheckViolation,
+           "INSERT INTO section (id, lecture_id, parent_id, rang, titre, page_id, y, origine) OVERRIDING SYSTEM VALUE"
+           " VALUES (999, %s, 999, 1, 'Les garanties', %s, 100, 'numerotation')", (lect.id, lect.page(1)))
 
 
 def test_deux_premiers_niveaux_meme_rang_refuses(lect):
@@ -110,18 +112,19 @@ def test_section_page_obligatoire(lect):
 
 
 def test_page_ou_ligne_d_un_titre_protegees(lect):
-    """`NO ACTION` : on ne supprime pas seule une page ou une ligne qui situe un titre."""
+    """On ne supprime pas seule une page ou une ligne qui situe un titre : la clé `NO ACTION` le refusait, et depuis
+    la migration 009 aucune page ni ligne ne part sans toute sa lecture."""
     lect.section(3, ligne_titre_id=None)
-    refuse(lect.cx, psycopg.errors.ForeignKeyViolation, "DELETE FROM page WHERE id = %s", (lect.pages[3],))
+    refuse(lect.cx, psycopg.errors.RaiseException, "DELETE FROM page WHERE id = %s", (lect.pages[3],))
     lect.page(4)
     lect.section(4, rang=2, numero="2", ligne_titre_id=lect.lignes[4])
-    refuse(lect.cx, psycopg.errors.ForeignKeyViolation, "DELETE FROM ligne WHERE id = %s", (lect.lignes[4],))
+    refuse(lect.cx, psycopg.errors.RaiseException, "DELETE FROM ligne WHERE id = %s", (lect.lignes[4],))
 
 
 def test_supprimer_la_lecture_efface_tout_d_un_coup(lect):
     """Sauf en supprimant toute la lecture : pages, lignes, sections et sommaire partent ensemble."""
-    s = lect.section(3)
-    lect.cx.execute("UPDATE section SET ligne_titre_id = %s WHERE id = %s", (lect.lignes[3], s))
+    lect.page(3)
+    s = lect.section(3, ligne_titre_id=lect.lignes[3])
     entree(lect.cx, lect.id, lect.lignes[3], section_id=s)
     lect.cx.execute("DELETE FROM lecture WHERE id = %s", (lect.id,))
     restes = lect.cx.execute("SELECT (SELECT count(*) FROM section), (SELECT count(*) FROM entree_sommaire),"
@@ -129,13 +132,15 @@ def test_supprimer_la_lecture_efface_tout_d_un_coup(lect):
     assert restes == (0, 0, 0)
 
 
-def test_supprimer_un_parent_efface_ses_enfants(lect):
+def test_supprimer_un_parent_seul_refuse_la_lecture_emporte_tout(lect):
+    """Migration 009 : une section ne part qu'avec toute sa lecture ; la lecture emporte tout le plan."""
     a = lect.section(1, rang=1, numero="1")
     b = lect.section(1, rang=1, numero="1.1", parent_id=a, y=200)
     lect.section(1, rang=1, numero="1.1.a", parent_id=b, y=300)
     lect.section(2, rang=2, numero="2")
-    lect.cx.execute("DELETE FROM section WHERE id = %s", (a,))
-    assert lect.cx.execute("SELECT array_agg(numero) FROM section").fetchone()[0] == ["2"]
+    refuse(lect.cx, psycopg.errors.RaiseException, "DELETE FROM section WHERE id = %s", (a,))
+    lect.cx.execute("DELETE FROM lecture WHERE id = %s", (lect.id,))
+    assert lect.cx.execute("SELECT count(*) FROM section").fetchone()[0] == 0
 
 
 # --- entree_sommaire --------------------------------------------------------------------------------------------
@@ -175,12 +180,14 @@ def test_une_entree_au_plus_par_section(lect):
         entree(lect.cx, lect.id, lect.lignes[2], rang=4, section_id=s)
 
 
-def test_supprimer_une_section_detache_l_entree(lect):
-    """`ON DELETE SET NULL` : l'entrée du sommaire reste, simplement non rattachée."""
+def test_rattachement_de_l_entree_fige(lect):
+    """Migration 009 : plus de `ON DELETE SET NULL` ; la section rattachée ne part pas seule, et le rattachement
+    d'origine ne se modifie pas (une correction s'ajoute dans `rattachement`)."""
     s = lect.section(2)
     i = entree(lect.cx, lect.id, lect.lignes[2], section_id=s)
-    lect.cx.execute("DELETE FROM section WHERE id = %s", (s,))
-    assert lect.cx.execute("SELECT section_id FROM entree_sommaire WHERE id = %s", (i,)).fetchone()[0] is None
+    refuse(lect.cx, psycopg.errors.RaiseException, "DELETE FROM section WHERE id = %s", (s,))
+    refuse(lect.cx, psycopg.errors.RaiseException, "UPDATE entree_sommaire SET section_id = NULL WHERE id = %s", (i,))
+    assert lect.cx.execute("SELECT section_id FROM entree_sommaire WHERE id = %s", (i,)).fetchone()[0] == s
 
 
 def test_entree_ligne_obligatoire_et_existante(lect):
@@ -192,9 +199,9 @@ def test_entree_ligne_obligatoire_et_existante(lect):
 
 def test_table_des_matieres(base_migree):
     """Un plan fictif : 1 (p. 2) > 1.1 (p. 2, plus bas) et 1.2 (p. 3) ; 2 (p. 5) > une annexe sans numéro (p. 6).
-    Les sections sont saisies dans le désordre ; seule la lecture active apparaît."""
+    Les sections sont saisies dans le désordre ; seule la lecture retenue apparaît."""
     cx = base_migree
-    lect = Lecture(cx)
+    lect = Lecture(cx, active=True)
     deux = lect.section(5, rang=2, numero="2", titre="Les exclusions", y=50)
     un = lect.section(2, rang=1, numero="1", titre="Les garanties", y=100, origine="signets")
     lect.section(3, rang=2, numero="1.2", titre="Le vol", parent_id=un, y=100)
@@ -222,7 +229,7 @@ def test_table_des_matieres(base_migree):
 
 
 def test_parent_avant_enfant_a_la_meme_hauteur(base_migree):
-    lect = Lecture(base_migree)
+    lect = Lecture(base_migree, active=True)
     un = lect.section(4, rang=1, numero="3", y=80)
     lect.section(4, rang=1, numero="3.1", parent_id=un, y=80)
     numeros = base_migree.execute("SELECT numero FROM table_des_matieres ORDER BY ordre").fetchall()
@@ -232,7 +239,7 @@ def test_parent_avant_enfant_a_la_meme_hauteur(base_migree):
 def test_section_suivante_en_haut_de_page(base_migree):
     """« À savoir » de SCHEMA.md : page_fin est la page où commence la suivante, sans correction, même si celle-ci
     commence tout en haut de sa page."""
-    lect = Lecture(base_migree)
+    lect = Lecture(base_migree, active=True)
     lect.section(2, rang=1, numero="1", y=500)
     lect.section(4, rang=2, numero="2", y=0)
     fins = base_migree.execute("SELECT numero, page_fin FROM table_des_matieres ORDER BY ordre").fetchall()

@@ -313,11 +313,14 @@ def test_marque_unique_par_ligne_nature_debut(une_ligne_reconnue):
         marque(cx, li, 0, 4, "gras")
 
 
-def test_marques_effacees_avec_leur_ligne(une_ligne_reconnue):
+def test_marques_effacees_avec_leur_lecture_seulement(une_ligne_reconnue):
+    """Migration 009 : une marque ne part qu'avec toute sa lecture ; la réponse d'outil, payée, reste."""
     cx, li = une_ligne_reconnue
     marque(cx, li)
-    cx.execute("DELETE FROM ligne WHERE id = %s", (li,))
-    assert compte(cx, "marque") == 0
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+        cx.execute("DELETE FROM marque")
+    cx.execute("DELETE FROM lecture")
+    assert (compte(cx, "marque"), compte(cx, "reponse_outil")) == (0, 1)
 
 
 # --- vue mise_en_forme -------------------------------------------------------------------------------------------

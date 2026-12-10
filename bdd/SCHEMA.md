@@ -6,7 +6,7 @@ Ce document est la spécification de la base. Chaque table y est décrite avant 
 
 | Couche | Ce qu'elle décrit | État |
 |---|---|---|
-| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois ; les contrôles de la lecture, le journal des rattachements et celui des activations | créée (migrations 000 à 005) ; 006, 007 et 008 écrites, pas encore appliquées ; 009 spécifiée (9 déc. 2026), pas encore écrite |
+| 1. Document | La forme des PDF : fichiers, lectures, pages, blocs, lignes, segments, cellules, plan, sommaire, renvois ; les contrôles de la lecture, le journal des rattachements et celui des activations | créée (migrations 000 à 005) ; 006, 007 et 008 écrites, pas encore appliquées ; 009 écrite (9 déc. 2026), pas encore appliquée |
 | 2. Métier | Le catalogue des risques, les clauses, leurs phrases et leurs embeddings, le vocabulaire et ses synonymes, les liens entre clauses et risques | à venir |
 | 3. Contrat client (fictif) | L'assuré, son édition des conditions générales, ses conditions particulières et ses avenants | à venir |
 | 4. Sinistres | La déclaration, les faits avec leur preuve, la décision | à venir |
@@ -79,7 +79,6 @@ erDiagram
         text methode "découpage, ordre, zones"
         timestamptz lu_le
         integer nb_pages_lues
-        boolean active "retirée par la migration 009"
         boolean avec_segments
     }
     page {
@@ -302,7 +301,6 @@ erDiagram
 | `methode` | `text` | `deux-passes-v1` | Les règles qui ont découpé les blocs, décidé de leur ordre et de leur zone, et choisi l'outil de chaque bloc. |
 | `lu_le` | `timestamptz` | `2026-12-02 14:06:12+01` | Date de la lecture. |
 | `nb_pages_lues` | `integer` | `48` | Nombre de pages que l'outil a réellement lues. |
-| `active` | `boolean` | `true` | La lecture qu'utilise la couche métier. **Retirée par la migration 009** : remplacée par le journal `activation`. |
 | `avec_segments` | `boolean` | `true` | La lecture a produit des segments (mise en forme) pour ses blocs de texte natif. |
 
 **Contraintes.**
@@ -312,17 +310,12 @@ erDiagram
 - `outil`, `version_outil`, `methode` : obligatoires, avec au moins un caractère visible.
 - `lu_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - `nb_pages_lues` : obligatoire, positif ou nul.
-- `active` : obligatoire, `false` par défaut.
 - `avec_segments` : obligatoire, `false` par défaut.
-- **Modifiée par la migration 009** (spécifiée, pas encore écrite) :
-  - la colonne `active` et l'index `lecture_une_active` sont retirés ; la lecture retenue se lit dans le journal `activation` (vue `lecture_retenue`, décision 32). Chaque lecture active avant 009 y reçoit une première inscription ;
-  - une unicité sur le couple (`id`, `document_id`) est ajoutée, pour que le journal vérifie qu'une lecture inscrite est bien une lecture de son document ;
-  - **toute modification d'une lecture est refusée**, sans exception (décision 31). La suppression d'une lecture inscrite au journal est refusée par la clé étrangère du journal.
-
-  Les lignes `active` et « Une seule lecture active » ci-dessous seront retirées quand 009 sera écrite.
-- **Une seule lecture active par document** : index unique partiel `CREATE UNIQUE INDEX lecture_une_active ON lecture (document_id) WHERE active;`.
-- **Index sur `document_id`** (`CREATE INDEX lecture_document_id ON lecture (document_id);`), selon la règle générale des clés étrangères (voir « Règles générales »). L'index partiel ci-dessus ne suffit pas : il ne couvre que les lectures actives.
-- **Contrôlé par le code d'insertion, pas par la base** (voir « Décisions ») : `nb_pages_lues` ne dépasse pas `document.nb_pages`, et une lecture incomplète n'est jamais active.
+- **Unique : (`id`, `document_id`)** (migration 009) : le journal `activation` s'en sert pour vérifier qu'une lecture inscrite est bien une lecture de son document.
+- **Index sur `document_id`** (`CREATE INDEX lecture_document_id ON lecture (document_id);`), selon la règle générale des clés étrangères (voir « Règles générales »). L'unicité ci-dessus commence par `id`, elle ne compte pas.
+- **Retirées par la migration 009** : la colonne `active` et l'index `lecture_une_active`. La lecture retenue se lit dans le journal `activation` (vue `lecture_retenue`, décision 32) ; chaque lecture active avant 009 y a reçu une première inscription.
+- **Refusé par la base** (décision 31) : toute modification d'une lecture, sans exception ; `TRUNCATE`. La suppression d'une lecture inscrite au journal est refusée par la clé étrangère du journal.
+- **Contrôlé par le code d'insertion, pas par la base** (voir « Décisions ») : `nb_pages_lues` ne dépasse pas `document.nb_pages`, et une lecture incomplète n'est jamais inscrite au journal `activation`.
 - **Contrôlé par le code d'insertion** : si `avec_segments` est vrai, chaque ligne d'un bloc `natif` a des segments ; s'il est faux, la lecture n'en a aucun. Une ligne d'un bloc `invisible` ou `reconnu` n'a jamais de segments. Tout autre cas est une anomalie.
 
 **Raison des choix.**
@@ -333,7 +326,7 @@ erDiagram
 - **`methode` à côté de l'outil** : un outil comme pdfplumber donne des caractères et leurs positions, mais ni zone (en-tête, corps, pied) ni ordre de lecture. Ce sont des règles du projet qui les décident. Le nom de la méthode (avec sa version) dit quelles règles ont produit les blocs : si on change de règle, les anciennes lectures restent compréhensibles. `methode` décrit aussi la mise en forme : comment `gras` et `italique` ont été obtenus (par exemple, déduits du nom de la police), et comment la couleur a été convertie en `#RRGGBB`. Elle décrit enfin le texte reconnu : comment l'outil de reconnaissance a été appelé, comment son texte a été découpé en lignes, et quel outil a donné la position de ces lignes.
 - **`avec_segments` explicite** : sans cette colonne, une lecture qui ne produit pas de segments et une lecture dont les segments ont été perdus se ressembleraient. La colonne dit ce qu'on doit trouver, et le code vérifie qu'on le trouve.
 - **`nb_pages_lues` à côté de `document.nb_pages`** : si l'outil s'arrête en route, la différence le montre (`nb_pages_lues < nb_pages`). On repère une lecture incomplète sans relire le texte.
-- **`active` et l'index unique partiel** : la couche métier doit savoir sans ambiguïté sur quelle lecture elle s'appuie. L'index rend impossible d'avoir deux lectures actives pour un même document. Il permet en revanche zéro lecture active, par exemple pendant qu'on compare deux outils.
+- ~~**`active` et l'index unique partiel**~~ (retirés par la migration 009) : la couche métier doit savoir sans ambiguïté sur quelle lecture elle s'appuie. C'est maintenant la dernière inscription du journal `activation` (une seule par définition) ; zéro lecture retenue reste possible, par exemple pendant qu'on compare deux outils.
 - **`ON DELETE RESTRICT` plutôt que `CASCADE`** : supprimer un document ne doit jamais effacer ses lectures, et ce qui en dépend, sans qu'on l'ait voulu.
 - **Désactiver plutôt que supprimer** (décision 32) : une ancienne lecture est la trace de ce qu'une ancienne version des règles produisait ; la supprimer effacerait de quoi comparer deux versions. On en retient une autre, par une nouvelle inscription au journal `activation`. Une lecture inscrite au moins une fois a servi : la base refuse de la supprimer. Une lecture ratée, jamais inscrite, peut encore être supprimée.
 
@@ -572,7 +565,7 @@ WHERE b.zone = 'corps';
 - Seules les lignes du **corps** sont numérotées : l'en-tête et le pied de page (« Conditions générales – page 7 ») ne comptent pas, comme dans une citation faite à la main. Leurs lignes restent dans la table `ligne`, mais n'apparaissent pas dans la vue.
 - Le numéro compte les lignes **enregistrées** : les lignes vides n'en ont pas. Il peut donc différer d'un comptage à l'œil sur le PDF.
 - Il dépend de la lecture : deux lectures d'une même page peuvent numéroter différemment. Une citation garde donc `ligne_id`, et le numéro ne sert qu'à l'affichage.
-- Si on veut la numérotation de la lecture active seulement, on filtre sur `lecture.active` (après la migration 009 : on joint la vue `lecture_retenue`).
+- Si on veut la numérotation de la lecture active seulement, on joint la vue `lecture_retenue`.
 
 ### Table `segment`
 
@@ -804,8 +797,7 @@ Pour `page_id` et `ligne_titre_id`, aucune option de suppression (`NO ACTION`) :
 - `titre` : obligatoire, avec au moins un caractère visible.
 - `page_annoncee` : facultative ; si elle est remplie, avec au moins un caractère visible.
 - `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`.
-- `section_id` : facultatif, clé étrangère vers `section(id)`, `ON DELETE SET NULL` ; **unique quand il est rempli** (une contrainte `UNIQUE` ordinaire, qui laisse passer plusieurs valeurs vides).
-- **Modifiée par la migration 009** (spécifiée, pas encore écrite) : la clé étrangère de `section_id` perd son `ON DELETE SET NULL` et n'a plus d'option de suppression (`NO ACTION`). La ligne ci-dessus sera mise à jour quand 009 sera écrite.
+- `section_id` : facultatif, clé étrangère vers `section(id)` (sans option de suppression depuis la migration 009, qui a retiré `ON DELETE SET NULL`) ; **unique quand il est rempli** (une contrainte `UNIQUE` ordinaire, qui laisse passer plusieurs valeurs vides). Vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`) : quand une lecture est supprimée, ses sections partent au premier niveau de la cascade, ses renvois au quatrième (lecture → page → bloc → ligne → renvoi) ; vérifiée tout de suite, la clé refuserait la suppression de la lecture entière.
 - **Refusé par la base** (décision 31, migration 009) : toute modification. `section_id` est le rattachement d'origine, trouvé par la lecture ; une correction s'ajoute dans `rattachement`, et la vue `rattachement_retenu` donne celui qui fait foi.
 - **Contrôlé par le code d'insertion** :
   - la ligne et la section appartiennent à la même lecture que l'entrée ;
@@ -854,8 +846,7 @@ Dans l'exemple, sur la ligne « dans les conditions prévues à l'article 4 », 
 - **Unique : (`ligne_id`, `debut`)**.
 - `cible_texte` : obligatoire, avec au moins un caractère visible.
 - `type_cible` : obligatoire, `CHECK (type_cible IN ('section', 'annexe', 'tableau', 'page', 'externe'))`.
-- `section_cible_id` : facultatif, clé étrangère vers `section(id)`, `ON DELETE SET NULL`.
-- **Modifiée par la migration 009** (spécifiée, pas encore écrite) : la clé étrangère de `section_cible_id` perd son `ON DELETE SET NULL` et n'a plus d'option de suppression (`NO ACTION`). La ligne ci-dessus sera mise à jour quand 009 sera écrite.
+- `section_cible_id` : facultatif, clé étrangère vers `section(id)` (sans option de suppression depuis la migration 009, qui a retiré `ON DELETE SET NULL`). Vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`) : quand une lecture est supprimée, ses sections partent au premier niveau de la cascade, ses renvois au quatrième (lecture → page → bloc → ligne → renvoi) ; vérifiée tout de suite, la clé refuserait la suppression de la lecture entière.
 - **Refusé par la base** (décision 31, migration 009) : toute modification. `section_cible_id` est le rattachement d'origine, trouvé par la lecture ; une correction s'ajoute dans `rattachement`, et la vue `rattachement_retenu` donne celui qui fait foi.
 - **Seuls les renvois vers une section ou une annexe peuvent viser une section du document** : `CHECK (section_cible_id IS NULL OR type_cible IN ('section', 'annexe'))`.
 - `origine` : obligatoire, `CHECK (origine IN ('lien_pdf', 'numerotation', 'llm', 'manuel'))`.
@@ -879,7 +870,7 @@ Dans l'exemple, sur la ligne « dans les conditions prévues à l'article 4 », 
 
 ### Vue `table_des_matieres`
 
-**Rôle.** Le plan de chaque document, prêt à lire : une ligne par section de la **lecture active** de chaque document, avec son niveau, son chemin dans le plan, ses pages de début et de fin, et la page annoncée par le sommaire.
+**Rôle.** Le plan de chaque document, prêt à lire : une ligne par section de la **lecture retenue** de chaque document (vue `lecture_retenue`), avec son niveau, son chemin dans le plan, ses pages de début et de fin, et la page annoncée par le sommaire.
 
 ```sql
 CREATE VIEW table_des_matieres AS
@@ -920,14 +911,16 @@ SELECT d.id          AS document_id,
        s.origine,
        e.page_annoncee
 FROM section s
-JOIN lecture  l ON l.id = s.lecture_id AND l.active
+JOIN lecture_retenue r ON r.lecture_id = s.lecture_id
+JOIN lecture  l ON l.id = s.lecture_id
 JOIN document d ON d.id = l.document_id
 JOIN arbre    a ON a.id = s.id
 JOIN ordonne  o ON o.id = s.id
-LEFT JOIN entree_sommaire e ON e.section_id = s.id;
+LEFT JOIN rattachement_retenu rr ON rr.sorte = 'entree_sommaire' AND rr.section_id = s.id
+LEFT JOIN entree_sommaire e ON e.id = rr.element_id;
 ```
 
-**Modifiée par la migration 009** (spécifiée, pas encore écrite) : la vue est recréée avec `JOIN lecture_retenue r ON r.lecture_id = s.lecture_id` à la place de `JOIN lecture l ON l.id = s.lecture_id AND l.active` (la lecture reste jointe pour `nb_pages_lues`), et la page annoncée vient du rattachement qui fait foi (vue `rattachement_retenu`) plutôt que de `entree_sommaire.section_id`. Elle montre alors le plan de la lecture retenue de chaque document.
+**Recréée par la migration 009** : la vue est recréée avec `JOIN lecture_retenue r ON r.lecture_id = s.lecture_id` à la place de `JOIN lecture l ON l.id = s.lecture_id AND l.active` (version de la migration 004) (la lecture reste jointe pour `nb_pages_lues`), et la page annoncée vient du rattachement qui fait foi (vue `rattachement_retenu`) plutôt que de `entree_sommaire.section_id`. Elle montre alors le plan de la lecture retenue de chaque document.
 
 **Comment les colonnes calculées sont obtenues.**
 
@@ -935,7 +928,7 @@ LEFT JOIN entree_sommaire e ON e.section_id = s.id;
 - **`chemin_numeros`, `chemin_titres`** : les numéros (ou titres) des ancêtres puis de la section, séparés par « › » (« 2 › 2.4 › 2.4-c »). Une section sans numéro est sautée dans `chemin_numeros`, parce que `array_to_string` ignore les valeurs vides.
 - **`ordre`** : la place de la section dans le document, en lisant les titres de page en page, de haut en bas. Si deux titres sont à la même hauteur, le parent passe avant l'enfant.
 - **`page_fin`** : la page où commence la section suivante **de même niveau ou de niveau supérieur**. Les sous-sections font donc partie de leur section : l'article 2.4 s'étend sur 2.4-a, 2.4-b, 2.4-c. Pour la dernière section, c'est la dernière page lue.
-- **`page_annoncee`** : vient de l'entrée du sommaire rattachée à la section, s'il y en a une.
+- **`page_annoncee`** : vient de l'entrée du sommaire rattachée à la section, s'il y en a une, selon le rattachement qui fait foi (vue `rattachement_retenu`).
 
 **À savoir.** `page_fin` est la page où **commence** la section suivante, sans correction. Si celle-ci commence tout en haut d'une page, la section courante a en fait fini à la page d'avant. La vue ne le corrige pas : il faudrait un seuil arbitraire (« moins de 10 % de la hauteur »), et elle ne lit pas les lignes. C'est un choix de simplicité.
 
@@ -1045,7 +1038,7 @@ Supprimer seule une ligne de texte, une case ou une section, la lecture restant,
 - `entree_sommaire_id` : facultatif, clé étrangère vers `entree_sommaire(id)`, `ON DELETE CASCADE`.
 - `renvoi_id` : facultatif, clé étrangère vers `renvoi(id)`, `ON DELETE CASCADE`.
 - **Exactement un élément** : `CHECK (num_nonnulls(entree_sommaire_id, renvoi_id) = 1)`.
-- `section_id` : facultatif, clé étrangère vers `section(id)`.
+- `section_id` : facultatif, clé étrangère vers `section(id)`, vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`), comme `renvoi.section_cible_id`.
 - `raison`, `decide_par` : obligatoires, avec au moins un caractère visible.
 - `fait_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - **Index** sur chacune des trois clés étrangères.
@@ -1152,7 +1145,8 @@ WHERE lecture_id IS NOT NULL;
 **Contraintes.**
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
-- `controle_document_id` : obligatoire, clé étrangère vers `controle_document(id)`, `ON DELETE RESTRICT`. Obligatoire tant qu'il n'y a qu'une table de contrôles ; quand `controle_metier` viendra, les deux deviendront facultatives, avec `CHECK (num_nonnulls(controle_document_id, controle_metier_id) = 1)`.
+- `controle_document_id` : obligatoire, clé étrangère vers `controle_document(id)`, `ON DELETE RESTRICT`.
+- **Quand `controle_metier` viendra** : `controle_document_id` deviendra facultative, comme la nouvelle colonne `controle_metier_id`, avec `CHECK (num_nonnulls(controle_document_id, controle_metier_id) = 1)`. D'ici là, la colonne reste obligatoire : il n'y a qu'une table de contrôles.
 - `decision` : obligatoire, `CHECK (decision IN ('juste', 'erreur_corrigee', 'erreur_ecartee'))`.
 - `raison`, `relecteur` : obligatoires, avec au moins un caractère visible.
 - `correction` : facultative ; si elle est remplie, avec au moins un caractère visible.
@@ -1206,7 +1200,7 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | `006_document_natif.sql` | `document` : colonnes `producteur`, `createur`, `chiffre` | écrite |
 | `007_bloc_source.sql` | `bloc` : colonnes `outil`, `version_outil`, `source_texte` | écrite |
 | `008_reponse_marque.sql` | `reponse_outil`, `marque`, vue `mise_en_forme` ; `bloc` : colonne `reponse_outil_id` | écrite |
-| `009_controle_relecture.sql` | `activation`, vue `lecture_retenue` ; `lecture` : colonne `active` et index `lecture_une_active` retirés, unicité (`id`, `document_id`) ; la vue du plan (`table_des_matieres`, créée par 004) recréée ; `bloc` : colonne `regle_aiguillage` ; `entree_sommaire.section_id` et `renvoi.section_cible_id` sans `SET NULL` ; `controle_document`, `rattachement`, vue `rattachement_retenu`, `relecture` ; déclencheurs « une lecture ne change plus » | spécifiée, à écrire |
+| `009_controle_relecture.sql` | `activation`, vue `lecture_retenue` ; `lecture` : colonne `active` et index `lecture_une_active` retirés, unicité (`id`, `document_id`) ; la vue du plan (`table_des_matieres`, créée par 004) recréée ; `bloc` : colonne `regle_aiguillage` ; `entree_sommaire.section_id` et `renvoi.section_cible_id` sans `SET NULL` ; `controle_document`, `rattachement`, vue `rattachement_retenu`, `relecture` ; déclencheurs « une lecture ne change plus » | écrite |
 
 **Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
 
@@ -1222,7 +1216,7 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 ## Décisions
 
 1. **`nb_pages_lues` ≤ `document.nb_pages`** : contrôlé par le code d'insertion. Une contrainte `CHECK` ne peut pas comparer deux tables ; un déclencheur (trigger) le pourrait, mais ajouterait une logique cachée dans la base. À revoir si d'autres outils que le code écrivent dans la base.
-2. **Une lecture incomplète n'est jamais active** (`nb_pages_lues < nb_pages` interdit avec `active = true`) : contrôlé par le code, pour la même raison. Après la migration 009 : une lecture incomplète n'est jamais inscrite au journal `activation`.
+2. **Une lecture incomplète n'est jamais active** (`nb_pages_lues < nb_pages` interdit avec `active = true`) : contrôlé par le code, pour la même raison. Depuis la migration 009 : une lecture incomplète n'est jamais inscrite au journal `activation`.
 3. **Relire avec le même outil et la même version est permis** : pas de contrainte unique sur (`document_id`, `outil`, `version_outil`) ; `lu_le` distingue les lectures.
 4. **Suppression** : `RESTRICT` entre `document` et `lecture` ; `CASCADE` de `lecture` vers `page` et de `page` vers `bloc`, car pages et blocs font partie d'une lecture. Les tables métier pointeront vers la couche document avec `RESTRICT`, pour qu'on ne puisse pas supprimer une lecture dont la couche métier se sert.
 5. **Contenu des blocs** : le texte dans la table `ligne` ; les cases de tableau dans la table `cellule` ; rien pour les images.

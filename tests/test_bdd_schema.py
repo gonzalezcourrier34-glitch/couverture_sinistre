@@ -148,8 +148,8 @@ def test_un_ecart_est_detecte(base_test, tmp_path):
                    .replace("nom_fichier   text NOT NULL", "nom_fichier   text")        # devenu facultatif
                    .replace("CHECK (nb_pages > 0)", "")                                 # contrôle oublié
                    .replace("ON DELETE RESTRICT", "ON DELETE CASCADE")                  # mauvaise suppression
-                   .replace("active        boolean NOT NULL DEFAULT false",
-                            "active        boolean NOT NULL")                           # défaut oublié
+                   .replace("avec_segments boolean NOT NULL DEFAULT false",
+                            "avec_segments boolean NOT NULL")                           # défaut oublié
                    .replace("CREATE INDEX lecture_document_id", "-- CREATE INDEX lecture_document_id"))  # index oublié
     assert fausse != juste
     (tmp_path / "001_document_lecture.sql").write_text(fausse, encoding="utf-8")
@@ -161,7 +161,7 @@ def test_un_ecart_est_detecte(base_test, tmp_path):
     assert "document.nom_fichier : facultatif" in ecarts
     assert "document.nb_pages : aucun CHECK" in ecarts
     assert "'CASCADE'" in ecarts
-    assert "lecture.active : pas de valeur par défaut" in ecarts
+    assert "lecture.avec_segments : pas de valeur par défaut" in ecarts
     assert "lecture.document_id : clé étrangère sans index" in ecarts
 
 

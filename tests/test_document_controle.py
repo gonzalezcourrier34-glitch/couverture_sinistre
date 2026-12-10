@@ -26,10 +26,10 @@ def ligne(texte=TEXTE, y=120.0, segments=None):
                     [seg(0, len(texte))] if segments is None else segments)
 
 
-def bloc(type_bloc, rect, source="natif", outil="pymupdf", version="2.2", **champs):
+def bloc(type_bloc, rect, source="natif", outil="pymupdf", version="2.2", aiguillage="essai", **champs):
     """Un bloc de test lu par PyMuPDF dans le texte natif (aucune source pour une image)."""
     return BlocLu(type_bloc, champs.pop("zone", "corps"), rect, outil=outil, version_outil=version,
-                  source_texte=None if type_bloc == "image" else source, **champs)
+                  source_texte=None if type_bloc == "image" else source, regle_aiguillage=aiguillage, **champs)
 
 
 def bloc_texte(*lignes, zone="corps", source="natif"):
@@ -294,7 +294,7 @@ def test_pdf_protege_accepte():
 
 # --- outil et source de chaque bloc -----------------------------------------------------------------------------
 
-@pytest.mark.parametrize("nom", ["outil", "version_outil"])
+@pytest.mark.parametrize("nom", ["outil", "version_outil", "regle_aiguillage"])
 @pytest.mark.parametrize("valeur", ["", " ", "a\x00b", None])
 def test_outil_du_bloc(nom, valeur):
     b = bloc_texte()
@@ -303,11 +303,14 @@ def test_outil_du_bloc(nom, valeur):
 
 
 def test_outil_et_source_obligatoires():
-    """Un lecteur ne peut pas oublier de dire qui a lu le bloc ni d'où vient son texte."""
+    """Un lecteur ne peut pas oublier de dire qui a lu le bloc, d'où vient son texte, ni quelle branche de la règle
+    d'aiguillage a décidé de son type."""
     with pytest.raises(TypeError):
-        BlocLu("texte", "corps", Rectangle(0, 0, 1, 1), outil="pymupdf", version_outil="2.2")
+        BlocLu("texte", "corps", Rectangle(0, 0, 1, 1), outil="pymupdf", version_outil="2.2", regle_aiguillage="r")
     with pytest.raises(TypeError):
-        BlocLu("texte", "corps", Rectangle(0, 0, 1, 1), source_texte="natif")
+        BlocLu("texte", "corps", Rectangle(0, 0, 1, 1), source_texte="natif", regle_aiguillage="r")
+    with pytest.raises(TypeError):
+        BlocLu("texte", "corps", Rectangle(0, 0, 1, 1), outil="pymupdf", version_outil="2.2", source_texte="natif")
 
 
 def test_source_inconnue():
