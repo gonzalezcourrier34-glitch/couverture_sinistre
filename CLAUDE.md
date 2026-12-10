@@ -62,6 +62,7 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 - Toujours utiliser uv (`uv add`, `uv run`…), jamais pip.
 - Avant tout appel payant à Mistral : annoncer une estimation du coût et attendre l'accord.
 - Mesures : les critères sont écrits avant de mesurer ; un jeu de cas déjà vu ne sert pas de mesure.
+- **Vérification indépendante** : un résultat important (liste fermée dans `docs/VERIFICATIONS.md` : mesure, migration, erreur corrigée, consigne ou règle mise en service, correction d'une vérité verrouillée, règle d'architecture) n'est présenté comme acquis qu'après une vérification notée dans ce registre. La liste exacte des fichiers envoyés au vérificateur est montrée à Stéphane avant l'envoi ; pour une mesure, le vérificateur écrit son propre calcul. Un résultat important pas encore vérifié est inscrit dans le registre, partie « Sans vérification ».
 - Pas de rustine : corriger la cause, de façon générale.
 - Le site v4 est arrêté depuis le 5 déc. 2026 (application Azure `couverture-demo` désactivée, rien d'effacé) et archivé sous l'étiquette Git `v4-archive` ; aucune mise en ligne de la refonte sans l'accord de Stéphane. Sur Azure, ne jamais toucher au groupe `sortiria-rg` ni à `sortiria-api` (un autre projet, en ligne).
 - Ne jamais versionner les PDF des assureurs.

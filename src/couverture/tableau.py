@@ -13,6 +13,8 @@ commite (Git montre son évolution d'une étape à l'autre). Aucun appel payant 
 - **Coût Mistral** : le dernier relevé de la console noté par Stéphane dans `docs/couts_mistral.md`, et le total du
   journal des analyses (qui ne compte ni les bancs ni les passes `juger`).
 - **Erreurs connues** : comptées dans `docs/ERREURS_CONNUES.md`, liste validée par Stéphane.
+- **Vérifications indépendantes** : le registre de `docs/VERIFICATIONS.md` (closes, en cours) et sa partie « Sans
+  vérification » (résultats importants à vérifier, exemptés).
 """
 
 from __future__ import annotations
@@ -42,6 +44,7 @@ RELEVE_TESTS = DOCS / "tableau" / "tests.json"
 COUTS = DOCS / "couts_mistral.md"
 ERREURS = DOCS / "ERREURS_CONNUES.md"
 METRIQUES = DOCS / "METRIQUES.md"
+VERIFICATIONS = DOCS / "VERIFICATIONS.md"
 
 
 def _git(*args: str) -> str:
@@ -205,6 +208,32 @@ def erreurs(chemin: Path = ERREURS) -> list[dict[str, str]]:
     return resultat
 
 
+def verifications(chemin: Path = VERIFICATIONS) -> dict | None:
+    """Le registre des vérifications indépendantes : les états des vérifications (tableau dont l'en-tête a « N° » et
+    « État ») et les résultats de la partie « ## Sans vérification » (résultat important, état). None si le fichier
+    manque."""
+    if not chemin.exists():
+        return None
+    registre, sans, partie, colonnes = [], [], "", None
+    for ligne in chemin.read_text(encoding="utf-8").splitlines():
+        if ligne.startswith("## "):
+            partie, colonnes = ligne[3:].strip(), None
+            continue
+        if not ligne.startswith("|"):
+            colonnes = None
+            continue
+        cellules = [c.strip() for c in ligne.strip().strip("|").split("|")]
+        if colonnes is None:
+            colonnes = {nom.lower(): i for i, nom in enumerate(cellules)}
+        elif not all(re.fullmatch(r":?-+:?", c) for c in cellules):
+            etat = cellules[colonnes["état"]].lower() if "état" in colonnes else "?"
+            if partie.lower().startswith("sans vérification") and "résultat important" in colonnes:
+                sans.append({"resultat": cellules[colonnes["résultat important"]], "etat": etat})
+            elif "n°" in colonnes and "état" in colonnes:
+                registre.append({"numero": cellules[colonnes["n°"]], "etat": etat})
+    return {"registre": registre, "sans": sans}
+
+
 # --- le tableau ------------------------------------------------------------------------------------------------------
 
 def lire_releve_tests(chemin: Path = RELEVE_TESTS) -> dict | None:
@@ -212,7 +241,8 @@ def lire_releve_tests(chemin: Path = RELEVE_TESTS) -> dict | None:
 
 
 def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str], console: list[str] | None,
-            journal: tuple[int, float], erreurs_connues: list[dict[str, str]], code: str, date: str) -> str:
+            journal: tuple[int, float], erreurs_connues: list[dict[str, str]], code: str, date: str,
+            verifs: dict | None = None) -> str:
     """Le texte du tableau de bord."""
     l = ["# Tableau de bord", "",
          f"Généré par `couverture tableau` le {date}, code `{code}`. **Ne pas modifier à la main** : régénérer.", ""]
@@ -249,6 +279,17 @@ def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str], cons
                      + f" | {sum(e['etat'] == 'corrigée' for e in ici)} |")
     else:
         l += ["Aucune erreur inscrite dans `docs/ERREURS_CONNUES.md`."]
+    l += ["", "## Vérifications indépendantes", ""]
+    if verifs is None:
+        l += ["Registre `docs/VERIFICATIONS.md` absent."]
+    else:
+        reg, sans = verifs["registre"], verifs["sans"]
+        a_verifier = [s for s in sans if s["etat"].startswith("à vérifier")]
+        l += [f"Dans `docs/VERIFICATIONS.md` : {sum(r['etat'].startswith('close') for r in reg)} close(s), "
+              f"{sum(r['etat'].startswith('en cours') for r in reg)} en cours. Résultats importants sans vérification : "
+              f"**{len(a_verifier)} à vérifier**, {sum(s['etat'].startswith('exempté') for s in sans)} exempté(s)."]
+        if a_verifier:
+            l += [""] + [f"- {s['resultat']}" for s in a_verifier]
     return "\n".join(l) + "\n"
 
 
@@ -256,6 +297,6 @@ def ecrire(chemin_base: Path, avec_base: bool = True) -> str:
     """Relève tout ce qui est rapide, écrit `docs/TABLEAU_DE_BORD.md` et rend son texte."""
     texte = rediger(lire_releve_tests(), garde_fous(avec_base), mesures(), dernier_releve_console(),
                     cout_du_journal(chemin_base), erreurs(), version_du_code(),
-                    datetime.now().isoformat(sep=" ", timespec="minutes"))
+                    datetime.now().isoformat(sep=" ", timespec="minutes"), verifications())
     TABLEAU.write_text(texte, encoding="utf-8", newline="\n")
     return texte

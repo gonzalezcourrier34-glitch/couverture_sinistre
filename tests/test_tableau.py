@@ -115,6 +115,52 @@ def test_rediger_complet():
     assert "| Refonte | 1 | 1 | 0 | 0 | 0 |" in texte and "| v4 | 2 | 1 | 0 | 1 | 1 |" in texte
 
 
+def _registre(f):
+    """Un registre fabriqué : deux vérifications, puis la partie « Sans vérification », puis le détail d'une
+    vérification avec un tableau d'écarts (qui ne doit pas être compté)."""
+    f.write_text("\n".join([
+        "# Vérifications", "", "Règles.", "",
+        "| N° | Date | Résultat vérifié | Vérificateur | Verdict | Décision de Stéphane | État |",
+        "|---|---|---|---|---|---|---|",
+        "| 1 | 10 déc. | a | x | y | z | close |",
+        "| 2 | 11 déc. | b | x | y | z | En cours |", "",
+        "## Sans vérification", "", "Texte.", "",
+        "| Date | Résultat important | Catégorie | Pourquoi | État |", "|---|---|---|---|---|",
+        "| 10 déc. | Migrations 006 à 009 | migration | p | à vérifier |",
+        "| 10 déc. | Garde-fou | règle d'architecture | p | exempté par Stéphane : raison |",
+        "| 10 déc. | Mesure v3 | mesure | p | vérifié (n° 1) |", "",
+        "## N° 1 : détail", "",
+        "| Écart | Constat | Qui avait raison | Décision de Stéphane |", "|---|---|---|---|",
+        "| e | c | q | d |", ""]), encoding="utf-8")
+
+
+def test_verifications_lues(tmp_path):
+    f = tmp_path / "VERIFICATIONS.md"
+    _registre(f)
+    v = tb.verifications(f)
+    assert v["registre"] == [{"numero": "1", "etat": "close"}, {"numero": "2", "etat": "en cours"}]
+    assert [s["etat"].split()[0] for s in v["sans"]] == ["à", "exempté", "vérifié"]
+    assert v["sans"][0]["resultat"] == "Migrations 006 à 009"
+    assert tb.verifications(tmp_path / "absent.md") is None
+
+
+def test_rediger_compte_les_verifications(tmp_path):
+    f = tmp_path / "VERIFICATIONS.md"
+    _registre(f)
+    texte = tb.rediger(None, [], [], None, (0, 0.0), [], "abc1234", "2026-12-10 18:00", tb.verifications(f))
+    assert "1 close(s), 1 en cours" in texte
+    assert "**1 à vérifier**, 1 exempté(s)" in texte
+    assert "- Migrations 006 à 009" in texte and "- Garde-fou" not in texte
+    absent = tb.rediger(None, [], [], None, (0, 0.0), [], "abc1234", "2026-12-10 18:00", None)
+    assert "Registre `docs/VERIFICATIONS.md` absent." in absent
+
+
+def test_registre_du_projet_lu():
+    """Le vrai registre se lit : au moins la vérification n° 1, close."""
+    v = tb.verifications()
+    assert v is not None and {"numero": "1", "etat": "close"} in v["registre"]
+
+
 def test_fichiers_tenus_par_stephane_lisibles():
     """Les deux fichiers créés vides se lisent sans erreur."""
     assert tb.dernier_releve_console() is None or len(tb.dernier_releve_console()) == 3

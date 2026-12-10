@@ -1,14 +1,14 @@
 {
-  "date": "2026-12-10T13:37",
-  "code": "fa3be6d + modifications",
+  "date": "2026-12-10T16:58",
+  "code": "f167c3e + modifications",
   "tests": {
-    "reussis": 1077,
+    "reussis": 1080,
     "echoues": 0,
     "sautes": 1,
-    "duree_s": 310
+    "duree_s": 317
   },
   "couverture": {
-    "total": 87.1,
+    "total": 87.2,
     "paquets": {
       "analyse": 95.5,
       "api": 91.9,
@@ -25,7 +25,7 @@
       "progression": 51.0,
       "redaction": 91.8,
       "schema_base": 98.6,
-      "tableau": 83.4,
+      "tableau": 86.0,
       "texte": 100.0
     }
   }

@@ -26,6 +26,18 @@ chiffres sont là pour la compenser.
 |---|---|---|---|---|---|---|
 | 1 | 10 déc. 2026 | Mesure v3 de l'extraction (9 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet | 64 verdicts sur 64 identiques ; 2 écarts de chiffres, 1 ambiguïté des critères ; la vérité a 1 fusion manquante et 31 fautes de saisie (recalcul indicatif, vérifié : 4 verdicts de L changent) | voir n° 1 | close |
 
+## Sans vérification
+
+Résultats importants pas encore vérifiés. Tenue comme les erreurs connues : Claude propose une ligne, Stéphane décide si
+elle entre. État : « à vérifier », « vérifié (n° X) » ou « exempté par Stéphane », avec la raison. Le tableau de bord
+les compte.
+
+| Date | Résultat important | Catégorie | Pourquoi | État |
+|---|---|---|---|---|
+| 10 déc. 2026 | Migrations 006 à 009 appliquées à la vraie base | migration | appliquées avant la règle ; vérification après coup de la 009 déjà prévue | à vérifier |
+| 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
+| avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
+
 ## N° 1 : mesure v3 (9 déc. 2026)
 
 **Vérificateur** : une session Claude Code lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-mesure-v3`,
