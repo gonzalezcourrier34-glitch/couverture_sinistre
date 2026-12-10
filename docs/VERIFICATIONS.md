@@ -24,7 +24,7 @@ chiffres sont là pour la compenser.
 
 | N° | Date | Résultat vérifié | Vérificateur | Verdict | Décision de Stéphane | État |
 |---|---|---|---|---|---|---|
-| 1 | 10 déc. 2026 | Mesure v3 de l'extraction (9 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet | 64 verdicts sur 64 identiques ; 2 écarts de chiffres, 1 ambiguïté des critères ; la vérité a 1 fusion manquante et 31 fautes de saisie (recalcul indicatif, non vérifié : 4 verdicts de L changeraient) | voir n° 1 | en cours |
+| 1 | 10 déc. 2026 | Mesure v3 de l'extraction (9 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet | 64 verdicts sur 64 identiques ; 2 écarts de chiffres, 1 ambiguïté des critères ; la vérité a 1 fusion manquante et 31 fautes de saisie (recalcul indicatif, vérifié : 4 verdicts de L changent) | voir n° 1 | close |
 
 ## N° 1 : mesure v3 (9 déc. 2026)
 
@@ -59,7 +59,7 @@ verdicts, la sortie.
 | Fusion 2.2 à 2.4 de F-13 | absente de la vérité et des deux lectures de M1 | la vérité est incomplète | rendue comme une limite (précision 16), pas d'erratum |
 | `figure_title` (F-71) | Claude le compte comme titre ; le relecteur non | le relecteur | c'est une légende : M2 a 12 faux titres, non 13 |
 | Rien rendu / mal rendu (C, T) | mêmes totaux, répartition différente (103 cases de C : « rien rendu » pour Claude, « mal rendu » pour le relecteur ; l'inverse pour une partie des titres de T) | ambiguïté des critères | règle commune, tirée des critères : rien rendu = l'outil n'a pas vu ; mal rendu = il l'a vue mais la rend mal. C : lecture du relecteur (9 / 34, 11 / 26, 11 / 27) ; T : lecture de Claude. Vu sur D-21, F-90, B-2 |
-| Fautes de saisie de la vérité (signal du relecteur) | 31 textes (18 lignes, 6 cases, 7 titres) où les quatre outils rendent le même texte et où seule la vérité diffère | la vérité | confirmées une à une par Stéphane ; rendues comme une limite (précision 16) ; recalcul indicatif, biaisé en faveur des outils (vérité corrigée dans un seul sens), fait par Claude seul : L en N3 passerait d'échec à réussite pour les quatre outils ; recalcul par le relecteur demandé |
+| Fautes de saisie de la vérité (signal du relecteur) | 31 textes (18 lignes, 6 cases, 7 titres) où les quatre outils rendent le même texte et où seule la vérité diffère | la vérité | confirmées une à une par Stéphane ; rendues comme une limite (précision 16) ; recalcul indicatif, biaisé en faveur des outils (vérité corrigée dans un seul sens), refait par le relecteur avec son propre calcul : mêmes changements (44 valeurs sur 44 hors répartition rien rendu / mal rendu, déjà tranchée) ; L en N3 passe d'échec à réussite pour les quatre outils ; la consigne reçue portait encore le chiffre 28 |
 
 **Tirage de Stéphane** (graine 20261210, univers de 332 éléments outil × page × mesure) :
 
@@ -68,6 +68,16 @@ verdicts, la sortie.
 3. M3, E-98, O : vu ; chiffres justes (les 3 caractères d'écart sont des fautes de la vérité) ;
 4. M1-max, I-47, L : vu ; chiffres justes ;
 5. M3, A-11, L : vu ; chiffres justes (les 5 caractères d'écart sont des fautes de la vérité).
+
+**Recalcul indicatif par le relecteur** (10 déc., dossier `C:\Users\gonza\Foyer\verification-mesure-v3-recalcul`,
+liste validée par Stéphane ; `tirage_stephane\` et les résultats de Claude non envoyés) : les 16 fichiers de la
+vérification n° 1, identiques (mêmes empreintes, dont son `calcul_verification.py` `589175bdc5ed2e37` et son
+`choix_verification.md` `a4c67b76d95c4345`), plus `verite-corrigee-indicative.prive.json` `ff820efa7762f4ff` et
+`corrections.json` `85bb13a0ae9e08ed` (35 champs, sans chiffre du recalcul de Claude). Le relecteur a vérifié que la
+copie ne diffère de la vérité verrouillée que par ces 35 champs, et que chaque texte remplacé est rendu tel quel par
+les quatre outils (35 sur 35). Il a ajouté un mode `--indicatif` à son calcul (contrôle du verrou désactivé et noté
+dans sa sortie) ; relancé sur la vérité verrouillée, son calcul redonne ses résultats de la vérification n° 1. Il
+compte 32 éléments touchés pour 31 fautes : une case qui dépend d'un en-tête corrigé est touchée sans être une faute.
 
 **Signal du relecteur, examiné** : les lignes fausses chez les quatre outils à chaque niveau étaient toutes des fautes
 de la vérité ; parmi les cases ratées par les quatre en N3, 3 le sont aussi. Voir la ligne « Fautes de saisie »

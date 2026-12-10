@@ -23,7 +23,7 @@ compte les erreurs par rubrique, par gravité et par état (premier mot de la co
 | N° | Constat | Erreur | Gravité | Source | État |
 |---|---|---|---|---|---|
 | 8 | 18 nov. 2026 | Les réponses du golden set sont proposées, pas validées : les mesures qui s'y appuient reposent sur des réponses que personne du métier n'a relues | haute | `docs/METRIQUES.md`, partie 8, point 2 | ouverte |
-| 11 | 10 déc. 2026 | La vérité de la mesure v3 contient au moins 31 fautes de saisie (18 lignes, 6 cases, 7 titres) et omet une fusion (F-13) : des écarts de la vérité sont comptés comme des erreurs des outils ; L en N3 pourrait être rendu en échec à tort pour les quatre outils (recalcul indicatif, non vérifié) | haute | `docs/VERIFICATIONS.md`, n° 1 | ouverte : rendue comme une limite de la v3 (précision 16), non corrigeable |
+| 11 | 10 déc. 2026 | La vérité de la mesure v3 contient au moins 31 fautes de saisie (18 lignes, 6 cases, 7 titres) et omet une fusion (F-13) : des écarts de la vérité sont comptés comme des erreurs des outils ; L en N3 pourrait être rendu en échec à tort pour les quatre outils (recalcul indicatif, vérifié par le relecteur) | haute | `docs/VERIFICATIONS.md`, n° 1 | ouverte : rendue comme une limite de la v3 (précision 16), non corrigeable |
 | 9 | 10 déc. 2026 | Le coût des bancs et des passes `juger` n'est gardé nulle part : le journal ne compte que les analyses | moyenne | premier tableau de bord | ouverte |
 
 ## v4 (archivée) : leçons pour la couche métier
