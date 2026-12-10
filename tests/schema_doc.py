@@ -26,7 +26,7 @@ CONTROLE = re.compile(r"non vide|positi|au moins|CHECK|caractère visible|exacte
 TYPE_CHAR = re.compile(r"char\((\d+)\)")
 TYPES = {"bigint": "bigint", "integer": "integer", "text": "text", "boolean": "boolean",
          "double precision": "double precision", "timestamptz": "timestamp with time zone", "jsonb": "jsonb",
-         "numeric": "numeric"}
+         "numeric": "numeric", "xid8": "xid8"}
 
 
 @dataclass

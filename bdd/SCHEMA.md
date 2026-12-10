@@ -271,6 +271,7 @@ erDiagram
 - `producteur`, `createur` : facultatifs ; s'ils sont remplis, avec au moins un caractère visible (`CHECK (producteur ~ '\S')`, de même pour `createur`).
 - `chiffre` : obligatoire, `false` par défaut.
 - `ajoute_le` : obligatoire, vaut par défaut l'heure d'insertion (`DEFAULT now()`).
+- **Refusé par la base** (**migration 010**, décision 38) : toute modification et `TRUNCATE`. Toutes les colonnes sont lues dans le fichier ou datées à son entrée : aucune n'a de raison de changer. Une suppression reste permise seulement si aucune lecture ni réponse ne s'y rattache (clés étrangères `RESTRICT`). Une valeur fausse se corrige par l'issue de secours (« Une lecture ne change plus »).
 - **Ajoutées par la migration 006** : `producteur`, `createur` et `chiffre`.
 - **Contrôlé par le code d'insertion** :
   - un producteur ou un créateur vide ou fait d'espaces est enregistré `NULL` ; le caractère nul est retiré (PostgreSQL le refuse dans un `text`) ;
@@ -302,6 +303,7 @@ erDiagram
 | `lu_le` | `timestamptz` | `2026-12-02 14:06:12+01` | Date de la lecture. |
 | `nb_pages_lues` | `integer` | `48` | Nombre de pages que l'outil a réellement lues. |
 | `avec_segments` | `boolean` | `true` | La lecture a produit des segments (mise en forme) pour ses blocs de texte natif. |
+| `transaction` | `xid8` | `1234567` | La transaction qui a créé la lecture (**migration 010**, décision 38). Remplie par la base, quelle que soit la valeur fournie. |
 
 **Contraintes.**
 
@@ -310,6 +312,8 @@ erDiagram
 - `outil`, `version_outil`, `methode` : obligatoires, avec au moins un caractère visible.
 - `lu_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - `nb_pages_lues` : obligatoire, positif ou nul.
+- **Ajoutée par la migration 010** : `transaction`.
+- `transaction` : obligatoire ; un déclencheur `BEFORE INSERT` y écrit `pg_current_xact_id()`, en remplaçant toute valeur fournie. Comme une lecture ne se modifie plus (décision 31), elle ne change jamais. Elle sert à refuser tout ajout à une lecture déjà enregistrée (décision 38).
 - `avec_segments` : obligatoire, `false` par défaut.
 - **Unique : (`id`, `document_id`)** (migration 009) : le journal `activation` s'en sert pour vérifier qu'une lecture inscrite est bien une lecture de son document.
 - **Index sur `document_id`** (`CREATE INDEX lecture_document_id ON lecture (document_id);`), selon la règle générale des clés étrangères (voir « Règles générales »). L'unicité ci-dessus commence par `id`, elle ne compte pas.
@@ -473,12 +477,14 @@ erDiagram
 - **L'empreinte va avec le contenu** : `CHECK ((empreinte IS NULL) = (contenu IS NULL))`.
 - `recue_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - **Une seule réponse réussie pour un même appel** (le verrou « ne jamais payer deux fois ») : index unique partiel `CREATE UNIQUE INDEX reponse_outil_une_reussie ON reponse_outil (document_id, numero_page, empreinte_image, outil, version_outil, reglages) WHERE erreur IS NULL AND doublon_de IS NULL;`. Les échecs et les doublons n'y sont pas soumis : on peut réessayer après une erreur, jamais après un succès ; une seconde réussite payée quand même est gardée comme doublon.
+- **Refusé par la base** (**migration 010**, décision 38) : toute modification, toute suppression, `TRUNCATE`. Ce sont les réponses payées : elles restent telles que reçues, pour toujours.
 - **Index sur `document_id`** (`CREATE INDEX reponse_outil_document_id ON reponse_outil (document_id);`), selon la règle générale des clés étrangères : l'index partiel ci-dessus ne compte pas. De même sur `doublon_de` (`CREATE INDEX reponse_outil_doublon_de ON reponse_outil (doublon_de);`).
 - **Contrôlé par le code d'insertion** :
   - `numero_page` ne dépasse pas `document.nb_pages` ;
   - `empreinte` est le SHA-256 de `contenu`, et `empreinte_image` celui de l'image donnée à l'outil ;
   - `markdown` est recopié de la réponse tel quel, sans retouche ;
   - avant tout appel, le code cherche une réponse réussie pour le même appel, et la réutilise : l'index refuserait d'en enregistrer une seconde ;
+  - **refaire une lecture réutilise les réponses déjà payées, sans nouvel appel**, quand l'appel est le même (page, image, outil, version, réglages) ; une autre version ou d'autres réglages font un nouvel appel, payé. La base seule ne le garantit pas : son index refuse d'enregistrer une seconde réussite, mais l'appel a déjà été payé. **À garantir par le code de l'étape 9**, qui n'existe pas encore (10 déc. 2026) ; critère d'acceptation écrit d'avance : un test refait une lecture interrompue avec un faux service qui compte ses appels, et doit en compter zéro pour les pages déjà reconnues ;
   - `doublon_de` désigne une réponse retenue (réussie, elle-même sans `doublon_de`) du même appel : même `document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil` et `reglages` ;
   - chaque réponse, réussie ou non, est enregistrée **tout de suite après l'appel, dans sa propre transaction**, avant la lecture qui s'en servira ; elle crée le document s'il n'est pas encore dans la base. À l'enregistrement de la lecture, chaque bloc `reconnu` retrouve sa réponse par la clé du verrou ; une réponse introuvable refuse la lecture ;
   - `reglages` passe toujours par une seule fonction de normalisation : elle part de tous les réglages effectifs de l'outil, valeurs par défaut comprises (jamais `{}` pour dire « par défaut ») ; elle vérifie le type de chaque réglage d'après la liste propre à l'outil (une clé inconnue ou un mauvais type est refusé) ; elle met les textes sous la forme Unicode NFC ; elle n'écrit aucune valeur `null` (une clé est présente avec sa valeur, ou absente). Un test vérifie que deux réglages qui ne diffèrent que par l'écriture donnent le même `jsonb`.
@@ -797,7 +803,7 @@ Pour `page_id` et `ligne_titre_id`, aucune option de suppression (`NO ACTION`) :
 - `titre` : obligatoire, avec au moins un caractère visible.
 - `page_annoncee` : facultative ; si elle est remplie, avec au moins un caractère visible.
 - `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`.
-- `section_id` : facultatif, clé étrangère vers `section(id)` (sans option de suppression depuis la migration 009, qui a retiré `ON DELETE SET NULL`) ; **unique quand il est rempli** (une contrainte `UNIQUE` ordinaire, qui laisse passer plusieurs valeurs vides). Vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`) : quand une lecture est supprimée, ses sections partent au premier niveau de la cascade, ses renvois au quatrième (lecture → page → bloc → ligne → renvoi) ; vérifiée tout de suite, la clé refuserait la suppression de la lecture entière.
+- `section_id` : facultatif, clé étrangère vers `section(id)` (sans option de suppression depuis la migration 009, qui a retiré `ON DELETE SET NULL`) ; **unique quand il est rempli** (une contrainte `UNIQUE` ordinaire, qui laisse passer plusieurs valeurs vides, vérifiée tout de suite). La clé étrangère, elle, est vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`) : quand une lecture est supprimée, ses sections partent au premier niveau de la cascade, ses renvois au quatrième (lecture → page → bloc → ligne → renvoi) ; vérifiée tout de suite, la clé refuserait la suppression de la lecture entière.
 - **Refusé par la base** (décision 31, migration 009) : toute modification. `section_id` est le rattachement d'origine, trouvé par la lecture ; une correction s'ajoute dans `rattachement`, et la vue `rattachement_retenu` donne celui qui fait foi.
 - **Contrôlé par le code d'insertion** :
   - la ligne et la section appartiennent à la même lecture que l'entrée ;
@@ -936,14 +942,20 @@ LEFT JOIN entree_sommaire e ON e.id = rr.element_id;
 
 **Rôle.** Une lecture est la trace de ce qu'un outil et une version des règles ont produit. Pour qu'on puisse toujours comparer deux versions, rien de ce qu'elle a produit ne change après son enregistrement : une nouvelle règle, ou un nouvel aiguillage, donne une nouvelle lecture (décision 31). Ce n'est plus seulement une habitude du code : **la base le refuse**, par des déclencheurs (triggers).
 
-| Table | Modification (`UPDATE`) | Suppression d'une ligne (`DELETE`) |
-|---|---|---|
-| `lecture` | refusée | refusée si la lecture est inscrite au journal `activation` (par sa clé étrangère) |
-| `page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section` | refusée | permise seulement en cascade, quand la lecture entière est supprimée |
-| `entree_sommaire`, `renvoi`, `controle_document`, `rattachement` | refusée | idem |
-| `activation`, `relecture` | refusée | refusée |
+| Table | Ajout (`INSERT`) | Modification (`UPDATE`) | Suppression d'une ligne (`DELETE`) |
+|---|---|---|---|
+| `lecture` | permis | refusée | refusée si la lecture est inscrite au journal `activation` (par sa clé étrangère) |
+| `page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section`, `entree_sommaire`, `renvoi` | **permis seulement dans la transaction qui a créé leur lecture** (migration 010) | refusée | permise seulement en cascade, quand la lecture entière est supprimée |
+| `controle_document`, `rattachement` | permis (on y ajoute par principe) | refusée | idem |
+| `activation`, `relecture` | permis | refusée | refusée |
+| `reponse_outil` (migration 010) | permis | refusée | refusée |
+| `document` (migration 010) | permis | refusée | permise seulement si aucune lecture ni réponse ne s'y rattache (clés étrangères `RESTRICT`) |
 
-`TRUNCATE` (vider une table d'un coup, sans passer par les lignes) est refusé sur toutes ces tables : sinon il contournerait les déclencheurs de ligne.
+`TRUNCATE` (vider une table d'un coup, sans passer par les lignes) est refusé sur toutes ces tables, `document` et `reponse_outil` compris : sinon il contournerait les déclencheurs de ligne.
+
+**Comment la base refuse un ajout à une lecture enregistrée** (migration 010, décision 38). Tout ce qu'une lecture produit est écrit dans la transaction qui la crée (`enregistrer`, une seule transaction). Avant chaque ajout dans une table produite par une lecture, un déclencheur retrouve la lecture en remontant les parents (tableau ci-dessous) et refuse l'ajout si `lecture.transaction` ne vaut pas `pg_current_xact_id()`. Message : « ajout refusé sur « bloc » : une lecture enregistrée ne se complète pas (SCHEMA.md, décision 38) ». Coût : une recherche par ligne ajoutée, sur des clés déjà indexées. Une lecture interrompue se refait donc en entier, en nouvelle lecture ; les réponses déjà payées sont réutilisées (table `reponse_outil`).
+
+**Issue de secours** (décision 38). Une valeur fausse dans une table qui ne change plus (`document`, `reponse_outil`, une lecture et ses produits) se corrige par une **migration de correction**, écrite pour ce seul cas. Dans sa propre transaction, elle désactive le déclencheur de la table, corrige la seule ligne visée en vérifiant l'ancienne valeur (`UPDATE … WHERE id = … AND colonne = <valeur fausse>`), **échoue si la correction ne touche pas exactement une ligne** (tout est alors annulé, le déclencheur compris), puis réactive le déclencheur ; un commentaire dit la valeur fausse, la bonne, la raison et qui a décidé. Elle suit le chemin de toute migration : texte validé par Stéphane, vérification indépendante, application par `--migrer` avec son accord ; elle laisse sa trace dans `migration_appliquee` (empreinte, date) et dans Git. Si les corrections deviennent fréquentes, un journal `correction_document` (sur le modèle de `rattachement`) remplacera cette procédure. Les tests de la migration 010 vérifient la procédure : une correction réussit ; juste après, le déclencheur refuse de nouveau toute modification ; une correction dont l'ancienne valeur ne correspond pas fait échouer la migration, sans rien changer.
 
 **Comment la base reconnaît une suppression en cascade.** Quand une lecture est supprimée, PostgreSQL supprime d'abord la lecture, puis ses pages, puis leurs blocs, et ainsi de suite. Au moment où une ligne d'une table est supprimée en cascade, son parent n'existe déjà plus. La règle est donc : **une ligne ne peut être supprimée que si son parent a déjà disparu**. Le parent de chaque table est celui de sa cascade :
 
@@ -1100,7 +1112,9 @@ LEFT JOIN LATERAL (SELECT r.id, r.section_id FROM rattachement r
 - `raison`, `decide_par` : obligatoires, avec au moins un caractère visible.
 - `fait_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - **Index** sur `document_id` et sur `lecture_id`.
+- **Deux clés étrangères** (précisé après la vérification n° 2) : `lecture_id` seule, `ON DELETE RESTRICT` (c'est elle qui refuse la suppression d'une lecture inscrite), et le couple (`lecture_id`, `document_id`). Le couple est couvert par l'index sur `lecture_id`, qui en est la première colonne.
 - **Refusé par la base** : toute modification, toute suppression, `TRUNCATE`.
+- **Inscriptions de la reprise** (migration 009) : raison « reprise de lecture.active (migration 009) », auteur `migration 009`, date l'heure d'application de la migration, numérotées dans l'ordre des `id` de lecture.
 - **Contrôlé par le code d'insertion** : une lecture incomplète (`nb_pages_lues < document.nb_pages`) n'est jamais inscrite (décision 2).
 
 ### Vue `lecture_retenue`
@@ -1201,6 +1215,7 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | `007_bloc_source.sql` | `bloc` : colonnes `outil`, `version_outil`, `source_texte` | écrite |
 | `008_reponse_marque.sql` | `reponse_outil`, `marque`, vue `mise_en_forme` ; `bloc` : colonne `reponse_outil_id` | écrite |
 | `009_controle_relecture.sql` | `activation`, vue `lecture_retenue` ; `lecture` : colonne `active` et index `lecture_une_active` retirés, unicité (`id`, `document_id`) ; la vue du plan (`table_des_matieres`, créée par 004) recréée ; `bloc` : colonne `regle_aiguillage` ; `entree_sommaire.section_id` et `renvoi.section_cible_id` sans `SET NULL` ; `controle_document`, `rattachement`, vue `rattachement_retenu`, `relecture` ; déclencheurs « une lecture ne change plus » | écrite |
+| `010_lecture_close.sql` | `lecture` : colonne `transaction` et son déclencheur ; déclencheurs « ajout permis seulement dans la transaction de la lecture » sur `page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section`, `entree_sommaire`, `renvoi` ; `document` et `reponse_outil` ajoutés aux tables qui ne changent plus (décision 38) | prévue |
 
 **Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
 
@@ -1314,6 +1329,7 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 35. **La relecture est au-dessus des couches** (`relecture`) : elle vise les signaux de toutes les couches, jamais directement un élément. Une couche pointe vers une couche plus basse, jamais vers une plus haute. Une relecture n'est jamais modifiée ni supprimée, et protège sa lecture (`RESTRICT`).
 36. **Les règles sont versionnées dans le code**, comme les consignes : une version écrite dans le code de chaque règle (aiguillage, contrôles), son empreinte notée dans un manifeste, et un test qui échoue si le code change sans que la version monte. Le commit seul ne suffit pas : un essai peut tourner sur du code non commité. **Construit le 10 déc. 2026** : registre `src/couverture/document/regles/__init__.py` (une règle = un module, qui déclare `FICHIERS`, les modules de code partagé dont il dépend, couverts par l'empreinte) ; manifeste `config/versions_regles.json` ; archive `docs/regles/<règle>/<version>/`, jamais réécrite ; vérification par `couverture versions` (donc la CI) et par un test. **L'enregistrement refuse** une lecture dont une règle a un code qui ne correspond pas au manifeste, ou que `methode` ne cite pas avec sa version (`LectureLue.regles`, `versionnage.verifier_lecture`).
 37. **L'hésitation d'une règle est un signal** (`controle_document`, règle `aiguillage-hesitant`, second choix dans `detail`), pas une colonne de `bloc`.
+38. **Une lecture enregistrée ne se complète pas ; une réponse d'outil et un document ne changent pas** (10 déc. 2026, Stéphane, après la vérification n° 2, `docs/VERIFICATIONS.md`). Tout ce qu'une lecture produit est écrit dans la transaction qui la crée ; ensuite, la base refuse d'y ajouter quoi que ce soit (colonne `lecture.transaction`). Une réponse d'outil, payée ou non, ne se modifie ni ne se supprime. Un document ne se modifie pas. Choisie parmi trois approches (tout interdire ; interdire sauf des colonnes de `document` ; autoriser en le disant) : aucune colonne de `document` n'a de raison de changer, et autoriser laisserait l'audit au code seul, contre la décision 31. Ce que cela rend impossible : compléter une lecture interrompue (elle se refait en entier, les réponses payées étant réutilisées) et corriger une valeur sans migration (issue de secours : « Une lecture ne change plus »). Spécifiée le 10 déc. 2026 ; migration 010 prévue, vérifiée avant d'être appliquée.
 
 ## Questions ouvertes
 

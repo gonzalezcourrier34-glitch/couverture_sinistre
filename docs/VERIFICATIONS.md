@@ -17,6 +17,8 @@ ou de règle mise en service ; toute correction d'une vérité verrouillée ; to
   pas des avis.
 - Stéphane regarde un **tirage de 5 éléments** : 3 au hasard, 2 parmi les échecs (d'abord ceux où les calculs
   divergent), au moins un du niveau le plus difficile. Le tirage est fait par le code, avec une graine notée.
+- Pour une migration, **chaque test de refus nomme la contrainte ou le message attendu** ; un refus pour une autre
+  raison compte comme un échec (leçon de la vérification n° 2).
 - Les désaccords sont rapportés tels quels. Stéphane tranche.
 
 **Limite** : le vérificateur est un modèle de la même famille que Claude. Le tirage de Stéphane et la comparaison des
@@ -136,4 +138,14 @@ texte de la raison de reprise ni le cas d'une lecture active incomplète.
 **Tirage de Stéphane** (graine 20261210, la même que pour le n° 1 ; 3 au hasard parmi les 299 tests réussis, 2 parmi les
 écarts) : P13-ligne (reprise : lignes identiques avant et après 009) ; K03 (un signal à sept cibles est refusé) ; E07
 (relecture avec une correction « texte » permise) ; P05 (raison de la reprise) ; P09 (lecture active incomplète).
-À regarder dans `regles.md` et `tests_009.py`.
+**Le tirage reste à regarder par Stéphane** : c'est le contrôle humain, qui ne dépend d'aucun modèle. Claude les a lus
+de son côté (lecture de modèle, qui ne remplace pas ce contrôle) dans `regles.md`, `tests_009.py` et `resultats.json` : chaque test vérifie
+bien la phrase qu'il cite. K03 est refusé par la bonne contrainte (`controle_document_une_cible`, message relevé) ;
+E07 insère une relecture avec `correction = 'texte'`, acceptée ; P13-ligne compare toutes les lignes, colonne par
+colonne, relevées avant 009 (le jeu en contient : le test n'est pas vide) et après ; P05 lit la raison écrite par la
+reprise et la compare au texte de la spécification ; P09 compte une inscription pour une lecture active de 3 pages
+sur 5. 
+**Limite de la vérification n° 2.** Le programme du vérificateur compte toute erreur de la base comme un refus réussi :
+un test de refus peut donc passer pour une mauvaise raison (une faute de frappe dans le SQL, par exemple). Seul K03 a
+été lu avec son message (`controle_document_une_cible`) : c'est le seul refus prouvé. Les autres tests de refus ne
+prouvent qu'« une erreur », pas la bonne. Règle pour les vérifications suivantes (« Comment », ci-dessus).
