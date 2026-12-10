@@ -198,7 +198,7 @@ proche) ; Stéphane choisit de clore la v3 sans faire la correction** (voir plus
   la durée de M3 n'est pas notée à part.
 - **Vérification indépendante (10 déc. 2026, `docs/VERIFICATIONS.md`, n° 1).** Un second calcul, écrit par un relecteur
   à partir des seuls critères, donne les **mêmes 64 verdicts** (outil × niveau × mesure) et la même sortie. Il a fait
-  apparaître quatre choses :
+  apparaître cinq choses :
   - **une limite de la vérité** : F-13 omet une fusion (cases 2.2 à 2.4, une seule case sur la page, vu par
     Stéphane). Recalculé avec cette fusion, sur une copie : GriTS de F-13 de 0,989 à 1,000 pour M2 et M3, de 0,989 à
     0,982 pour M1 et M1-max ; aucun verdict ni compte ne change. La vérité verrouillée n'est pas corrigée (précision
@@ -217,7 +217,19 @@ proche) ; Stéphane choisit de clore la v3 sans faire la correction** (voir plus
     lecture du relecteur : cases ratées, rien rendu / mal rendu, **M1 et M1-max 9 / 34, M2 11 / 26, M3 11 / 27**. Pour
     T, c'est celle du calcul, inchangée. Avec cette règle, la phrase « les cases rien rendu dominent (37 sur 64…) » est
     fausse : **ce sont les cases mal rendues qui dominent** ; les outils lisent le texte des cases, mais le rattachent
-    mal à ses en-têtes. Aucun verdict ne change.
+    mal à ses en-têtes. Aucun verdict ne change ;
+  - **28 fautes de saisie dans la vérité** (18 lignes, 6 cases, 7 titres ; 1 à 6 caractères chacune), trouvées là où
+    les quatre outils rendent le même texte et où seule la vérité diffère, puis confirmées une à une par Stéphane sur
+    les images. La vérité n'est pas corrigée (précision 16). **Recalcul indicatif, biaisé en faveur des outils, non
+    vérifié** (fait par `calcul_v3.py` seul, sur une copie qui corrige ces fautes ; le calcul du relecteur refuse une
+    vérité qui ne correspond plus au verrou) : L en N3 passerait d'échec à réussite pour les quatre outils (1,08 % →
+    0 %) ; L à 0 % en N1, N3 et N4, de 0,33-0,55 % à 0,11-0,33 % en N2 ; 3 cases justes de plus en N3 et 2 en N4 pour
+    chaque outil, sans verdict de C changé ; T et la décision de sortie inchangés (couples réussis de M2 et M3 : 10 au
+    lieu de 9). **Biais** : les fautes n'ont été cherchées que là où les quatre outils sont d'accord ; la vérité n'est
+    donc corrigée que dans un sens, vers ce que disent les outils, et ses fautes là où les outils se trompent aussi, ou
+    ne sont pas d'accord, restent invisibles. Ce recalcul donne une borne indicative, pas la mesure. La phrase « N3
+    échoue aussi à L pour les quatre outils (même 1,08 %, leur texte venant des mêmes lettres du PDF) » n'est plus
+    établie : son explication est fausse, au moins en partie.
 - **Temps d'annotation** (estimé d'après l'historique des pages, qui ne note que les enregistrements) : 4 séances du
   6 au 9 déc. (coupure à plus d'une heure sans enregistrement), **environ 7 h pour les 21 pages** (6,9 h entre le
   premier et le dernier enregistrement de chaque séance, plus le travail avant le premier enregistrement, non noté),
