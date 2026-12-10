@@ -218,7 +218,7 @@ proche) ; Stéphane choisit de clore la v3 sans faire la correction** (voir plus
     T, c'est celle du calcul, inchangée. Avec cette règle, la phrase « les cases rien rendu dominent (37 sur 64…) » est
     fausse : **ce sont les cases mal rendues qui dominent** ; les outils lisent le texte des cases, mais le rattachent
     mal à ses en-têtes. Aucun verdict ne change ;
-  - **28 fautes de saisie dans la vérité** (18 lignes, 6 cases, 7 titres ; 1 à 6 caractères chacune), trouvées là où
+  - **31 fautes de saisie dans la vérité** (18 lignes, 6 cases, 7 titres ; 1 à 6 caractères chacune), trouvées là où
     les quatre outils rendent le même texte et où seule la vérité diffère, puis confirmées une à une par Stéphane sur
     les images. La vérité n'est pas corrigée (précision 16). **Recalcul indicatif, biaisé en faveur des outils, non
     vérifié** (fait par `calcul_v3.py` seul, sur une copie qui corrige ces fautes ; le calcul du relecteur refuse une
