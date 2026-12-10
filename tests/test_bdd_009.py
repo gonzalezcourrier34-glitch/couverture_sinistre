@@ -20,7 +20,7 @@ SEULE = (psycopg.errors.RaiseException, "seulement avec toute sa lecture")
 
 def refuse(cx, erreur, sql, params=()):
     classe, message = erreur if isinstance(erreur, tuple) else (erreur, None)
-    with pytest.raises(classe, match=message):
+    with pytest.raises(classe, match=message), cx.transaction():
         cx.execute(sql, params)
 
 
@@ -57,7 +57,7 @@ def test_regle_aiguillage_obligatoire(lect):
     refuse(cx, psycopg.errors.NotNullViolation, "INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1,"
            " outil, version_outil, source_texte) VALUES (%s, 5, 'texte', 'corps', 0, 0, 10, 10, 'pymupdf', '2.2',"
            " 'natif')", (p,))
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         bloc(cx, p, ordre=5, regle_aiguillage="  ")
     assert bloc(cx, p, ordre=5, regle_aiguillage="cadre-puces-texte")
 
@@ -176,13 +176,13 @@ def test_deux_documents_independants(lect):
 
 def test_lecture_d_un_autre_document_refusee(lect):
     d2 = document(lect.cx, empreinte="b" * 64)
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), lect.cx.transaction():
         retenir(lect.cx, d2, lect.id)
 
 
 @pytest.mark.parametrize("champs", [{"raison": " "}, {"decide_par": ""}])
 def test_inscription_sans_raison_ni_auteur_refusee(lect, champs):
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), lect.cx.transaction():
         retenir(lect.cx, lect.document, lect.id, **champs)
 
 
@@ -221,16 +221,16 @@ def test_signal_valide(lect):
 def test_signal_exactement_une_cible(lect):
     cx = lect.cx
     lect.page(1)
-    with pytest.raises(psycopg.errors.CheckViolation, match="controle_document_une_cible"):
+    with pytest.raises(psycopg.errors.CheckViolation, match="controle_document_une_cible"), cx.transaction():
         signal(cx, lect.id)
-    with pytest.raises(psycopg.errors.CheckViolation, match="controle_document_une_cible"):
+    with pytest.raises(psycopg.errors.CheckViolation, match="controle_document_une_cible"), cx.transaction():
         signal(cx, lect.id, page_id=lect.pages[1], ligne_id=lect.lignes[1])
 
 
 @pytest.mark.parametrize("champs", [{"regle": " "}, {"version": ""}, {"message": "  "}, {"detail": "[1, 2]"}])
 def test_signal_valeurs_refusees(lect, champs):
     lect.page(1)
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), lect.cx.transaction():
         signal(lect.cx, lect.id, page_id=lect.pages[1], **champs)
 
 
@@ -308,7 +308,7 @@ def test_relecture_valide(lect, decision):
 @pytest.mark.parametrize("champs", [{"decision": "valide"}, {"raison": " "}, {"relecteur": ""}, {"correction": " "}])
 def test_relecture_valeurs_refusees(lect, champs):
     lect.page(1)
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), lect.cx.transaction():
         relire(lect.cx, signal(lect.cx, lect.id, page_id=lect.pages[1]), **champs)
 
 

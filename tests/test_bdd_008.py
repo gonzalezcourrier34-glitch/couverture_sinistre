@@ -94,7 +94,7 @@ def test_echec_garde_avec_son_prix(un_document):
 ])
 def test_reponse_valeurs_refusees(un_document, champs):
     cx, d = un_document
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         reponse(cx, d, **champs)
 
 
@@ -102,21 +102,21 @@ def test_reponse_valeurs_refusees(un_document, champs):
                                      "empreinte_image", "duree_ms", "prix"])
 def test_reponse_obligatoires(un_document, colonne):
     cx, d = un_document
-    with pytest.raises(psycopg.errors.NotNullViolation):
+    with pytest.raises(psycopg.errors.NotNullViolation), cx.transaction():
         reponse(cx, d, **{colonne: None})
 
 
 def test_reglages_sans_valeur_par_defaut(un_document):
     """Un appel écrit sans ses réglages est refusé, pas pris pour un appel « sans réglage »."""
     cx, d = un_document
-    with pytest.raises(psycopg.errors.NotNullViolation):
+    with pytest.raises(psycopg.errors.NotNullViolation), cx.transaction():
         cx.execute("INSERT INTO reponse_outil (document_id, numero_page, outil, version_outil, materiel,"
                    " empreinte_image, erreur, duree_ms, prix) VALUES (%s, 1, 'o', '1', 'cpu', %s, 'x', 0, 0)",
                    (d, IMAGE))
 
 
 def test_reponse_sans_document(base_migree):
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), base_migree.transaction():
         reponse(base_migree, 999_999)
 
 
@@ -125,7 +125,7 @@ def test_reponse_sans_document(base_migree):
 def test_deux_reussites_du_meme_appel_refusees(un_document):
     cx, d = un_document
     reponse(cx, d)
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), cx.transaction():
         reponse(cx, d)
 
 
@@ -133,7 +133,7 @@ def test_reglages_ecrits_autrement_meme_appel(un_document):
     """jsonb rend égaux deux réglages qui ne diffèrent que par l'écriture : le verrou n'est pas trompé."""
     cx, d = un_document
     reponse(cx, d, reglages='{"dpi": 200, "orientation_lignes": false}')
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), cx.transaction():
         reponse(cx, d, reglages='{ "orientation_lignes" : false,"dpi":200.0 }')
 
 
@@ -185,20 +185,20 @@ def test_doublon_garde_avec_son_contenu_et_son_prix(un_document):
 def test_doublon_sans_contenu_refuse(un_document):
     cx, d = un_document
     retenue = reponse(cx, d)
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         echec(cx, d, doublon_de=retenue)
 
 
 def test_doublon_de_lui_meme_refuse(un_document):
     cx, d = un_document
     prochain = cx.execute("SELECT nextval(pg_get_serial_sequence('reponse_outil', 'id'))").fetchone()[0] + 1
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         reponse(cx, d, doublon_de=prochain)
 
 
 def test_doublon_d_une_reponse_inexistante(un_document):
     cx, d = un_document
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), cx.transaction():
         reponse(cx, d, doublon_de=999_999)
 
 
@@ -206,7 +206,7 @@ def test_reponse_retenue_protegee_par_ses_doublons(un_document):
     cx, d = un_document
     retenue = reponse(cx, d)
     reponse(cx, d, doublon_de=retenue)
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), cx.transaction():
         cx.execute("DELETE FROM reponse_outil WHERE id = %s", (retenue,))
 
 
@@ -232,19 +232,19 @@ def test_bloc_reconnu_avec_sa_reponse(une_page_et_sa_reponse):
 @pytest.mark.parametrize("source, avec_reponse", [("reconnu", False), ("natif", True), ("invisible", True)])
 def test_seul_un_bloc_reconnu_a_une_reponse(une_page_et_sa_reponse, source, avec_reponse):
     cx, _, p, r = une_page_et_sa_reponse
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         bloc(cx, p, source_texte=source, reponse_outil_id=r if avec_reponse else None)
 
 
 def test_image_sans_reponse(une_page_et_sa_reponse):
     cx, _, p, r = une_page_et_sa_reponse
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         bloc(cx, p, type_bloc="image", reponse_outil_id=r)
 
 
 def test_bloc_d_une_reponse_inexistante(une_page_et_sa_reponse):
     cx, _, p, _ = une_page_et_sa_reponse
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), cx.transaction():
         reconnu(cx, p, 999_999)
 
 
@@ -259,14 +259,14 @@ def test_supprimer_une_lecture_garde_ses_reponses(une_page_et_sa_reponse):
 def test_reponse_dont_un_bloc_est_tire_protegee(une_page_et_sa_reponse):
     cx, _, p, r = une_page_et_sa_reponse
     reconnu(cx, p, r)
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), cx.transaction():
         cx.execute("DELETE FROM reponse_outil WHERE id = %s", (r,))
 
 
 def test_document_protege_par_ses_reponses(un_document):
     cx, d = un_document
     reponse(cx, d)
-    with pytest.raises(psycopg.errors.RestrictViolation):   # ON DELETE RESTRICT
+    with pytest.raises(psycopg.errors.RestrictViolation), cx.transaction():   # ON DELETE RESTRICT
         cx.execute("DELETE FROM document WHERE id = %s", (d,))
 
 
@@ -302,14 +302,14 @@ def test_natures_differentes_peuvent_se_chevaucher(une_ligne_reconnue):
 ])
 def test_marque_valeurs_refusees(une_ligne_reconnue, champs):
     cx, li = une_ligne_reconnue
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         marque(cx, li, **champs)
 
 
 def test_marque_unique_par_ligne_nature_debut(une_ligne_reconnue):
     cx, li = une_ligne_reconnue
     marque(cx, li, 0, 9, "gras")
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), cx.transaction():
         marque(cx, li, 0, 4, "gras")
 
 
@@ -317,7 +317,7 @@ def test_marques_effacees_avec_leur_lecture_seulement(une_ligne_reconnue):
     """Migration 009 : une marque ne part qu'avec toute sa lecture ; la réponse d'outil, payée, reste."""
     cx, li = une_ligne_reconnue
     marque(cx, li)
-    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"), cx.transaction():
         cx.execute("DELETE FROM marque")
     cx.execute("DELETE FROM lecture")
     assert (compte(cx, "marque"), compte(cx, "reponse_outil")) == (0, 1)

@@ -31,7 +31,7 @@ def retenir(cx, document_id, lecture_id, raison="essai", decide_par="test"):
 
 
 def refuse(cx, sql, params=(), erreur=psycopg.errors.IntegrityError):
-    with pytest.raises(erreur):
+    with pytest.raises(erreur), cx.transaction():
         cx.execute(sql, params)
 
 
@@ -46,13 +46,13 @@ def test_document_valide_et_valeurs_par_defaut(base_migree):
 
 @pytest.mark.parametrize("empreinte", ["A" * 64, "a" * 63, "a" * 63 + "g", "a" * 32])
 def test_empreinte_mal_formee(base_migree, empreinte):
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), base_migree.transaction():
         document(base_migree, empreinte=empreinte)
 
 
 def test_empreinte_unique(base_migree):
     document(base_migree)
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), base_migree.transaction():
         document(base_migree, nom="autre-nom.pdf")
 
 
@@ -65,7 +65,7 @@ def test_meme_nom_deux_empreintes(base_migree):
 @pytest.mark.parametrize("champs", [{"nom": ""}, {"nom": "   "}, {"nom": "\t\n"}, {"taille": 0}, {"taille": -1},
                                     {"pages": 0}])
 def test_document_valeurs_refusees(base_migree, champs):
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), base_migree.transaction():
         document(base_migree, **champs)
 
 
@@ -93,7 +93,7 @@ def test_lecture_valide_et_valeurs_par_defaut(base_migree):
 
 
 def test_lecture_sans_document(base_migree):
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), base_migree.transaction():
         lecture(base_migree, 12345)
 
 
@@ -102,7 +102,7 @@ def test_lecture_sans_document(base_migree):
 def test_lecture_valeurs_refusees(base_migree, champs):
     cx = base_migree
     d = document(cx)
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         lecture(cx, d, **champs)
 
 

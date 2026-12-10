@@ -46,21 +46,21 @@ def test_image_sans_source(une_page):
 ])
 def test_valeurs_refusees(une_page, champs):
     cx, p = une_page
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         bloc(cx, p, **champs)
 
 
 @pytest.mark.parametrize("colonne", ["outil", "version_outil"])
 def test_outil_obligatoire(une_page, colonne):
     cx, p = une_page
-    with pytest.raises(psycopg.errors.NotNullViolation):
+    with pytest.raises(psycopg.errors.NotNullViolation), cx.transaction():
         bloc(cx, p, **{colonne: None})
 
 
 def test_outil_oublie_refuse(une_page):
     """Pas de valeur par défaut : un bloc écrit sans dire qui l'a lu est refusé, pas rempli en silence."""
     cx, p = une_page
-    with pytest.raises(psycopg.errors.NotNullViolation):
+    with pytest.raises(psycopg.errors.NotNullViolation), cx.transaction():
         cx.execute("INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, source_texte)"
                    " VALUES (%s, 1, 'texte', 'corps', 0, 0, 10, 10, 'natif')", (p,))
 

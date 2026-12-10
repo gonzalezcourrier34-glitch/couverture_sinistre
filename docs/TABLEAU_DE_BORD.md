@@ -1,14 +1,14 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-10 20:49, code `2e69a04 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-10 21:11, code `421423c + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
-Relevé du 2026-12-10T16:58, code `f167c3e + modifications`.
+Relevé du 2026-12-10T21:11, code `421423c + modifications`.
 
 | Réussis | Échoués | Sautés | Durée | Couverture des lignes |
 |---|---|---|---|---|
-| 1080 | 0 | 1 | 5 min 17 s | 87.2 % |
+| 1080 | 0 | 1 | 5 min 11 s | 87.2 % |
 
 Couverture par paquet : `analyse` 95.5 %, `api` 91.9 %, `cli` 52.5 %, `config` 100.0 %, `consignes` 68.4 %, `contrat` 91.1 %, `document` 99.3 %, `llm` 86.0 %, `mesure` 91.9 %, `migrations` 100.0 %, `models` 100.0 %, `pg` 100.0 %, `progression` 51.0 %, `redaction` 91.8 %, `schema_base` 98.6 %, `tableau` 86.0 %, `texte` 100.0 %.
 

@@ -30,12 +30,12 @@ def test_valeurs_par_defaut(base_migree):
 @pytest.mark.parametrize("champs", [{"producteur": ""}, {"producteur": "   "}, {"producteur": "\t\n"},
                                     {"createur": ""}, {"createur": "  "}])
 def test_textes_sans_caractere_visible_refuses(base_migree, champs):
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), base_migree.transaction():
         avec_origine(base_migree, **champs)
 
 
 def test_chiffre_obligatoire(base_migree):
-    with pytest.raises(psycopg.errors.NotNullViolation):
+    with pytest.raises(psycopg.errors.NotNullViolation), base_migree.transaction():
         avec_origine(base_migree, chiffre=None)
 
 

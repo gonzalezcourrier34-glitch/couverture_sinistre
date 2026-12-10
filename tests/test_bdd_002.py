@@ -59,7 +59,7 @@ def test_rotations_permises(une_lecture, rotation):
                                     {"rotation": 45}, {"rotation": 360}, {"rotation": -90}])
 def test_page_valeurs_refusees(une_lecture, champs):
     cx, l = une_lecture
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         page(cx, l, **champs)
 
 
@@ -73,7 +73,7 @@ def test_page_paysage_permise(une_lecture):
 def test_page_unique_par_lecture(une_lecture):
     cx, l = une_lecture
     page(cx, l, numero=3)
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), cx.transaction():
         page(cx, l, numero=3)
 
 
@@ -86,7 +86,7 @@ def test_meme_page_dans_deux_lectures(une_lecture):
 
 
 def test_page_sans_lecture(base_migree):
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), base_migree.transaction():
         page(base_migree, 12345)
 
 
@@ -111,7 +111,7 @@ def test_bloc_types_et_zones_permis(une_page, type_bloc, zone):
 ])
 def test_bloc_valeurs_refusees(une_page, champs):
     cx, p = une_page
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         bloc(cx, p, **champs)
 
 
@@ -125,12 +125,12 @@ def test_bloc_ordre_unique_par_page(une_page):
     cx, p = une_page
     bloc(cx, p, ordre=1)
     bloc(cx, p, ordre=2)
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), cx.transaction():
         bloc(cx, p, ordre=2)
 
 
 def test_bloc_sans_page(base_migree):
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), base_migree.transaction():
         bloc(base_migree, 12345)
 
 
@@ -152,9 +152,9 @@ def test_supprimer_une_page_seule_refuse(une_lecture):
     cx, l = une_lecture
     p1 = page(cx, l, numero=1)
     bloc(cx, p1)
-    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"), cx.transaction():
         cx.execute("DELETE FROM page WHERE id = %s", (p1,))
-    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"), cx.transaction():
         cx.execute("DELETE FROM bloc")
     assert (compte(cx, "page"), compte(cx, "bloc")) == (1, 1)
 
@@ -164,7 +164,7 @@ def test_document_toujours_protege(une_lecture):
     cx, l = une_lecture
     page(cx, l)
     d = cx.execute("SELECT document_id FROM lecture WHERE id = %s", (l,)).fetchone()[0]
-    with pytest.raises(psycopg.errors.RestrictViolation):
+    with pytest.raises(psycopg.errors.RestrictViolation), cx.transaction():
         cx.execute("DELETE FROM document WHERE id = %s", (d,))
 
 
@@ -177,7 +177,7 @@ NON_FINIS = [float("nan"), float("inf"), float("-inf")]
 @pytest.mark.parametrize("colonne", ["largeur", "hauteur"])
 def test_page_dimension_non_finie_refusee(une_lecture, colonne, valeur):
     cx, l = une_lecture
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         page(cx, l, **{colonne: valeur})
 
 
@@ -185,5 +185,5 @@ def test_page_dimension_non_finie_refusee(une_lecture, colonne, valeur):
 @pytest.mark.parametrize("colonne", ["x0", "y0", "x1", "y1"])
 def test_bloc_coordonnee_non_finie_refusee(une_page, colonne, valeur):
     cx, p = une_page
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         bloc(cx, p, **{colonne: valeur})

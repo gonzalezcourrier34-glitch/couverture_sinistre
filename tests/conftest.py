@@ -72,8 +72,12 @@ def base_test():
 
 @pytest.fixture
 def base_migree(base_test):
-    """Une base jetable où toutes les migrations de bdd/migrations/ sont appliquées. Rend une connexion en
-    autocommit : chaque commande refusée par une contrainte échoue seule, sans bloquer les suivantes."""
+    """Une base jetable où toutes les migrations de bdd/migrations/ sont appliquées. Rend une connexion dont tout le
+    test tourne **dans une seule transaction**, comme le vrai code (`enregistrer` écrit une lecture et tout son contenu
+    en une transaction ; SCHEMA.md, décision 38). Un refus attendu se teste dans un point de reprise
+    (`with pytest.raises(...), cx.transaction():`), pour que la transaction du test continue après l'erreur. La
+    transaction est validée à la fin du test : les contraintes vérifiées en fin de transaction le sont donc aussi
+    (une violation fait échouer le test)."""
     from pathlib import Path
 
     from couverture import migrations as mg
@@ -81,5 +85,6 @@ def base_migree(base_test):
 
     with pg.ouvrir(base_test) as cx:
         mg.migrer(cx, Path(__file__).resolve().parents[1] / "bdd" / "migrations", rapporter=lambda _: None)
-        cx.autocommit = True
-        yield cx
+        cx.autocommit = True   # chaque `cx.transaction()` est alors une vraie transaction ; imbriquée, un point de reprise
+        with cx.transaction():
+            yield cx

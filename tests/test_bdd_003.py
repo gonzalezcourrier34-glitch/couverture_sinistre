@@ -50,7 +50,7 @@ def test_ligne_valide_texte_garde_tel_quel(un_bloc):
                                     {"x0": 600, "x1": 500}, {"y0": 140, "y1": 130}])
 def test_ligne_valeurs_refusees(un_bloc, champs):
     cx, b = un_bloc
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         ligne(cx, b, **champs)
 
 
@@ -58,19 +58,19 @@ def test_ligne_valeurs_refusees(un_bloc, champs):
 @pytest.mark.parametrize("colonne", ["x0", "y0", "x1", "y1"])
 def test_ligne_coordonnee_non_finie_refusee(un_bloc, colonne, valeur):
     cx, b = un_bloc
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         ligne(cx, b, **{colonne: valeur})
 
 
 def test_ligne_rang_unique_par_bloc(un_bloc):
     cx, b = un_bloc
     ligne(cx, b, rang=1)
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), cx.transaction():
         ligne(cx, b, rang=1)
 
 
 def test_ligne_sans_bloc(base_migree):
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), base_migree.transaction():
         ligne(base_migree, 12345)
 
 
@@ -96,28 +96,28 @@ def test_couleur_facultative(une_ligne):
 ])
 def test_segment_valeurs_refusees(une_ligne, champs):
     cx, i = une_ligne
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         segment(cx, i, **champs)
 
 
 @pytest.mark.parametrize("valeur", NON_FINIS)
 def test_segment_taille_non_finie_refusee(une_ligne, valeur):
     cx, i = une_ligne
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         segment(cx, i, taille=valeur)
 
 
 @pytest.mark.parametrize("colonne", ["police", "taille", "gras", "italique"])
 def test_segment_obligatoires(une_ligne, colonne):
     cx, i = une_ligne
-    with pytest.raises(psycopg.errors.NotNullViolation):
+    with pytest.raises(psycopg.errors.NotNullViolation), cx.transaction():
         segment(cx, i, **{colonne: None})
 
 
 def test_segment_debut_unique_par_ligne(une_ligne):
     cx, i = une_ligne
     segment(cx, i, debut=0, fin=4)
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), cx.transaction():
         segment(cx, i, debut=0, fin=9)
 
 
@@ -136,9 +136,9 @@ def test_supprimer_une_ligne_ou_un_segment_seul_refuse(un_bloc):
     cx, b = un_bloc
     l1 = ligne(cx, b, rang=1)
     segment(cx, l1)
-    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"), cx.transaction():
         cx.execute("DELETE FROM ligne WHERE id = %s", (l1,))
-    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"), cx.transaction():
         cx.execute("DELETE FROM segment")
     assert cx.execute("SELECT (SELECT count(*) FROM ligne), (SELECT count(*) FROM segment)").fetchone() == (1, 1)
 

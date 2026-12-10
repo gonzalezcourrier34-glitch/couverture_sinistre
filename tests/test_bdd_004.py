@@ -52,7 +52,7 @@ def lect(base_migree):
 
 
 def refuse(cx, erreur, sql, params=()):
-    with pytest.raises(erreur):
+    with pytest.raises(erreur), cx.transaction():
         cx.execute(sql, params)
 
 
@@ -70,13 +70,13 @@ def test_section_sans_numero_ni_ligne_permise(lect):
 @pytest.mark.parametrize("champs", [{"origine": "ocr"}, {"origine": "Signets"}, {"numero": ""}, {"numero": "  "},
                                     {"titre": ""}, {"titre": " \t"}, {"rang": 0}, {"y": -1}])
 def test_section_valeurs_refusees(lect, champs):
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), lect.cx.transaction():
         lect.section(1, **champs)
 
 
 @pytest.mark.parametrize("valeur", NON_FINIS)
 def test_section_y_non_fini_refuse(lect, valeur):
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), lect.cx.transaction():
         lect.section(1, y=valeur)
 
 
@@ -90,7 +90,7 @@ def test_section_ne_peut_etre_son_propre_parent(lect):
 def test_deux_premiers_niveaux_meme_rang_refuses(lect):
     """`NULLS NOT DISTINCT` : deux sections sans parent, de même rang, dans une même lecture, sont refusées."""
     lect.section(1, rang=1, numero="1")
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), lect.cx.transaction():
         lect.section(2, rang=1, numero="2")
 
 
@@ -154,7 +154,7 @@ def test_entree_valide_page_annoncee_facultative(lect):
                                     {"page_annoncee": "  "}, {"rang": 0}])
 def test_entree_valeurs_refusees(lect, champs):
     lect.page(1)
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), lect.cx.transaction():
         entree(lect.cx, lect.id, lect.lignes[1], **champs)
 
 
@@ -167,7 +167,7 @@ def test_page_annoncee_gardee_telle_quelle(lect):
 def test_entree_rang_unique(lect):
     lect.page(1)
     entree(lect.cx, lect.id, lect.lignes[1], rang=1)
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), lect.cx.transaction():
         entree(lect.cx, lect.id, lect.lignes[1], rang=1)
 
 
@@ -176,7 +176,7 @@ def test_une_entree_au_plus_par_section(lect):
     entree(lect.cx, lect.id, lect.lignes[2], rang=1, section_id=s)
     entree(lect.cx, lect.id, lect.lignes[2], rang=2, section_id=None)
     entree(lect.cx, lect.id, lect.lignes[2], rang=3, section_id=None)   # plusieurs vides : permis
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), lect.cx.transaction():
         entree(lect.cx, lect.id, lect.lignes[2], rang=4, section_id=s)
 
 
@@ -191,7 +191,7 @@ def test_rattachement_de_l_entree_fige(lect):
 
 
 def test_entree_ligne_obligatoire_et_existante(lect):
-    with pytest.raises(psycopg.errors.ForeignKeyViolation):
+    with pytest.raises(psycopg.errors.ForeignKeyViolation), lect.cx.transaction():
         entree(lect.cx, lect.id, 12345)
 
 

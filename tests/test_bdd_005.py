@@ -69,7 +69,7 @@ def test_case_fusionnee_et_entete(un_tableau):
 
 def test_texte_de_cellule_obligatoire(un_tableau):
     cx, b = un_tableau
-    with pytest.raises(psycopg.errors.NotNullViolation):
+    with pytest.raises(psycopg.errors.NotNullViolation), cx.transaction():
         cellule(cx, b, texte=None)
 
 
@@ -77,7 +77,7 @@ def test_texte_de_cellule_obligatoire(un_tableau):
                                     {"x0": -1}, {"x0": 600, "x1": 500}, {"y0": 450, "y1": 430}])
 def test_cellule_valeurs_refusees(un_tableau, champs):
     cx, b = un_tableau
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         cellule(cx, b, **champs)
 
 
@@ -85,7 +85,7 @@ def test_cellule_valeurs_refusees(un_tableau, champs):
 @pytest.mark.parametrize("colonne", ["x0", "y0", "x1", "y1"])
 def test_cellule_coordonnee_non_finie_refusee(un_tableau, colonne, valeur):
     cx, b = un_tableau
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         cellule(cx, b, **{colonne: valeur})
 
 
@@ -93,7 +93,7 @@ def test_une_case_par_position(un_tableau):
     cx, b = un_tableau
     cellule(cx, b, rangee=2, colonne=3)
     cellule(cx, b, rangee=3, colonne=2)
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), cx.transaction():
         cellule(cx, b, rangee=2, colonne=3)
 
 
@@ -102,9 +102,9 @@ def test_supprimer_un_bloc_ou_une_case_seuls_refuse(un_tableau):
     cx, b = un_tableau
     cellule(cx, b)
     cellule(cx, b, colonne=2)
-    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"), cx.transaction():
         cx.execute("DELETE FROM bloc WHERE id = %s", (b,))
-    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"), cx.transaction():
         cx.execute("DELETE FROM cellule")
     assert cx.execute("SELECT count(*) FROM cellule").fetchone()[0] == 2
 
@@ -132,7 +132,7 @@ def test_types_et_origines_permis(une_ligne, type_cible, origine):
                                     {"debut": 32, "fin": 32}, {"debut": 41, "fin": 32}])
 def test_renvoi_valeurs_refusees(une_ligne, champs):
     cx, i = une_ligne
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         renvoi(cx, i, **champs)
 
 
@@ -146,7 +146,7 @@ def test_section_ou_annexe_peut_viser_une_section(lect, une_ligne, type_cible):
 def test_les_autres_ne_visent_pas_de_section(lect, une_ligne, type_cible):
     cx, i = une_ligne
     s = lect.section(4, numero="4")
-    with pytest.raises(psycopg.errors.CheckViolation):
+    with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         renvoi(cx, i, type_cible=type_cible, cible_texte="article L113-1 du Code des assurances", section_cible_id=s)
 
 
@@ -154,7 +154,7 @@ def test_un_renvoi_par_debut_de_ligne(une_ligne):
     cx, i = une_ligne
     renvoi(cx, i, debut=32, fin=41)
     renvoi(cx, i, debut=0, fin=4, cible_texte="dans", type_cible="externe")
-    with pytest.raises(psycopg.errors.UniqueViolation):
+    with pytest.raises(psycopg.errors.UniqueViolation), cx.transaction():
         renvoi(cx, i, debut=32, fin=39)
 
 
@@ -164,9 +164,9 @@ def test_rattachement_du_renvoi_fige(lect, une_ligne):
     cx, i = une_ligne
     s = lect.section(4, numero="4")
     r = renvoi(cx, i, section_cible_id=s)
-    with pytest.raises(psycopg.errors.RaiseException):
+    with pytest.raises(psycopg.errors.RaiseException), cx.transaction():
         cx.execute("DELETE FROM section WHERE id = %s", (s,))
-    with pytest.raises(psycopg.errors.RaiseException):
+    with pytest.raises(psycopg.errors.RaiseException), cx.transaction():
         cx.execute("UPDATE renvoi SET section_cible_id = NULL WHERE id = %s", (r,))
     assert cx.execute("SELECT section_cible_id FROM renvoi WHERE id = %s", (r,)).fetchone()[0] == s
 
@@ -174,9 +174,9 @@ def test_rattachement_du_renvoi_fige(lect, une_ligne):
 def test_supprimer_une_ligne_ou_un_renvoi_seuls_refuse(une_ligne):
     cx, i = une_ligne
     renvoi(cx, i)
-    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"), cx.transaction():
         cx.execute("DELETE FROM ligne WHERE id = %s", (i,))
-    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"):
+    with pytest.raises(psycopg.errors.RaiseException, match="seulement avec toute sa lecture"), cx.transaction():
         cx.execute("DELETE FROM renvoi")
     assert cx.execute("SELECT count(*) FROM renvoi").fetchone()[0] == 1
 
