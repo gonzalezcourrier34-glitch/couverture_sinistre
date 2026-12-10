@@ -313,7 +313,7 @@ erDiagram
 - `lu_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - `nb_pages_lues` : obligatoire, positif ou nul.
 - **Ajoutée par la migration 010** : `transaction`.
-- `transaction` : obligatoire ; un déclencheur `BEFORE INSERT` y écrit `pg_current_xact_id()`, en remplaçant toute valeur fournie. Comme une lecture ne se modifie plus (décision 31), elle ne change jamais. Elle sert à refuser tout ajout à une lecture déjà enregistrée (décision 38).
+- `transaction` : obligatoire ; un déclencheur `BEFORE INSERT` y écrit `pg_current_xact_id()`, en remplaçant toute valeur fournie. Comme une lecture ne se modifie plus (décision 31), elle ne change jamais. Elle sert à refuser tout ajout à une lecture déjà enregistrée (décision 38). **Les lectures déjà présentes quand la migration 010 est appliquée reçoivent `0`**, par la valeur par défaut de la colonne au moment de l'ajouter (sans `UPDATE`, donc sans buter sur le refus de modifier une lecture), valeur par défaut retirée ensuite : aucune transaction n'a ce numéro, elles sont closes d'office.
 - `avec_segments` : obligatoire, `false` par défaut.
 - **Unique : (`id`, `document_id`)** (migration 009) : le journal `activation` s'en sert pour vérifier qu'une lecture inscrite est bien une lecture de son document.
 - **Index sur `document_id`** (`CREATE INDEX lecture_document_id ON lecture (document_id);`), selon la règle générale des clés étrangères (voir « Règles générales »). L'unicité ci-dessus commence par `id`, elle ne compte pas.
@@ -952,6 +952,8 @@ LEFT JOIN entree_sommaire e ON e.id = rr.element_id;
 | `document` (migration 010) | permis | refusée | permise seulement si aucune lecture ni réponse ne s'y rattache (clés étrangères `RESTRICT`) |
 
 `TRUNCATE` (vider une table d'un coup, sans passer par les lignes) est refusé sur toutes ces tables, `document` et `reponse_outil` compris : sinon il contournerait les déclencheurs de ligne.
+
+**Messages de refus de `document` et `reponse_outil`** (migration 010) : ils citent la décision 38, pas la 31, qui parle des lectures. « modification refusée sur « document » : ne change plus (SCHEMA.md, décision 38) » ; « suppression refusée sur « reponse_outil » : ne change plus (SCHEMA.md, décision 38) » ; « TRUNCATE refusé sur « document » (SCHEMA.md, décision 38) ». La suppression d'un document qui a une lecture ou une réponse est refusée par sa clé étrangère, avec le message ordinaire de PostgreSQL.
 
 **Comment la base refuse un ajout à une lecture enregistrée** (migration 010, décision 38). Tout ce qu'une lecture produit est écrit dans la transaction qui la crée (`enregistrer`, une seule transaction). Avant chaque ajout dans une table produite par une lecture, un déclencheur retrouve la lecture en remontant les parents (tableau ci-dessous) et refuse l'ajout si `lecture.transaction` ne vaut pas `pg_current_xact_id()`. Message : « ajout refusé sur « bloc » : une lecture enregistrée ne se complète pas (SCHEMA.md, décision 38) ». Coût : une recherche par ligne ajoutée, sur des clés déjà indexées. Une lecture interrompue se refait donc en entier, en nouvelle lecture ; les réponses déjà payées sont réutilisées (table `reponse_outil`).
 
