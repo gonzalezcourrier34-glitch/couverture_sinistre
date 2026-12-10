@@ -196,6 +196,23 @@ proche) ; Stéphane choisit de clore la v3 sans faire la correction** (voir plus
   rangée-titre fusionnée ; B-108 n'a aucune ligne de texte ; la lecture des grilles de M1 (`extract()`, sans les
   fusions) est approchée et peut être ambiguë ; la vérité a eu un erratum ; la stabilité n'a touché ni N2 ni N4 ;
   la durée de M3 n'est pas notée à part.
+- **Vérification indépendante (10 déc. 2026, `docs/VERIFICATIONS.md`, n° 1).** Un second calcul, écrit par un relecteur
+  à partir des seuls critères, donne les **mêmes 64 verdicts** (outil × niveau × mesure) et la même sortie. Il a fait
+  apparaître trois choses :
+  - **une limite de la vérité** : F-13 omet une fusion (cases 2.2 à 2.4, une seule case sur la page, vu par
+    Stéphane). Recalculé avec cette fusion, sur une copie : GriTS de F-13 de 0,989 à 1,000 pour M2 et M3, de 0,989 à
+    0,982 pour M1 et M1-max ; aucun verdict ni compte ne change. La vérité verrouillée n'est pas corrigée (précision
+    16 : une faute trouvée après le passage des outils est rendue comme une limite) ;
+  - **une erreur du calcul** : `calcul_v3.py` comptait l'étiquette `figure_title` de M2 comme un titre. Sur F-71,
+    c'est une légende dans la première case d'un tableau (vu par Stéphane). **M2 rend 12 faux titres, non 13** (N3 :
+    1, non 2). Aucun verdict ne change ;
+  - **une lecture hors critères, confirmée** : pour la grille de M1, le calcul traite une rangée dont seule la colonne
+    1 a une case comme une bande pleine largeur. Le relecteur ne le faisait pas. Stéphane a vérifié sur F-13 que les
+    rangées 3, 9, 13 et 23 sont bien des bandes : les **6 tableaux réussis** de M1 et M1-max tiennent.
+
+  **Reste ouvert** : la répartition des échecs entre « rien rendu » et « mal rendu » (C et T) dépend d'une définition
+  que les critères laissent ambiguë. Les deux calculs ont les mêmes totaux, mais pas la même répartition. La phrase
+  « les cases rien rendu dominent (37 sur 64…) » en dépend.
 - **Temps d'annotation** (estimé d'après l'historique des pages, qui ne note que les enregistrements) : 4 séances du
   6 au 9 déc. (coupure à plus d'une heure sans enregistrement), **environ 7 h pour les 21 pages** (6,9 h entre le
   premier et le dernier enregistrement de chaque séance, plus le travail avant le premier enregistrement, non noté),
