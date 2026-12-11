@@ -9,6 +9,7 @@ jobs:
     env:
       COUVERTURE_PG_MOT_DE_PASSE: jetable-ci
       COUVERTURE_TESTS_BASE_OBLIGATOIRE: "1"
+      COUVERTURE_PG_LECTEUR_MOT_DE_PASSE: jetable-ci-lecteur
     steps:
       - uses: actions/checkout@v7
       # SWI-Prolog : sans lui, les tests qui comparent le moteur Prolog à l'oracle Python sont sautés.
@@ -19,7 +20,13 @@ jobs:
       - run: uv sync --extra dev --locked
       - run: uvx ruff@0.16.9 check
       - name: Migrer la base jetable de la CI (jamais la vraie base)
-        run: uv run couverture pg --migrer      
+        run: uv run couverture pg --migrer  
+      - name: Droit de connexion pour lecteur (serveur jetable de la CI seulement)
+        env:
+          PGPASSWORD: jetable-ci
+        run: >
+          psql -h 127.0.0.1 -p 5433 -U couverture -d couverture -v ON_ERROR_STOP=1
+          -c "ALTER ROLE lecteur LOGIN PASSWORD 'jetable-ci-lecteur'"            
       - run: uv run couverture versions
       - run: uv run pytest -q -rs
     services:
