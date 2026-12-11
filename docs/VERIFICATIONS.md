@@ -30,6 +30,7 @@ chiffres sont là pour la compenser.
 | 2 | 10 déc. 2026 | Migration 009 (appliquée le 10 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 309 tests écrits d'après la seule spécification : 299 passent, 2 échouent (un seul écart), 8 observations ; couvrent les règles des 26 tests de Claude | voir n° 2 | close |
 | 3 | 10 déc. 2026 | Migration 010 (appliquée le 10 déc., après la vérification) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 72 tests écrits d'après la seule spécification, tous passent ; chaque refus comparé à son message mot pour mot, et selon le cas à son code d'erreur et à sa contrainte ; couvrent les règles des 33 tests de Claude | voir n° 3 | close |
 | 4 | 11 déc. 2026 | Migration 011 (utilisateur `lecteur`), appliquée le 11 déc., après la vérification | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable, avec une vraie connexion comme `lecteur` | 216 tests écrits d'après la seule spécification : 197 réussis, 0 échoué, 19 signalés ; les deux barrières prouvées chacune seule ; une voie d'écriture hors des droits (objets larges) ; couvrent les règles des 12 tests de Claude | voir n° 4 | close |
+| 5 | 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` (commit `b71c466`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable, avec de vraies connexions comme `lecteur` et comme `couverture` | 73 tests : 65 réussis, 8 échoués ; 30 scénarios relevés par le serveur ; un vrai chemin de lecture comme `couverture` (constat A) : la correction n'est pas acquise | voir n° 5 | ouverte (n° 6 à faire) |
 
 ## Sans vérification
 
@@ -43,7 +44,7 @@ les compte.
 | 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
 | 10 déc. 2026 | Migration 010 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 3) |
 | 11 déc. 2026 | Migration 011 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 4) |
-| 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérification n° 5 à faire | à vérifier |
+| 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérification n° 5 faite : constat A ; correction (`42ecdf7`) à vérifier par la n° 6 | à vérifier |
 | 11 déc. 2026 | Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5) | migration | en préparation ; vérification à faire avant `--migrer` | à vérifier |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
@@ -287,3 +288,72 @@ problème ; empreinte de la 011 en base identique au fichier vérifié (`d195819
 (`25006`, « cannot execute INSERT in a read-only transaction »), puis, la lecture seule levée dans la session, par
 les droits (`42501`, « permission denied for table migration_appliquee ») ; rien d'écrit (essais dans des
 transactions annulées, 0 ligne d'essai dans le suivi).
+
+## N° 5 : erreur n° 13, toute lecture de la vraie base comme `lecteur` (11 déc. 2026)
+
+**Vérificateur** : une session Claude Code lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-erreur-13`,
+hors du projet, sans accès à cette conversation ni à la vraie base. Serveur PostgreSQL jetable (conteneur lancé par
+Stéphane, même image que la vraie base, sans volume). Consigne validée par Stéphane, donnée mot pour mot : lister
+chaque endroit du code qui ouvre une connexion PostgreSQL et l'utilisateur employé ; lancer `pg`, `pg --etat`,
+`pg --comparer`, le tableau de bord et une fois `--migrer`, en relevant côté serveur l'utilisateur réellement
+connecté ; refaire ces commandes sans le mot de passe de `lecteur`, puis avec un nom de lecteur égal à `couverture` ;
+chercher toute voie par laquelle un mot de passe apparaîtrait (un test ne compte que s'il a d'abord vraiment fourni
+le mot de passe). Interdictions : aucun fichier hors du dossier, aucune commande docker, ne modifier ni le code ni les
+fichiers envoyés, et celle de Stéphane : « Ne lance aucune commande qui appelle un service extérieur (Mistral ou
+autre). Si une commande en a besoin, note-le sans la lancer. »
+
+**Fichiers envoyés** (liste validée par Stéphane avant l'envoi ; 112 fichiers ; empreintes SHA-256, 16 premiers
+caractères, dans `verification-erreur-13.empreintes.txt`, rangé à côté du dossier) : tout `src/couverture/`, sans
+`__pycache__` (dont `pg.py` `be34d0b330360cca` et `cli/pg.py` `13461729ad15e6bb`) ; `pyproject.toml` et `uv.lock` ;
+`bdd/migrations/` 000 à 011 ; `tests/conftest.py` `7dd9c3f3bf646be8` et `tests/test_pg.py` `488d787bbb6fc2f1` ;
+`bdd/SCHEMA.md` `951ebb59d54bd027`, copie sans les constats retirés pour la n° 4, sans la fin à jour de la décision 39
+ni l'état « 000 à 011 appliquées » de la couche 1. 111 fichiers identiques octet pour octet au projet ; aucun vrai nom
+d'assureur, vérifié avant l'envoi. Empreintes revérifiées après la session : inchangées. Non envoyés : les tests de
+Claude `tests/test_cli_pg.py` et `tests/test_lecteur_connexion.py`, le compte rendu de l'étape, les résultats de la
+suite, tout `.env`.
+
+**Écart de méthode** : `log_connections` remplacé par un déclencheur `login`, faute d'accès au journal du serveur sans
+docker ; conséquence : seules les connexions réussies sont relevées.
+
+**Résultats du vérificateur** : `regles.md` `b8bd224c075df3d7`, `connexions.md` `6f09496bd98955e6`, `tests_n5.py`
+`6e9284507ace3d41`, `n5_audit.py` `3ecf5a50378f9dc0`, `scenarios_n5.py` `60f530a7459f3f0a`, `resultats.json`
+`2b2c36c22b4908e9`. Il a aussi écrit dans son dossier un `.env` avec les mots de passe de son serveur jetable, que
+Claude n'a pas lu ; son détecteur ne relève aucune fuite dans les 30 scénarios, et ses résultats ne contiennent aucun
+hachage de mot de passe.
+
+**Résultat** : 73 tests, **65 réussis, 8 échoués**, et 30 scénarios relevés par le serveur. Un seul appel ouvre une
+connexion (`pg.ouvrir`) ; il classe les 14 endroits qui y mènent. Le serveur confirme : `pg`, `pg --etat`, `--comparer`
+et le tableau lisent la vraie base comme `lecteur` ; les bases jetables sont créées comme `couverture` ; `--migrer`
+passe par `couverture` ; sans mot de passe de `lecteur`, aucune connexion ; `COUVERTURE_PG_LECTEUR=couverture` refusé
+sans connexion avec l'utilisateur d'écriture par défaut ; avec un mot de passe faux, aucune connexion réussie. Aucun
+désaccord avec les tests de Claude sur ce qu'ils couvraient (il le confirme côté serveur, alors que ces tests
+interceptaient la connexion) ; ceux-ci ne couvraient ni A, ni B, ni C, ni D.
+
+| Écart ou silence | Constat | Décision de Stéphane |
+|---|---|---|
+| A. Repli par la configuration (4 échecs, `test_R5_…`) | avec `COUVERTURE_PG_UTILISATEUR=autre`, `COUVERTURE_PG_LECTEUR=couverture` et le mot de passe de `couverture`, `pg` et `pg --etat` répondent 0 : le serveur relève une connexion `couverture` sur la vraie base ; le garde-fou ne comparait que des noms | à chaque connexion de lecture, le code vérifie dans la base, avant toute autre commande, que la lecture seule est active dès l'ouverture, que l'utilisateur n'est pas superutilisateur, qu'il n'a aucun droit d'écriture sur les tables et qu'il n'est membre d'aucun rôle (contrôle 4, ajouté au plan) ; sinon, refus. Le nom est fixé à `lecteur` ; la variable `COUVERTURE_PG_LECTEUR` est supprimée |
+| B. Utilisateur par défaut (constat, sans échec) | `pg.ouvrir()` et `pg.connecter()` sans argument prennent `couverture` ; aucun appel du code ne le fait ; le serveur le confirme | la valeur par défaut est retirée : chaque appel dit quel utilisateur il emploie |
+| C. `lecteur` modifie ses propres réglages (1 échec, `test_R4_…`) | `ALTER ROLE lecteur SET default_transaction_read_only = off` est accepté, comme le changement de son propre mot de passe | joint au plan de la 012, avec les objets larges ; le contrôle 1 de A détecte déjà un lecteur dont la lecture seule est levée |
+| D. Trois voies d'affichage du mot de passe (3 échecs, `test_RX_…`) | l'attribut `pgconn` d'une erreur psycopg, une trace qui affiche les variables locales (`pytest -l`), `dataclasses.asdict(p)` ; le programme n'en emploie aucune | limite connue (erreur n° 18) ; règle dans `CLAUDE.md` : jamais `pytest -l` ni `--showlocals`, jamais `asdict()` ni `vars()` sur des paramètres de connexion |
+| E. `--comparer` modifie le rôle `lecteur` | la 011, rejouée sur la base jetable, fait `ALTER ROLE lecteur …` sur le catalogue commun du serveur à chaque comparaison ; les valeurs remises sont celles de la spécification | limite connue, rattachée à l'erreur n° 14 (serveur partagé) |
+| F. Messages trompeurs | avec un mot de passe de `lecteur` faux, la commande répond « La base tourne-t-elle ? » et le tableau « base injoignable » ; le tableau plante (`FileNotFoundError`) quand un fichier de `docs/` manque | à corriger |
+| G. Ambiguïtés de la spécification | `--migrer` lit le suivi comme `couverture` avant d'écrire ; le cas d'une vraie base nommée `postgres` n'est pas couvert | limites connues (erreur n° 19) |
+
+**Tirage** (graine 202612115 ; `random.Random(...).sample` sur la liste triée des noms ; 3 parmi les 65 tests réussis,
+2 parmi les 8 échoués ; page locale `tirage_stephane/tirage_n5.html` : règle, résultat et message relevés, code
+complet, sans avis de Claude). Le test `CONSTAT` n'a pas de règle dans `regles.md` : la page montre à la place le
+passage de `connexions.md` d'où il vient ; le premier passage affichait « introuvable » à cet endroit, page refaite
+avec la même graine, même tirage. **Tirage regardé par Stéphane** (11 déc. 2026) ; ses cinq verdicts :
+**`test_CONSTAT_connecter_sans_argument_prend_couverture`** conforme, constat B confirmé par le serveur ;
+**`test_R2_bases_jetables_du_tableau_creees_comme_couverture`** conforme ;
+**`test_R9_lecteur_regle_sur_couverture_refuse_sans_connexion[pg --etat]`** conforme, aucune connexion ;
+**`test_RX_conversion_des_parametres_en_dictionnaire`** échec confirmé (constat D) ;
+**`test_R4_lecteur_ne_modifie_pas_ses_propres_reglages_par_defaut`** échec confirmé (constat C). Le constat A, avec ses
+4 échecs, n'est pas sorti du tirage.
+
+**Limite de la vérification n° 5.** « Aucune connexion » veut dire « aucune connexion réussie » (écart de méthode
+ci-dessus). La correction de A, B et F (commit `42ecdf7`) n'est pas couverte par cette vérification : elle passe par
+la vérification n° 6. Le tableau des résultats attendus de la n° 6 a été **complété après le codage, avant le passage
+de la n° 6, à la relecture de `tests_n5.py`**, de quatre tests cassant exprès pour la cause F :
+`test_R9_mot_de_passe_de_lecteur_faux_echoue_sans_repli`, `test_RX_mot_de_passe_faux_de_lecteur_absent_des_sorties`,
+`test_RX_mot_de_passe_faux_de_couverture_absent_des_sorties` et `test_R5_lecture_de_la_vraie_base_comme_lecteur[tableau]`.
