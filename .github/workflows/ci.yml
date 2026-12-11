@@ -1,8 +1,14 @@
 name: CI
+permissions:
+  contents: read
 on: [push, pull_request]
 jobs:
   tests:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      COUVERTURE_PG_MOT_DE_PASSE: jetable-ci
+      COUVERTURE_TESTS_BASE_OBLIGATOIRE: "1"
     steps:
       - uses: actions/checkout@v7
       # SWI-Prolog : sans lui, les tests qui comparent le moteur Prolog à l'oracle Python sont sautés.
@@ -12,5 +18,19 @@ jobs:
           python-version: "3.12"
       - run: uv sync --extra dev --locked
       - run: uvx ruff@0.16.9 check
+      - name: Migrer la base jetable de la CI (jamais la vraie base)
+        run: uv run couverture pg --migrer      
       - run: uv run couverture versions
-      - run: uv run pytest -q
+      - run: uv run pytest -q -rs
+    services:
+      base:
+        image: pgvector/pgvector:0.8.7-pg18-trixie   # la même image que la vraie base
+        env:
+          POSTGRES_USER: couverture
+          POSTGRES_DB: couverture
+          POSTGRES_PASSWORD: jetable-ci              # base détruite après chaque passage : pas un secret
+        ports:
+          - 5433:5432                                # le port par défaut du projet : aucun réglage de port à ajouter
+        options: >-
+          --health-cmd "pg_isready -U couverture -d couverture"
+          --health-interval 5s --health-timeout 5s --health-retries 12
