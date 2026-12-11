@@ -2,7 +2,8 @@
 
 Les premiers tests n'ont besoin d'aucune base. Le dernier ouvre la vraie base (`docker compose up -d base`) avec
 `connecter()` seulement, sans rien y créer : il est sauté si le mot de passe manque, si la base ne répond pas ou si
-pgvector n'y est pas activé (migration 000, `couverture pg --migrer`), comme les tests Prolog sans swipl.
+pgvector n'y est pas activé (migration 000, `couverture pg --migrer`), comme les tests Prolog sans swipl ; avec
+`COUVERTURE_TESTS_BASE_OBLIGATOIRE=1`, il échoue au lieu d'être sauté (`conftest.sauter_ou_echouer`).
 """
 
 import os
@@ -11,6 +12,7 @@ import psycopg
 import pytest
 
 from couverture import pg
+from conftest import sauter_ou_echouer
 from couverture.config import lire_env
 
 
@@ -53,13 +55,13 @@ def connexion():
     try:
         p = pg.parametres(env)
     except pg.ErreurPG:
-        pytest.skip("COUVERTURE_PG_MOT_DE_PASSE absent")
+        sauter_ou_echouer("COUVERTURE_PG_MOT_DE_PASSE absent", env)
     try:
         cx = pg.connecter(p, delai=2)
     except psycopg.OperationalError:
-        pytest.skip("base PostgreSQL injoignable (docker compose up -d base)")
+        sauter_ou_echouer("base PostgreSQL injoignable (docker compose up -d base)", env)
     except pg.ErreurPG as e:
-        pytest.skip(str(e))
+        sauter_ou_echouer(str(e), env)
     with cx:
         yield cx
 

@@ -24,6 +24,16 @@ def aucun_appel_au_modele(monkeypatch):
 
 
 PREFIXE_BASE_TEST = "couverture_test_"
+BASE_OBLIGATOIRE = "COUVERTURE_TESTS_BASE_OBLIGATOIRE"
+
+
+def sauter_ou_echouer(raison: str, env: dict[str, str]) -> None:
+    """Un test de base qui ne peut pas tourner (serveur absent, mot de passe absent…) est sauté ; mais si
+    `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` (dans l'environnement ou `.env` ; la CI le met), il **échoue** : une suite
+    verte doit prouver que les tests de base ont tourné. Même logique que « jamais de repli » (SCHEMA.md, décision 39)."""
+    if env.get(BASE_OBLIGATOIRE) == "1":
+        pytest.fail(f"{raison} ; {BASE_OBLIGATOIRE}=1 : les tests de base ne sont jamais sautés", pytrace=False)
+    pytest.skip(raison)
 
 
 def verifier_nom_base_test(nom: str) -> None:
@@ -36,7 +46,8 @@ def verifier_nom_base_test(nom: str) -> None:
 def base_test():
     """Une base PostgreSQL vide et jetable (`couverture_test_<aléatoire>`), créée pour le test puis supprimée, même en
     cas d'échec. Rend ses paramètres de connexion. Le test est sauté si le serveur ne répond pas, si le mot de passe
-    manque ou si l'utilisateur n'a pas le droit de créer une base. La vraie base n'est jamais utilisée."""
+    manque ou si l'utilisateur n'a pas le droit de créer une base ; il échoue à la place si
+    `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` (`sauter_ou_echouer`). La vraie base n'est jamais utilisée."""
     import dataclasses
     import os
     import secrets
@@ -46,22 +57,23 @@ def base_test():
     from couverture import pg
     from couverture.config import lire_env
 
+    env = {**lire_env(".env"), **os.environ}
     try:
-        p = pg.parametres({**lire_env(".env"), **os.environ})
+        p = pg.parametres(env)
     except pg.ErreurPG:
-        pytest.skip("COUVERTURE_PG_MOT_DE_PASSE absent")
+        sauter_ou_echouer("COUVERTURE_PG_MOT_DE_PASSE absent", env)
     nom = PREFIXE_BASE_TEST + secrets.token_hex(4)
     verifier_nom_base_test(nom)
     try:
         admin = pg.ouvrir(dataclasses.replace(p, base="postgres"), delai=2)
     except psycopg.OperationalError:
-        pytest.skip("serveur PostgreSQL injoignable (docker compose up -d base)")
+        sauter_ou_echouer("serveur PostgreSQL injoignable (docker compose up -d base)", env)
     admin.autocommit = True
     try:
         try:
             admin.execute(f'CREATE DATABASE "{nom}"')
         except psycopg.errors.InsufficientPrivilege:
-            pytest.skip("droit de créer une base absent")
+            sauter_ou_echouer("droit de créer une base absent", env)
         try:
             yield dataclasses.replace(p, base=nom)
         finally:

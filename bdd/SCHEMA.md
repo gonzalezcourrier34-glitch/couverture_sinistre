@@ -1232,7 +1232,7 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | `010_lecture_close.sql` | `lecture` : colonne `transaction` et son déclencheur ; déclencheurs « ajout permis seulement dans la transaction de la lecture » sur `page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section`, `entree_sommaire`, `renvoi` ; `document` et `reponse_outil` ajoutés aux tables qui ne changent plus (décision 38) | écrite |
 | `011_lecteur.sql` | rôle `lecteur` (sans droit de connexion), lecture seule par défaut ; `SELECT` sur toutes les tables et vues, présentes et à venir (décision 39) | écrite |
 
-**Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
+**Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base. **Ils échouent au lieu d'être sautés si `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` (la CI le met) : une suite verte doit prouver que les tests de base ont tourné.**
 
 ## Inspirations
 
