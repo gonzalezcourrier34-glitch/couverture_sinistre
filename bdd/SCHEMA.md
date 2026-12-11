@@ -1195,12 +1195,24 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 - **Pas de retour en arrière** pour l'instant.
 - **Le code SQL suit ce document** : chaque migration commence par un commentaire qui renvoie aux tables de `SCHEMA.md` qu'elle crée. Les contrôles marqués « contrôlé par le code d'insertion » ne sont pas dans les migrations : ils viennent avec le code qui remplit les tables.
 
+**Les utilisateurs de la base** (décision 39). Deux utilisateurs PostgreSQL, deux usages :
+
+| Utilisateur | Droits | Sert à |
+|---|---|---|
+| `couverture` | tous (propriétaire des tables) | `--migrer`, l'écriture par le code de l'application, la création des bases jetables (tests, `--comparer`, tableau de bord) |
+| `lecteur` | **lire seulement** : `SELECT` sur toutes les tables et vues du schéma `public`, présentes et à venir, `migration_appliquee` comprise ; rien d'autre (ni ajout, ni modification, ni suppression, ni `TRUNCATE`, ni création ; ni superutilisateur, ni création de base ou de rôle) | toute lecture de la vraie base, sans exception : `pg` sans option, `pg --etat`, la lecture de la vraie base par `pg --comparer` et par le tableau de bord, et tout script de contrôle de Claude |
+
+- **Deux barrières** : les droits, puis la lecture seule par défaut de toute session de `lecteur` (`default_transaction_read_only = on`). Les droits suffisent ; la seconde barrière couvre une erreur dans les droits.
+- **Le rôle est créé par la migration 011, sans droit de connexion et sans mot de passe** (`NOLOGIN`), seulement s'il n'existe pas encore : un rôle vaut pour tout le serveur, bases jetables comprises. Le droit de connexion et le mot de passe sont donnés par Stéphane, à la main, dans son propre terminal et hors de Claude Code : `ALTER ROLE lecteur LOGIN;` puis `\password lecteur` dans `psql`, qui demande le mot de passe sans l'afficher ni le garder. Le mot de passe est rangé dans `.env` (`COUVERTURE_PG_LECTEUR_MOT_DE_PASSE`). **Aucun mot de passe ne passe par Git.**
+- **Jamais de repli** : si le mot de passe de `lecteur` manque, une commande qui ne fait que lire le dit et s'arrête. Elle ne se connecte jamais comme `couverture` à sa place.
+- Les droits sur les tables à venir sont donnés d'avance (`ALTER DEFAULT PRIVILEGES`) pour les tables que crée `couverture` : une nouvelle migration n'a rien à ajouter pour `lecteur`.
+
 **Les commandes.**
 
 | Commande | Effet |
 |---|---|
-| `uv run couverture pg` | Vérifie la connexion, la version de PostgreSQL et celle de pgvector. N'écrit rien. |
-| `uv run couverture pg --etat` | Liste les migrations appliquées (avec leur date), celles en attente, et les problèmes. N'écrit rien : si la table de suivi manque, il le dit et compte toutes les migrations en attente. |
+| `uv run couverture pg` | Vérifie la connexion, la version de PostgreSQL et celle de pgvector. N'écrit rien. **Se connecte comme `lecteur`** (à partir de la migration 011). |
+| `uv run couverture pg --etat` | Liste les migrations appliquées (avec leur date), celles en attente, et les problèmes. N'écrit rien : si la table de suivi manque, il le dit et compte toutes les migrations en attente. **Se connecte comme `lecteur`** (à partir de la migration 011). |
 | `uv run couverture pg --migrer` | Applique les migrations en attente. Écrit dans la base : jamais sans l'accord de Stéphane. |
 
 **Les migrations prévues.**
@@ -1218,6 +1230,7 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | `008_reponse_marque.sql` | `reponse_outil`, `marque`, vue `mise_en_forme` ; `bloc` : colonne `reponse_outil_id` | écrite |
 | `009_controle_relecture.sql` | `activation`, vue `lecture_retenue` ; `lecture` : colonne `active` et index `lecture_une_active` retirés, unicité (`id`, `document_id`) ; la vue du plan (`table_des_matieres`, créée par 004) recréée ; `bloc` : colonne `regle_aiguillage` ; `entree_sommaire.section_id` et `renvoi.section_cible_id` sans `SET NULL` ; `controle_document`, `rattachement`, vue `rattachement_retenu`, `relecture` ; déclencheurs « une lecture ne change plus » | écrite |
 | `010_lecture_close.sql` | `lecture` : colonne `transaction` et son déclencheur ; déclencheurs « ajout permis seulement dans la transaction de la lecture » sur `page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section`, `entree_sommaire`, `renvoi` ; `document` et `reponse_outil` ajoutés aux tables qui ne changent plus (décision 38) | écrite |
+| `011_lecteur.sql` | rôle `lecteur` (sans droit de connexion), lecture seule par défaut ; `SELECT` sur toutes les tables et vues, présentes et à venir (décision 39) | prévue |
 
 **Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base.
 
@@ -1332,6 +1345,7 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 36. **Les règles sont versionnées dans le code**, comme les consignes : une version écrite dans le code de chaque règle (aiguillage, contrôles), son empreinte notée dans un manifeste, et un test qui échoue si le code change sans que la version monte. Le commit seul ne suffit pas : un essai peut tourner sur du code non commité. **Construit le 10 déc. 2026** : registre `src/couverture/document/regles/__init__.py` (une règle = un module, qui déclare `FICHIERS`, les modules de code partagé dont il dépend, couverts par l'empreinte) ; manifeste `config/versions_regles.json` ; archive `docs/regles/<règle>/<version>/`, jamais réécrite ; vérification par `couverture versions` (donc la CI) et par un test. **L'enregistrement refuse** une lecture dont une règle a un code qui ne correspond pas au manifeste, ou que `methode` ne cite pas avec sa version (`LectureLue.regles`, `versionnage.verifier_lecture`).
 37. **L'hésitation d'une règle est un signal** (`controle_document`, règle `aiguillage-hesitant`, second choix dans `detail`), pas une colonne de `bloc`.
 38. **Une lecture enregistrée ne se complète pas ; une réponse d'outil et un document ne changent pas** (10 déc. 2026, Stéphane, après la vérification n° 2, `docs/VERIFICATIONS.md`). Tout ce qu'une lecture produit est écrit dans la transaction qui la crée ; ensuite, la base refuse d'y ajouter quoi que ce soit (colonne `lecture.transaction`). Une réponse d'outil, payée ou non, ne se modifie ni ne se supprime. Un document ne se modifie pas. Choisie parmi trois approches (tout interdire ; interdire sauf des colonnes de `document` ; autoriser en le disant) : aucune colonne de `document` n'a de raison de changer, et autoriser laisserait l'audit au code seul, contre la décision 31. Ce que cela rend impossible : compléter une lecture interrompue (elle se refait en entier, les réponses payées étant réutilisées) et corriger une valeur sans migration (issue de secours : « Une lecture ne change plus »). Spécifiée le 10 déc. 2026 ; migration 010 vérifiée (n° 3), puis appliquée le 10 déc. 2026 à 21 h 46, heure de Paris (20 h 46 UTC).
+39. **Un utilisateur qui ne peut que lire** (`lecteur`), pour toute lecture de la vraie base, sans exception (11 déc. 2026, Stéphane, après l'erreur connue n° 13 : un contrôle de Claude a tourné sur la vraie base sans la lecture seule prévue). Une discipline (« penser à mettre la session en lecture seule ») ne suffit pas pour une règle de sécurité : c'est la base qui refuse, même à un script mal écrit. Le rôle est créé par la migration 011, sans mot de passe ; Stéphane lui donne le droit de connexion et son mot de passe à la main, hors de Claude Code (`\password`). Spécifiée le 11 déc. 2026 ; migration 011 prévue, vérifiée avant d'être appliquée.
 
 ## Questions ouvertes
 

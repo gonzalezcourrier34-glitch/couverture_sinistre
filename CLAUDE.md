@@ -59,6 +59,7 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 - Ne jamais supprimer de fichier sans accord explicite.
 - Ne jamais démarrer, arrêter, redémarrer ni supprimer un conteneur ou un volume Docker (`docker compose up`, `stop`, `start`, `restart`, `down`, `rm`…) sans demander à Stéphane. Ne jamais lancer `docker compose down -v` ni `docker volume rm` : ces commandes effacent les données.
 - Ne jamais lancer `couverture pg --migrer` sans demander à Stéphane. Ne jamais modifier une migration déjà appliquée (`bdd/migrations/`) : pour changer une table, écrire une nouvelle migration.
+- Un script de Claude sur la vraie base se connecte comme `lecteur` (lecture seule, `bdd/SCHEMA.md`, décision 39), jamais comme `couverture`. Tant que `lecteur` n'existe pas : connexion en lecture seule dès l'ouverture (`schema_base.ouvrir_en_lecture`).
 - Toujours utiliser uv (`uv add`, `uv run`…), jamais pip.
 - Avant tout appel payant à Mistral : annoncer une estimation du coût et attendre l'accord.
 - Mesures : les critères sont écrits avant de mesurer ; un jeu de cas déjà vu ne sert pas de mesure.
