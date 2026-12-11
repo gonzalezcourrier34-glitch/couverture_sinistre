@@ -7,8 +7,9 @@
   couverture pg --migrer    # applique les migrations en attente (bdd/migrations/) ; écrit dans la base ; comme
                             # `couverture`
 
-Toute lecture de la vraie base passe par `lecteur` (bdd/SCHEMA.md, décision 39) : si son mot de passe manque, la
-commande le dit et s'arrête, sans se connecter comme `couverture` à sa place.
+Toute lecture de la vraie base passe par `lecteur` (bdd/SCHEMA.md, décision 39), et par les contrôles de
+`pg.ouvrir_lecteur` : si son mot de passe manque ou si un contrôle échoue, la commande le dit et s'arrête, sans se
+connecter comme `couverture` à sa place.
 """
 
 from __future__ import annotations
@@ -51,7 +52,8 @@ def executer(a, base: Base, donnees: Path) -> int:
         return 1
     except psycopg.Error as e:
         print(f"Erreur PostgreSQL : {str(e).strip()}", file=sys.stderr)
-        print("La base tourne-t-elle ? (docker compose up -d base)", file=sys.stderr)
+        if isinstance(e, psycopg.OperationalError):   # une authentification refusée est une ErreurPG, plus haut
+            print("La base tourne-t-elle ? (docker compose up -d base)", file=sys.stderr)
         return 1
 
 
@@ -64,7 +66,7 @@ def _annoncer(p: pg.Parametres, titre: str = "Base      ", base: bool = True) ->
 
 
 def _verifier(p: pg.Parametres) -> int:
-    with pg.connecter(p) as cx:
+    with pg.connecter_lecteur(p) as cx:
         version = cx.execute("SHOW server_version").fetchone()[0]
         vecteur = pg.vecteur_active(cx)
     print(f"PostgreSQL : {version}")
@@ -75,7 +77,7 @@ def _verifier(p: pg.Parametres) -> int:
 
 def _etat(p: pg.Parametres) -> int:
     fichiers = mg.lister()
-    with schema_base.ouvrir_en_lecture(p) as cx:
+    with pg.ouvrir_lecteur(p) as cx:
         e = mg.comparer(fichiers, mg.lire_appliquees(cx))
     if not e.suivi_present:
         print(f"Table de suivi absente ({mg.TABLE_SUIVI}) : aucune migration appliquée.")

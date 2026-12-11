@@ -4,13 +4,20 @@ Les réglages viennent de l'environnement (fichier `.env`, chargé par la ligne 
 par défaut visent la base lancée sur ce PC par `docker compose up -d base` ; depuis le conteneur `app`, mettre
 `COUVERTURE_PG_HOTE=base` et `COUVERTURE_PG_PORT=5432`. Le mot de passe n'a pas de valeur par défaut.
 
-`connecter()` ne crée rien : pgvector est activé par la migration 000 (`couverture pg --migrer`, voir migrations.py).
-`ouvrir()` donne une connexion brute, sans le type `vector`, pour les migrations d'une base neuve.
+`connecter(p)` ne crée rien : pgvector est activé par la migration 000 (`couverture pg --migrer`, voir migrations.py).
+`ouvrir(p)` donne une connexion brute, sans le type `vector`, pour les migrations d'une base neuve. Les paramètres sont
+toujours donnés : aucune fonction ne choisit d'elle-même l'utilisateur (vérification n° 5, constat B).
 
 Deux utilisateurs (bdd/SCHEMA.md, décision 39) : `parametres()` pour `couverture`, qui écrit (`--migrer`, bases
-jetables) ; `parametres_lecteur()` pour `lecteur`, qui ne peut que lire et sert à toute lecture de la vraie base. Si le
-mot de passe de `lecteur` manque, `parametres_lecteur()` s'arrête : jamais de repli sur `couverture`. Le mot de passe
-n'apparaît pas dans l'affichage des paramètres (`repr`), donc ni dans une sortie ni dans une trace d'erreur.
+jetables) ; `parametres_lecteur()` pour `lecteur`, qui ne peut que lire et sert à toute lecture de la vraie base. Le
+nom `lecteur` est fixé : aucun réglage ne le change. Si son mot de passe manque, `parametres_lecteur()` s'arrête :
+jamais de repli sur `couverture`. Le mot de passe n'apparaît pas dans l'affichage des paramètres (`repr`), donc ni dans
+une sortie ni dans une trace d'erreur.
+
+Toute lecture de la vraie base s'ouvre par `ouvrir_lecteur(p)` (ou `connecter_lecteur(p)`), qui demande à la base, avant
+toute autre commande, que la session soit en lecture seule dès l'ouverture, que l'utilisateur ne soit pas
+superutilisateur, qu'il n'ait aucun droit d'écriture sur les tables et vues de `public` et qu'il ne soit membre d'aucun
+rôle ; sinon elle ferme la connexion et lève ErreurPG en nommant le contrôle (vérification n° 5, constat A).
 """
 
 from __future__ import annotations
@@ -22,8 +29,22 @@ import psycopg
 from pgvector.psycopg import register_vector
 
 
+LECTEUR = "lecteur"   # l'utilisateur qui ne peut que lire (décision 39) : fixé, aucun réglage ne le change
+VARIABLES_MOT_DE_PASSE = {LECTEUR: "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE"}   # sinon : COUVERTURE_PG_MOT_DE_PASSE
+
+
 class ErreurPG(RuntimeError):
     """Réglage manquant ou incorrect pour la base PostgreSQL."""
+
+
+class AuthentificationRefusee(ErreurPG):
+    """Le serveur a refusé l'authentification : mot de passe faux, ou droit de connexion absent."""
+
+    def __init__(self, utilisateur: str):
+        self.utilisateur = utilisateur
+        variable = VARIABLES_MOT_DE_PASSE.get(utilisateur, "COUVERTURE_PG_MOT_DE_PASSE")
+        super().__init__(f"authentification refusée pour `{utilisateur}` : mot de passe faux, ou droit de connexion "
+                         f"absent ({variable})")
 
 
 @dataclass(frozen=True)
@@ -59,23 +80,69 @@ def parametres(env: dict[str, str] | None = None) -> Parametres:
 
 
 def parametres_lecteur(env: dict[str, str] | None = None) -> Parametres:
-    """Réglages de `lecteur`, qui ne peut que lire (décision 39). N'a pas besoin du mot de passe de `couverture`. Lève
-    ErreurPG si le mot de passe de `lecteur` manque, ou si son nom est celui de l'utilisateur qui écrit : jamais de
-    repli sur `couverture`."""
+    """Réglages de `lecteur`, qui ne peut que lire (décision 39). Son nom est fixé ; n'a pas besoin du mot de passe de
+    `couverture`. Lève ErreurPG si le mot de passe de `lecteur` manque : jamais de repli sur `couverture`."""
     env = os.environ if env is None else env
-    lecteur = env.get("COUVERTURE_PG_LECTEUR") or "lecteur"
-    ecrivain = env.get("COUVERTURE_PG_UTILISATEUR") or "couverture"
-    if lecteur == ecrivain:
-        raise ErreurPG(f"refus : COUVERTURE_PG_LECTEUR vaut « {lecteur} », l'utilisateur qui écrit ; une lecture de la "
-                       "vraie base passe par un utilisateur qui ne peut que lire (décision 39).")
-    return _parametres(env, lecteur, "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE")
+    return _parametres(env, LECTEUR, VARIABLES_MOT_DE_PASSE[LECTEUR])
 
 
-def ouvrir(p: Parametres | None = None, delai: int = 5) -> psycopg.Connection:
-    """Connexion brute : sans le type `vector`, utilisable avant que pgvector soit activé (migrations)."""
-    p = p or parametres()
-    return psycopg.connect(host=p.hote, port=p.port, user=p.utilisateur, dbname=p.base, password=p.mot_de_passe,
-                           connect_timeout=delai)
+def _authentification_refusee(e: psycopg.OperationalError) -> bool:
+    """Le serveur a-t-il refusé l'authentification ? libpq ne donne pas de SQLSTATE pour un échec de connexion : on
+    lit le message du serveur (28P01 mot de passe faux ; 28000 droit de connexion absent)."""
+    texte = str(e)
+    return "password authentication failed for user" in texte or "is not permitted to log in" in texte
+
+
+def ouvrir(p: Parametres, delai: int = 5) -> psycopg.Connection:
+    """Connexion brute : sans le type `vector`, utilisable avant que pgvector soit activé (migrations). Un refus
+    d'authentification devient AuthentificationRefusee (sa vraie raison, au lieu de « la base tourne-t-elle ? »)."""
+    try:
+        return psycopg.connect(host=p.hote, port=p.port, user=p.utilisateur, dbname=p.base, password=p.mot_de_passe,
+                               connect_timeout=delai)
+    except psycopg.OperationalError as e:
+        if _authentification_refusee(e):
+            raise AuthentificationRefusee(p.utilisateur) from None
+        raise
+
+
+# Les quatre contrôles de `ouvrir_lecteur`, dans l'ordre : (requête, réponse attendue, refus si la réponse diffère).
+_DROITS_D_ECRITURE = """
+    SELECT coalesce(string_agg(c.relname, ', ' ORDER BY c.relname), '')
+    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
+    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
+      AND has_table_privilege(c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')"""
+_ROLES_PARENTS = """
+    SELECT coalesce(string_agg(r.rolname, ', ' ORDER BY r.rolname), '')
+    FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid
+    WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = session_user)"""
+CONTROLES_LECTEUR = (
+    ("SHOW default_transaction_read_only", "on",
+     "la session n'est pas en lecture seule dès l'ouverture (default_transaction_read_only = {})"),
+    ("SELECT rolsuper::text FROM pg_roles WHERE rolname = session_user", "false", "il est superutilisateur"),
+    (_DROITS_D_ECRITURE, "", "il a un droit d'écriture sur : {}"),
+    (_ROLES_PARENTS, "", "il est membre d'un rôle : {}"),
+)
+
+
+def ouvrir_lecteur(p: Parametres, delai: int = 5) -> psycopg.Connection:
+    """Connexion de lecture de la vraie base (décision 39), après les quatre contrôles de `CONTROLES_LECTEUR`, faits
+    avant toute autre commande : sinon, ferme la connexion sans autre requête et lève ErreurPG en nommant le contrôle.
+    Si tous passent, la session est en plus mise en lecture seule par elle-même. Rend une connexion en `autocommit`
+    (chaque requête est sa propre transaction, en lecture seule)."""
+    cx = ouvrir(p, delai)
+    try:
+        cx.autocommit = True
+        for requete, attendu, refus in CONTROLES_LECTEUR:
+            ligne = cx.execute(requete).fetchone()
+            valeur = ligne[0] if ligne else None
+            if valeur != attendu:
+                raise ErreurPG(f"refus de lire comme « {p.utilisateur} » : {refus.format(valeur)} ; une lecture de la "
+                               "vraie base passe par un utilisateur qui ne peut que lire (décision 39).")
+        cx.execute("SET default_transaction_read_only = on")
+    except Exception:
+        cx.close()
+        raise
+    return cx
 
 
 def vecteur_active(cx: psycopg.Connection) -> str | None:
@@ -84,10 +151,18 @@ def vecteur_active(cx: psycopg.Connection) -> str | None:
     return ligne[0] if ligne else None
 
 
-def connecter(p: Parametres | None = None, delai: int = 5) -> psycopg.Connection:
+def connecter(p: Parametres, delai: int = 5) -> psycopg.Connection:
     """Ouvre une connexion et apprend à psycopg le type `vector`. Ne crée rien dans la base : si pgvector n'y est
     pas activé, lève ErreurPG (appliquer les migrations : `couverture pg --migrer`)."""
-    cx = ouvrir(p, delai)
+    return _avec_vecteurs(ouvrir(p, delai))
+
+
+def connecter_lecteur(p: Parametres, delai: int = 5) -> psycopg.Connection:
+    """Comme `connecter`, pour lire la vraie base : la connexion passe d'abord les contrôles de `ouvrir_lecteur`."""
+    return _avec_vecteurs(ouvrir_lecteur(p, delai))
+
+
+def _avec_vecteurs(cx: psycopg.Connection) -> psycopg.Connection:
     try:
         if vecteur_active(cx) is None:
             raise ErreurPG("pgvector n'est pas activé dans la base : appliquer les migrations "

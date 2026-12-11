@@ -1,7 +1,8 @@
 """Connexion PostgreSQL + pgvector (src/couverture/pg.py).
 
 Les premiers tests n'ont besoin d'aucune base. Le dernier ouvre la vraie base (`docker compose up -d base`) **comme
-`lecteur`** (décision 39 : toute lecture de la vraie base), avec `connecter()` seulement, sans rien y créer : il est
+`lecteur`** (décision 39 : toute lecture de la vraie base), avec `connecter_lecteur()` seulement (ses contrôles
+compris), sans rien y créer : il est
 sauté si le mot de passe de `lecteur` manque, si la base ne répond pas ou si pgvector n'y est pas activé (migration
 000, `couverture pg --migrer`), comme les tests Prolog sans swipl ; avec `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1`, il
 échoue au lieu d'être sauté (`conftest.sauter_ou_echouer`).
@@ -59,13 +60,23 @@ def test_lecteur_valeurs_par_defaut_sans_le_mot_de_passe_de_couverture():
 def test_lecteur_variables_lues():
     p = pg.parametres_lecteur({
         "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE": "lu",
-        "COUVERTURE_PG_LECTEUR": "lecteur2",
         "COUVERTURE_PG_HOTE": "base",
         "COUVERTURE_PG_PORT": "5432",
         "COUVERTURE_PG_BASE": "essai",
         "COUVERTURE_PG_MOT_DE_PASSE": "ecrit",
     })
-    assert p == pg.Parametres("base", 5432, "lecteur2", "essai", "lu")
+    assert p == pg.Parametres("base", 5432, "lecteur", "essai", "lu")
+
+
+@pytest.mark.parametrize("env", [
+    {"COUVERTURE_PG_LECTEUR": "couverture"},
+    {"COUVERTURE_PG_LECTEUR": "couverture", "COUVERTURE_PG_UTILISATEUR": "autre"},   # le cas A de la n° 5
+    {"COUVERTURE_PG_LECTEUR": "lecteur2", "COUVERTURE_PG_UTILISATEUR": "lecteur"},
+])
+def test_le_nom_de_lecteur_est_fixe(env):
+    """Vérification n° 5, constat A : aucun réglage ne change l'utilisateur qui lit."""
+    p = pg.parametres_lecteur({**env, "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE": "lu"})
+    assert p.utilisateur == "lecteur" == pg.LECTEUR
 
 
 @pytest.mark.parametrize("env", [{}, {"COUVERTURE_PG_LECTEUR_MOT_DE_PASSE": ""},
@@ -76,14 +87,44 @@ def test_lecteur_sans_mot_de_passe_jamais_de_repli(env):
         pg.parametres_lecteur(env)
 
 
-@pytest.mark.parametrize("env", [
-    {"COUVERTURE_PG_LECTEUR": "couverture"},
-    {"COUVERTURE_PG_LECTEUR": "autre", "COUVERTURE_PG_UTILISATEUR": "autre"},
+@pytest.mark.parametrize("fonction", [pg.ouvrir, pg.connecter, pg.ouvrir_lecteur, pg.connecter_lecteur])
+def test_les_parametres_sont_toujours_donnes(fonction, monkeypatch):
+    """Vérification n° 5, constat B : sans paramètres, aucune fonction ne choisit d'elle-même `couverture`."""
+    def interdit(*_, **__):
+        raise AssertionError("aucune connexion ne doit être tentée")
+    monkeypatch.setattr(pg.psycopg, "connect", interdit)
+    with pytest.raises(TypeError, match="missing 1 required positional argument: 'p'"):
+        fonction()
+
+
+@pytest.mark.parametrize("utilisateur, attendu", [
+    ("lecteur", "authentification refusée pour `lecteur` : mot de passe faux, ou droit de connexion absent "
+                "(COUVERTURE_PG_LECTEUR_MOT_DE_PASSE)"),
+    ("couverture", "authentification refusée pour `couverture` : mot de passe faux, ou droit de connexion absent "
+                   "(COUVERTURE_PG_MOT_DE_PASSE)"),
 ])
-def test_lecteur_du_meme_nom_que_l_ecrivain_refuse(env):
-    """Un repli déguisé : `lecteur` réglé sur l'utilisateur qui écrit."""
-    with pytest.raises(pg.ErreurPG, match="refus : COUVERTURE_PG_LECTEUR"):
-        pg.parametres_lecteur({**env, "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE": "lu"})
+@pytest.mark.parametrize("message_serveur", [
+    'FATAL:  password authentication failed for user "{}"',   # 28P01
+    'FATAL:  role "{}" is not permitted to log in',            # 28000
+])
+def test_authentification_refusee_dit_sa_vraie_raison(utilisateur, attendu, message_serveur, monkeypatch):
+    """Vérification n° 5, constat F : plus de « La base tourne-t-elle ? » pour un mot de passe faux."""
+    def connect(**_):
+        raise psycopg.OperationalError('connection failed: connection to server at "127.0.0.1", port 5433 failed: '
+                                       + message_serveur.format(utilisateur))
+    monkeypatch.setattr(pg.psycopg, "connect", connect)
+    with pytest.raises(pg.AuthentificationRefusee) as e:
+        pg.ouvrir(pg.Parametres("127.0.0.1", 5433, utilisateur, "couverture", "secret-faux-789"))
+    assert (str(e.value), e.value.utilisateur) == (attendu, utilisateur)
+    assert e.value.__cause__ is None and e.value.__suppress_context__
+
+
+def test_autre_echec_de_connexion_reste_une_erreur_postgresql(monkeypatch):
+    def connect(**_):
+        raise psycopg.OperationalError("connection timeout expired")
+    monkeypatch.setattr(pg.psycopg, "connect", connect)
+    with pytest.raises(psycopg.OperationalError, match="^connection timeout expired$"):
+        pg.ouvrir(pg.Parametres("127.0.0.1", 5433, "lecteur", "couverture", "x"))
 
 
 @pytest.mark.parametrize("fabrique, env", [
@@ -107,7 +148,7 @@ def connexion():
     except pg.ErreurPG:
         sauter_ou_echouer("COUVERTURE_PG_LECTEUR_MOT_DE_PASSE absent", env)
     try:
-        cx = pg.connecter(p, delai=2)
+        cx = pg.connecter_lecteur(p, delai=2)
     except psycopg.OperationalError:
         sauter_ou_echouer("base PostgreSQL injoignable (docker compose up -d base)", env)
     except pg.ErreurPG as e:

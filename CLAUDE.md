@@ -60,6 +60,7 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 - Ne jamais démarrer, arrêter, redémarrer ni supprimer un conteneur ou un volume Docker (`docker compose up`, `stop`, `start`, `restart`, `down`, `rm`…) sans demander à Stéphane. Ne jamais lancer `docker compose down -v` ni `docker volume rm` : ces commandes effacent les données.
 - Ne jamais lancer `couverture pg --migrer` sans demander à Stéphane. Ne jamais modifier une migration déjà appliquée (`bdd/migrations/`) : pour changer une table, écrire une nouvelle migration.
 - Toute lecture de la vraie base, par le code (`pg`, `pg --etat`, `pg --comparer`, tableau de bord) ou par un script de Claude, se connecte comme `lecteur` (`pg.parametres_lecteur()`, lecture seule, `bdd/SCHEMA.md`, décision 39), jamais comme `couverture` ; si son mot de passe manque, on s'arrête, sans repli. Seuls `--migrer` et la création des bases jetables passent par `couverture`. Le mot de passe de `lecteur` n'apparaît jamais : ni à l'écran, ni dans une erreur, ni dans un fichier.
+- Jamais `pytest -l` (ni `--showlocals`), jamais `dataclasses.asdict()` ni `vars()` sur des paramètres de connexion : ces affichages montreraient un mot de passe (vérification n° 5, constat D).
 - Toujours utiliser uv (`uv add`, `uv run`…), jamais pip.
 - Avant tout appel payant à Mistral : annoncer une estimation du coût et attendre l'accord.
 - Mesures : les critères sont écrits avant de mesurer ; un jeu de cas déjà vu ne sert pas de mesure.

@@ -16,7 +16,8 @@ from couverture import tableau as tb
 from couverture.cli import pg as cli_pg
 
 VARIABLES = ("COUVERTURE_PG_HOTE", "COUVERTURE_PG_PORT", "COUVERTURE_PG_BASE", "COUVERTURE_PG_UTILISATEUR",
-             "COUVERTURE_PG_MOT_DE_PASSE", "COUVERTURE_PG_LECTEUR", "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE")
+             "COUVERTURE_PG_MOT_DE_PASSE", "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE",
+             "COUVERTURE_PG_LECTEUR")   # ancienne variable, ignorée : retirée pour que le poste n'influe pas
 ECRIT = "secret-ecrit-123"
 LU = "secret-lu-456"
 
@@ -70,6 +71,49 @@ def test_sans_mot_de_passe_de_lecteur_aucune_connexion(env, connexions, capsys, 
     assert lancer(*options) == 1
     assert connexions == []
     assert "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE manque" in capsys.readouterr().err
+
+
+@pytest.mark.parametrize("options", [(), ("--etat",), ("--comparer",)])
+def test_lecteur_regle_sur_couverture_ignore(env, connexions, options):
+    """Le cas A de la vérification n° 5 : écrivain renommé, `COUVERTURE_PG_LECTEUR=couverture` et le mot de passe de
+    `couverture` à la place de celui de `lecteur`. La variable n'existe plus : la connexion est demandée pour `lecteur`
+    (et le serveur refuserait ce mot de passe)."""
+    env.setenv("COUVERTURE_PG_UTILISATEUR", "autre")
+    env.setenv("COUVERTURE_PG_LECTEUR", "couverture")
+    env.setenv("COUVERTURE_PG_LECTEUR_MOT_DE_PASSE", ECRIT)
+    assert lancer(*options) == 1
+    assert connexions[0] == ("lecteur", ECRIT, "couverture")
+    assert all(u != "couverture" or b != "couverture" for u, _, b in connexions)
+
+
+@pytest.fixture
+def authentification_refusee(monkeypatch):
+    """Le serveur refuse le mot de passe (message de PostgreSQL pour 28P01)."""
+    vues = []
+
+    def connect(**kw):
+        vues.append(kw["user"])
+        raise psycopg.OperationalError('connection failed: connection to server at "127.0.0.1", port 5433 failed: '
+                                       f'FATAL:  password authentication failed for user "{kw["user"]}"')
+    monkeypatch.setattr(pg.psycopg, "connect", connect)
+    return vues
+
+
+@pytest.mark.parametrize("options", [(), ("--etat",), ("--comparer",)])
+def test_mot_de_passe_de_lecteur_refuse_dit_sa_vraie_raison(env, authentification_refusee, capsys, options):
+    """Vérification n° 5, constat F : la vraie raison, sans « La base tourne-t-elle ? »."""
+    assert lancer(*options) == 1
+    assert authentification_refusee == ["lecteur"]
+    sortie = capsys.readouterr()
+    assert sortie.err == ("authentification refusée pour `lecteur` : mot de passe faux, ou droit de connexion absent "
+                          "(COUVERTURE_PG_LECTEUR_MOT_DE_PASSE)\n")
+    assert LU not in sortie.out + sortie.err
+
+
+def test_tableau_mot_de_passe_de_lecteur_refuse(env, authentification_refusee, garde_fous_sans_architecture):
+    base = tb.garde_fous()[-1]
+    assert (base.etat, base.detail) == ("non vérifié", "authentification refusée (lecteur)")
+    assert authentification_refusee == ["lecteur"]
 
 
 def test_comparer_lit_comme_lecteur_et_cree_comme_couverture(env, monkeypatch, capsys):

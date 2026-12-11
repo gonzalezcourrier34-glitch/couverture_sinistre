@@ -1,25 +1,47 @@
 """`couverture pg --comparer` (schema_base) : la structure d'une base comparée à celle de ses migrations.
 
-Une base jetable de test joue le rôle de la vraie base ; la comparaison crée à son tour sa propre base jetable."""
+Une base jetable de test joue le rôle de la vraie base ; elle est lue comme `lecteur` (`pg.ouvrir_lecteur` et ses
+contrôles, comme la vraie base), et la comparaison crée à son tour sa propre base jetable comme `couverture`. Le mot de
+passe de `lecteur` vient de `.env` ou de l'environnement (la CI le donne) ; sans lui, les tests qui lisent sont sautés,
+ou échouent avec `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1`."""
 
+import dataclasses
+import os
 from pathlib import Path
 
 import psycopg
 import pytest
 
+from conftest import sauter_ou_echouer
 from couverture import migrations as mg
 from couverture import pg, schema_base
+from couverture.config import lire_env
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "bdd" / "migrations"
 
 
+@pytest.fixture
+def lecture(base_test):
+    """Les paramètres de `lecteur` pour la base jetable `base_test`."""
+    env = {**lire_env(".env"), **os.environ}
+    try:
+        p = pg.parametres_lecteur(env)
+    except pg.ErreurPG as e:
+        sauter_ou_echouer(str(e), env)
+    return dataclasses.replace(p, base=base_test.base)
+
+
 def migrer_jusqu_a(p, dernier: int, tmp_path) -> None:
-    """Applique à la base `p` les migrations 000 à `dernier`, comme une vraie base en retard."""
+    """Applique à la base `p` les migrations 000 à `dernier`, comme une vraie base en retard. Avant 011, `lecteur`
+    n'a encore aucun droit sur ces tables : on lui donne celui de les lire, comme le fera 011."""
     for m in mg.lister(MIGRATIONS):
         if m.numero <= dernier:
             (tmp_path / m.chemin.name).write_bytes(m.chemin.read_bytes())
     with pg.ouvrir(p) as cx:
         mg.migrer(cx, tmp_path, rapporter=lambda _: None)
+        if dernier < 11:
+            cx.execute("GRANT SELECT ON ALL TABLES IN SCHEMA public TO lecteur")
+            cx.commit()
 
 
 def executer(p, sql: str) -> None:
@@ -35,25 +57,25 @@ def bases_jetables_restantes(p) -> list[str]:
                                           (schema_base.PREFIXE_JETABLE + "%",)).fetchall()]
 
 
-def test_base_a_jour_conforme(base_test, tmp_path):
+def test_base_a_jour_conforme(base_test, lecture, tmp_path):
     migrer_jusqu_a(base_test, 999, tmp_path)
-    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
+    c = schema_base.comparer(lecture, base_test, MIGRATIONS)
     assert c.conforme and c.ecarts == [] and c.en_attente == []
     assert c.nombres["colonne"] > 100 and c.nombres["déclencheur"] > 10 and c.nombres["vue"] >= 3
     assert bases_jetables_restantes(base_test) == []
 
 
-def test_base_en_retard_conforme_a_ses_migrations(base_test, tmp_path):
+def test_base_en_retard_conforme_a_ses_migrations(base_test, lecture, tmp_path):
     """Une base arrêtée à 005 est comparée à 000-005, pas à SCHEMA.md : pas d'écart pour ce qui manque après 005."""
     migrer_jusqu_a(base_test, 5, tmp_path)
-    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
+    c = schema_base.comparer(lecture, base_test, MIGRATIONS)
     assert c.conforme
     assert [a.numero for a in c.appliquees] == [0, 1, 2, 3, 4, 5]
     assert [f.numero for f in c.en_attente] == [n for n in range(6, len(mg.lister(MIGRATIONS)))]
 
 
-def test_base_vide_conforme(base_test):
-    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
+def test_base_vide_conforme(base_test, lecture):
+    c = schema_base.comparer(lecture, base_test, MIGRATIONS)
     assert c.conforme and c.appliquees == [] and not c.ecarts
 
 
@@ -69,26 +91,40 @@ def test_base_vide_conforme(base_test):
     ("CREATE OR REPLACE FUNCTION refuser_vidage() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RETURN NULL; END $$",
      "fonction refuser_vidage() : «"),
 ])
-def test_retouche_a_la_main_detectee(base_test, tmp_path, retouche, attendu):
+def test_retouche_a_la_main_detectee(base_test, lecture, tmp_path, retouche, attendu):
     migrer_jusqu_a(base_test, 999, tmp_path)
     executer(base_test, retouche)
-    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
+    c = schema_base.comparer(lecture, base_test, MIGRATIONS)
     assert not c.conforme
     assert any(e.startswith(attendu) for e in c.ecarts), c.ecarts
 
 
-def test_migration_appliquee_modifiee_rien_compare(base_test, tmp_path):
+def test_migration_appliquee_modifiee_rien_compare(base_test, lecture, tmp_path):
     migrer_jusqu_a(base_test, 2, tmp_path)
     executer(base_test, f"UPDATE {mg.TABLE_SUIVI} SET empreinte = repeat('0', 64) WHERE numero = 1")
-    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
+    c = schema_base.comparer(lecture, base_test, MIGRATIONS)
     assert not c.conforme and c.ecarts == [] and c.nombres == {}
     assert any("a été modifiée" in p for p in c.problemes)
 
 
-def test_la_vraie_base_n_est_que_lue(base_test):
-    with schema_base.ouvrir_en_lecture(base_test) as cx:
-        with pytest.raises(psycopg.errors.ReadOnlySqlTransaction):
+def test_la_vraie_base_n_est_que_lue(base_test, lecture, tmp_path):
+    migrer_jusqu_a(base_test, 999, tmp_path)
+    with pg.ouvrir_lecteur(lecture) as cx:
+        with pytest.raises(psycopg.errors.ReadOnlySqlTransaction,
+                           match="^cannot execute CREATE TABLE in a read-only transaction$"):
             cx.execute("CREATE TABLE interdite (x int)")
+
+
+def test_couverture_refuse_a_la_porte_de_la_lecture(base_test, tmp_path):
+    """La comparaison ne lit jamais comme `couverture` : ses paramètres en lecture sont refusés par les contrôles, avant
+    toute lecture (vérification n° 5, constat A)."""
+    migrer_jusqu_a(base_test, 999, tmp_path)
+    with pytest.raises(pg.ErreurPG) as e:
+        schema_base.comparer(base_test, base_test, MIGRATIONS)
+    assert str(e.value) == (f"refus de lire comme « {base_test.utilisateur} » : la session n'est pas en lecture seule "
+                            "dès l'ouverture (default_transaction_read_only = off) ; une lecture de la vraie base passe "
+                            "par un utilisateur qui ne peut que lire (décision 39).")
+    assert bases_jetables_restantes(base_test) == []
 
 
 @pytest.mark.parametrize("ecriture", [
@@ -107,10 +143,10 @@ def test_lecture_et_ecriture_doivent_viser_la_meme_base(ecriture, monkeypatch):
         schema_base.comparer(lecture, ecriture, MIGRATIONS)
 
 
-def test_base_jetable_effacee_meme_en_cas_d_echec(base_test, tmp_path, monkeypatch):
+def test_base_jetable_effacee_meme_en_cas_d_echec(base_test, lecture, tmp_path, monkeypatch):
     def echec(*_, **__):
         raise mg.ErreurMigration("échec simulé")
     monkeypatch.setattr(mg, "migrer", echec)
     with pytest.raises(mg.ErreurMigration, match="échec simulé"):
-        schema_base.comparer(base_test, base_test, MIGRATIONS)
+        schema_base.comparer(lecture, base_test, MIGRATIONS)
     assert bases_jetables_restantes(base_test) == []

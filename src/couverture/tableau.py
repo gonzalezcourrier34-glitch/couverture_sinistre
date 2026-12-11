@@ -130,6 +130,10 @@ def garde_fous(avec_base: bool = True) -> list[GardeFou]:
     try:
         # Lue comme `lecteur` ; la base jetable de la comparaison est créée comme `couverture` (décision 39).
         c = schema_base.comparer(pg.parametres_lecteur(), pg.parametres())
+    except pg.AuthentificationRefusee as e:
+        resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "non vérifié",
+                                 f"authentification refusée ({e.utilisateur})"))
+        return resultat
     except pg.ErreurPG as e:   # réglage manquant ou refusé : sa raison, qui ne contient jamais de mot de passe
         resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "non vérifié", str(e)))
         return resultat
@@ -147,8 +151,11 @@ def garde_fous(avec_base: bool = True) -> list[GardeFou]:
 
 # --- mesures, coûts, erreurs -----------------------------------------------------------------------------------------
 
-def mesures(chemin: Path = METRIQUES) -> list[str]:
-    """Les titres datés des mesures de METRIQUES.md, partie 5, du plus récent au plus ancien, mot pour mot."""
+def mesures(chemin: Path = METRIQUES) -> list[str] | None:
+    """Les titres datés des mesures de METRIQUES.md, partie 5, du plus récent au plus ancien, mot pour mot. None si
+    le fichier manque."""
+    if not chemin.exists():
+        return None
     texte = chemin.read_text(encoding="utf-8")
     partie = texte.split("\n## 5.", 1)[1].split("\n## 6.", 1)[0]
     return [" ".join(t.split()) for t in re.findall(r"^\*\*(\d[^*]*)\*\*", partie, re.MULTILINE)]
@@ -245,7 +252,7 @@ def lire_releve_tests(chemin: Path = RELEVE_TESTS) -> dict | None:
     return json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
 
 
-def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str], console: list[str] | None,
+def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str] | None, console: list[str] | None,
             journal: tuple[int, float], erreurs_connues: list[dict[str, str]], code: str, date: str,
             verifs: dict | None = None) -> str:
     """Le texte du tableau de bord."""
@@ -263,8 +270,12 @@ def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str], cons
               "Couverture par paquet : " + ", ".join(f"`{p}` {v} %" for p, v in c["paquets"].items()) + ".", ""]
     l += ["## Garde-fous", "", "| Garde-fou | État | Détail |", "|---|---|---|"]
     l += [f"| {g.nom} | {g.etat} | {g.detail} |" for g in gardes]
-    l += ["", "## Mesures", "", f"{len(titres)} mesures dans `docs/METRIQUES.md` (partie 5). Les cinq dernières :", ""]
-    l += [f"- {titre}" for titre in titres[:5]]
+    l += ["", "## Mesures", ""]
+    if titres is None:
+        l += ["`docs/METRIQUES.md` absent."]
+    else:
+        l += [f"{len(titres)} mesures dans `docs/METRIQUES.md` (partie 5). Les cinq dernières :", ""]
+        l += [f"- {titre}" for titre in titres[:5]]
     l += ["", "## Coût Mistral", ""]
     if console:
         l += [f"- **Console Mistral** (relevé par Stéphane, `docs/couts_mistral.md`) : {' ; '.join(console)}."]
@@ -303,5 +314,6 @@ def ecrire(chemin_base: Path, avec_base: bool = True) -> str:
     texte = rediger(lire_releve_tests(), garde_fous(avec_base), mesures(), dernier_releve_console(),
                     cout_du_journal(chemin_base), erreurs(), version_du_code(),
                     datetime.now().isoformat(sep=" ", timespec="minutes"), verifications())
+    TABLEAU.parent.mkdir(parents=True, exist_ok=True)
     TABLEAU.write_text(texte, encoding="utf-8", newline="\n")
     return texte

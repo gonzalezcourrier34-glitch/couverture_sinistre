@@ -5,7 +5,8 @@
 exactement les mêmes migrations qu'elle** (vérifiées par leurs empreintes). Sans écart, elle est conforme à ses
 migrations ; à jour, elle est donc conforme à SCHEMA.md (par le test ci-dessus).
 
-- La vraie base n'est que **lue** : la session est en lecture seule, PostgreSQL refuse toute écriture.
+- La vraie base n'est que **lue**, comme `lecteur` (`pg.ouvrir_lecteur` : session en lecture seule dès l'ouverture,
+  aucun droit d'écriture, contrôlés avant toute lecture).
 - La base jetable (`couverture_comparaison_<aléatoire>`) est créée sur le même serveur, puis effacée, même en cas
   d'échec.
 - On compare la **structure**, jamais les données : extensions, tables et colonnes, contraintes, index, vues,
@@ -97,14 +98,6 @@ def ecarts(vraie: dict[str, dict[str, str]], attendue: dict[str, dict[str, str]]
     return resultat
 
 
-def ouvrir_en_lecture(p: pg.Parametres) -> psycopg.Connection:
-    """Une connexion où PostgreSQL refuse toute écriture (session en lecture seule)."""
-    cx = pg.ouvrir(p)
-    cx.autocommit = True
-    cx.execute("SET default_transaction_read_only = on")
-    return cx
-
-
 def _structure_jetable(p: pg.Parametres, appliquees: list[mg.Migration]) -> dict[str, dict[str, str]]:
     """Crée une base jetable sur le même serveur, y applique `appliquees`, relève sa structure, puis l'efface."""
     nom = PREFIXE_JETABLE + secrets.token_hex(4)
@@ -130,14 +123,14 @@ def _structure_jetable(p: pg.Parametres, appliquees: list[mg.Migration]) -> dict
 
 def comparer(lecture: pg.Parametres, ecriture: pg.Parametres, dossier: str | Path = mg.DOSSIER) -> Comparaison:
     """Compare la structure de la base à celle d'une base jetable qui a reçu les mêmes migrations. La base est lue
-    avec `lecture` (pour la vraie base : `lecteur`, décision 39), en session en lecture seule ; la base jetable est
-    créée et effacée avec `ecriture` (`couverture`). N'écrit rien dans la base lue. Si le dossier et la table de suivi
-    ne concordent pas (migration appliquée modifiée…), ne compare rien et rend les problèmes."""
+    avec `lecture` (`lecteur`, décision 39), par `pg.ouvrir_lecteur` et ses contrôles ; la base jetable est créée et
+    effacée avec `ecriture` (`couverture`). N'écrit rien dans la base lue. Si le dossier et la table de suivi ne
+    concordent pas (migration appliquée modifiée…), ne compare rien et rend les problèmes."""
     if (lecture.hote, lecture.port, lecture.base) != (ecriture.hote, ecriture.port, ecriture.base):
         raise pg.ErreurPG("refus : les paramètres de lecture et d'écriture ne visent pas le même serveur et la même "
                           "base")
     fichiers = mg.lister(dossier)
-    with ouvrir_en_lecture(lecture) as cx:
+    with pg.ouvrir_lecteur(lecture) as cx:
         etat = mg.comparer(fichiers, mg.lire_appliquees(cx))
         vraie = structure(cx)
     resultat = Comparaison(appliquees=etat.appliquees, en_attente=etat.en_attente, problemes=list(etat.problemes))

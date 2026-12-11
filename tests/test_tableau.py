@@ -39,6 +39,25 @@ def test_mesures_titres_dates_mot_pour_mot(tmp_path):
                              "3 déc. : sur deux lignes"]
 
 
+def test_metriques_absent_le_tableau_le_dit_sans_s_arreter(tmp_path):
+    """Vérification n° 5, constat F : un fichier de docs/ absent ne fait pas tomber le tableau."""
+    assert tb.mesures(tmp_path / "absent.md") is None
+    texte = tb.rediger(None, [], None, None, (0, 0.0), [], "abc1234", "2026-12-11 10:00", None)
+    assert "## Mesures\n\n`docs/METRIQUES.md` absent.\n" in texte
+
+
+def test_tous_les_fichiers_de_docs_absents(tmp_path, monkeypatch):
+    for nom in ("RELEVE_TESTS", "COUTS", "ERREURS", "METRIQUES", "VERIFICATIONS"):
+        monkeypatch.setattr(tb, nom, tmp_path / f"{nom}.absent")
+    for fonction in (tb.mesures, tb.dernier_releve_console, tb.erreurs, tb.verifications, tb.lire_releve_tests):
+        monkeypatch.setattr(fonction, "__defaults__", (tmp_path / "absent",) + fonction.__defaults__[1:])
+    monkeypatch.setattr(tb, "garde_fous", lambda avec_base: [])   # pas de sous-processus pytest ici
+    monkeypatch.setattr(tb, "TABLEAU", tmp_path / "docs" / "TABLEAU_DE_BORD.md")
+    texte = tb.ecrire(tmp_path / "base.sqlite", avec_base=False)
+    assert "`docs/METRIQUES.md` absent." in texte and "Registre `docs/VERIFICATIONS.md` absent." in texte
+    assert (tmp_path / "docs" / "TABLEAU_DE_BORD.md").read_text(encoding="utf-8") == texte
+
+
 def test_mesures_du_projet_lues():
     titres = tb.mesures()
     assert len(titres) > 50 and titres[0].startswith("9 déc. 2026")
