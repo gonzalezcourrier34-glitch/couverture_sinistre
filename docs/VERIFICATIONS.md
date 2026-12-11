@@ -30,7 +30,8 @@ chiffres sont là pour la compenser.
 | 2 | 10 déc. 2026 | Migration 009 (appliquée le 10 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 309 tests écrits d'après la seule spécification : 299 passent, 2 échouent (un seul écart), 8 observations ; couvrent les règles des 26 tests de Claude | voir n° 2 | close |
 | 3 | 10 déc. 2026 | Migration 010 (appliquée le 10 déc., après la vérification) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 72 tests écrits d'après la seule spécification, tous passent ; chaque refus comparé à son message mot pour mot, et selon le cas à son code d'erreur et à sa contrainte ; couvrent les règles des 33 tests de Claude | voir n° 3 | close |
 | 4 | 11 déc. 2026 | Migration 011 (utilisateur `lecteur`), appliquée le 11 déc., après la vérification | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable, avec une vraie connexion comme `lecteur` | 216 tests écrits d'après la seule spécification : 197 réussis, 0 échoué, 19 signalés ; les deux barrières prouvées chacune seule ; une voie d'écriture hors des droits (objets larges) ; couvrent les règles des 12 tests de Claude | voir n° 4 | close |
-| 5 | 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` (commit `b71c466`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable, avec de vraies connexions comme `lecteur` et comme `couverture` | 73 tests : 65 réussis, 8 échoués ; 30 scénarios relevés par le serveur ; un vrai chemin de lecture comme `couverture` (constat A) : la correction n'est pas acquise | voir n° 5 | ouverte (n° 6 à faire) |
+| 5 | 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` (commit `b71c466`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable, avec de vraies connexions comme `lecteur` et comme `couverture` | 73 tests : 65 réussis, 8 échoués ; 30 scénarios relevés par le serveur ; un vrai chemin de lecture comme `couverture` (constat A) : la correction n'est pas acquise | voir n° 5 | close (suite : n° 6) |
+| 6 | 11 déc. 2026 | Correction de l'erreur n° 13 après la n° 5 : constats A, B, F (commit `42ecdf7`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf, avec un relais qui voit aussi les connexions refusées | `tests_n5.py` rejoué sans modification : 52 réussis, 21 échoués ; les 4 échecs de A passent ; aucun échec contraire à la spécification ; deux trous dans le contrôle des droits d'écriture, une voie cachée du mot de passe | voir n° 6 | ouverte (n° 7 à faire) |
 
 ## Sans vérification
 
@@ -44,7 +45,7 @@ les compte.
 | 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
 | 10 déc. 2026 | Migration 010 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 3) |
 | 11 déc. 2026 | Migration 011 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 4) |
-| 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérification n° 5 faite : constat A ; correction (`42ecdf7`) à vérifier par la n° 6 | à vérifier |
+| 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérifications n° 5 et 6 faites ; contrôle des droits d'écriture complété et mot de passe détaché de l'exception (commit de cette étape) à vérifier par la n° 7 | à vérifier |
 | 11 déc. 2026 | Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5) | migration | en préparation ; vérification à faire avant `--migrer` | à vérifier |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
@@ -357,3 +358,76 @@ la vérification n° 6. Le tableau des résultats attendus de la n° 6 a été *
 de la n° 6, à la relecture de `tests_n5.py`**, de quatre tests cassant exprès pour la cause F :
 `test_R9_mot_de_passe_de_lecteur_faux_echoue_sans_repli`, `test_RX_mot_de_passe_faux_de_lecteur_absent_des_sorties`,
 `test_RX_mot_de_passe_faux_de_couverture_absent_des_sorties` et `test_R5_lecture_de_la_vraie_base_comme_lecteur[tableau]`.
+
+## N° 6 : erreur n° 13, correction des constats A, B et F (11 déc. 2026)
+
+**Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n6`, hors
+du projet, sans accès à cette conversation ni à la vraie base. Serveur PostgreSQL jetable et neuf : conteneur lancé par
+Stéphane, `127.0.0.1:5440`. La consigne, validée par Stéphane et donnée mot pour mot, demandait :
+- de rejouer `tests_n5.py` puis `rapport_n5.py` sans les modifier ;
+- de rapporter pour chaque test son résultat, sa cause et ce qui l'a changé ;
+- de dire pour chaque échec si le nouveau comportement respecte `bdd/SCHEMA.md`, en citant la phrase, sans supposer
+  qu'un échec est voulu ;
+- de relever l'utilisateur réellement connecté ;
+- de chercher toute voie d'apparition d'un mot de passe.
+
+Interdictions : n'ouvrir, ne lire ni n'écrire aucun fichier hors du dossier ; aucune commande docker ; ne modifier ni
+le code ni les fichiers reçus ; jamais `pytest -l` ; aucun service extérieur. **Le tableau des résultats attendus de
+Claude n'a pas été envoyé** (décision de Stéphane) : le rapport a été comparé à ce tableau après coup.
+
+**Fichiers envoyés** (liste validée par Stéphane ; 119 fichiers ; empreintes dans `verification-n6.empreintes.txt`,
+rangé à côté du dossier) :
+- `src/couverture/` à `ebd4a34`, extrait par `git archive` (dont `pg.py` `f463dd2c67c4426f` et `cli/pg.py`
+  `6366d69b83f785d7`) ;
+- `pyproject.toml`, `uv.lock`, `bdd/migrations/` 000 à 011 ;
+- `tests/conftest.py` et `tests/test_pg.py` `5e8a681fd2c2898c` ;
+- `bdd/SCHEMA.md` `f873d8adf367f82c` : la copie de la n° 5, plus la seule règle « Contrôle à chaque connexion de
+  lecture », sans mention du constat ;
+- les fichiers du vérificateur de la n° 5, inchangés : `tests_n5.py`, `n5_audit.py`, `scenarios_n5.py`,
+  `rapport_n5.py`, `regles.md`, `connexions.md`, `resultats.json`.
+
+Aucun vrai nom d'assureur, vérifié avant l'envoi. Empreintes revérifiées après la session : inchangées.
+
+**Écarts de méthode**, acceptés par Stéphane, qui seront prévus dans les consignes suivantes :
+1. Sur son serveur jetable, le vérificateur a donné lui-même à `lecteur` le droit de connexion et un mot de passe tiré
+   au hasard. Le serveur n'a reçu qu'une empreinte SCRAM. La spécification réserve ce geste à Stéphane, mais rien ne
+   pouvait tourner sans lui.
+2. `rapport_n5.py` réécrit `resultats.json`, un fichier reçu : il a tout rejoué dans une copie, `rejeu_n6/`.
+3. En plus du déclencheur `login`, un relais local (5441 → 5440) a relevé les tentatives refusées. L'utilisateur relevé
+   est celui que le client demande, et l'issue celle que le serveur répond.
+
+**Résultats du vérificateur** : `rapport_n6.md` `fbfe728971a0d681`, `n6_relais.py` `63d616dd45a64fcc`,
+`preparer_n6.py` `69505aa398655bda`, `scenarios_n6.py` `790b3df78335f3e4`, `scenarios_n6.json` `307a83859fe30ca4`,
+`rejeu_n6/resultats.json` `c5d7518218feea62`. Son `.env` n'a pas été lu par Claude.
+
+**Résultat** : 73 tests, **52 réussis, 21 échoués** (avant : 65 et 8).
+- **Constat A corrigé** : les 4 échecs de A passent, et le relais ne montre plus aucune connexion `couverture` à la
+  vraie base.
+- **Changements voulus** : 17 échecs nouveaux viennent de trois changements voulus (le nom est fixé, le refus
+  d'authentification a son propre message, `ouvrir` et `connecter` exigent leurs paramètres) et du tableau qui ne
+  plante plus. Pour chacun, le vérificateur conclut que le test ne correspond plus à la spécification, pas que le code
+  la viole.
+- **Connexions** : identiques à la n° 5 pour `pg`, `pg --etat`, `pg --comparer`, le tableau et `--migrer`. Avec un mot
+  de passe de `lecteur` faux, il y a une seule tentative refusée et aucun repli.
+
+**Comparaison avec le tableau attendu de Claude** (écrit avant le passage) : il concorde, avec deux écarts.
+- Le test 17 (`RX erreur psycopg str, repr, trace`) était attendu réussi. Il échoue, parce qu'il n'attrape que
+  `OperationalError` : c'est un oubli du tableau.
+- Les tests 18 et 19 (constat D) échouent comme prévu, mais avant d'atteindre leur vérification : ils ne mesurent donc
+  plus la fuite. Le vérificateur l'a mesurée autrement (trou 3).
+
+| Constat | Décision de Stéphane |
+|---|---|
+| **Trou 1** : un droit d'écriture sur une seule colonne n'est pas vu par le contrôle 3 ; `couverture pg` accepte, et l'écriture passe réellement | corriger (`has_any_column_privilege`) ; ajouter les séquences (`USAGE`, `UPDATE`), signalées par Claude |
+| **Trou 2** : un droit d'écriture hors du schéma `public` n'est pas vu | corriger : tous les schémas. À la correction, `pg_settings` (`UPDATE` donné à `PUBLIC`) faisait refuser tout rôle sain : schémas du système exclus, avec une limite connue (erreur n° 23) |
+| **Trou 3** : l'erreur d'origine de psycopg reste attachée à `AuthentificationRefusee` (`__context__`, malgré `from None`), avec le mot de passe dans `pgconn` | corriger : l'exception est levée hors du bloc `except` |
+| Cas ajouté par Stéphane : une table temporaire d'une autre session `lecteur` ferait refuser à tort | objets temporaires exclus (critère C8) |
+| R4 : `lecteur` lève sa propre lecture seule (ambigu ; le contrôle 1 bloque alors les lectures du programme) | reste dans la migration 012 |
+| Message égarant pour une base inexistante ; mots de passe dans l'environnement du processus | limites connues (erreurs n° 21 et 22) |
+
+**Pas de tirage** : la n° 6 rejoue les tests de la n° 5, déjà contrôlés par le tirage n° 5 ; ses constats nouveaux sont
+vérifiés par la n° 7.
+
+**Suite** : la correction (commit de cette étape ; critères C1 à C8 écrits avant le code ; 1196 tests) est confiée à la
+vérification n° 7, limitée par Stéphane au contrôle 3 et au trou 3. **Règle d'arrêt** (Stéphane) : après la n° 7, tout
+constat qui ne permet pas d'écrire dans les données du projet devient une limite connue, et l'erreur n° 13 est fermée.

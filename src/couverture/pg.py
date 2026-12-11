@@ -95,22 +95,31 @@ def _authentification_refusee(e: psycopg.OperationalError) -> bool:
 
 def ouvrir(p: Parametres, delai: int = 5) -> psycopg.Connection:
     """Connexion brute : sans le type `vector`, utilisable avant que pgvector soit activé (migrations). Un refus
-    d'authentification devient AuthentificationRefusee (sa vraie raison, au lieu de « la base tourne-t-elle ? »)."""
+    d'authentification devient AuthentificationRefusee (sa vraie raison, au lieu de « la base tourne-t-elle ? »),
+    levée hors du bloc `except` : l'erreur de psycopg, qui porte le mot de passe (`pgconn`), ne lui est pas attachée
+    (ni `__cause__` ni `__context__` ; vérification n° 6, trou 3)."""
     try:
         return psycopg.connect(host=p.hote, port=p.port, user=p.utilisateur, dbname=p.base, password=p.mot_de_passe,
                                connect_timeout=delai)
     except psycopg.OperationalError as e:
-        if _authentification_refusee(e):
-            raise AuthentificationRefusee(p.utilisateur) from None
-        raise
+        if not _authentification_refusee(e):
+            raise
+    raise AuthentificationRefusee(p.utilisateur)
 
 
 # Les quatre contrôles de `ouvrir_lecteur`, dans l'ordre : (requête, réponse attendue, refus si la réponse diffère).
+# Contrôle 3 (vérification n° 6) : dans tous les schémas, sauf ceux du système (`pg_catalog`, `information_schema` :
+# PostgreSQL y donne à tous `UPDATE` sur `pg_settings`, qui ne fait qu'un `SET` ; limite connue : un droit sur une
+# table du catalogue, donné exprès par un superutilisateur, n'est pas vu) ; un droit sur une seule colonne compte ;
+# une séquence compte pour USAGE ou UPDATE (`nextval`, `setval`), pas pour SELECT (`currval`, lecture). Les objets
+# temporaires sont exclus : ceux d'une autre session sont inaccessibles, et la connexion contrôlée n'en a encore aucun.
 _DROITS_D_ECRITURE = """
-    SELECT coalesce(string_agg(c.relname, ', ' ORDER BY c.relname), '')
+    SELECT coalesce(string_agg(format('%s.%s', n.nspname, c.relname), ', ' ORDER BY n.nspname, c.relname), '')
     FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE n.nspname = 'public' AND c.relkind IN ('r', 'p', 'v', 'm', 'f')
-      AND has_table_privilege(c.oid, 'INSERT, UPDATE, DELETE, TRUNCATE')"""
+    WHERE c.relpersistence <> 't' AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND (
+          (c.relkind IN ('r', 'p', 'v', 'm', 'f')
+           AND (has_table_privilege(c.oid, 'DELETE, TRUNCATE') OR has_any_column_privilege(c.oid, 'INSERT, UPDATE')))
+       OR (c.relkind = 'S' AND has_sequence_privilege(c.oid, 'USAGE, UPDATE')))"""
 _ROLES_PARENTS = """
     SELECT coalesce(string_agg(r.rolname, ', ' ORDER BY r.rolname), '')
     FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid

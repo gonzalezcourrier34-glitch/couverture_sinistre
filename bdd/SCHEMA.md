@@ -1205,7 +1205,15 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 - **Deux barrières** : les droits, puis la lecture seule par défaut de toute session de `lecteur` (`default_transaction_read_only = on`). Les droits suffisent ; la seconde barrière couvre une erreur dans les droits.
 - **Le rôle est créé par la migration 011, sans droit de connexion et sans mot de passe** (`NOLOGIN`), seulement s'il n'existe pas encore : un rôle vaut pour tout le serveur, bases jetables comprises. Le droit de connexion et le mot de passe sont donnés par Stéphane, à la main, dans son propre terminal et hors de Claude Code : `ALTER ROLE lecteur LOGIN;` puis `\password lecteur` dans `psql`, qui demande le mot de passe sans l'afficher ni le garder. Le mot de passe est rangé dans `.env` (`COUVERTURE_PG_LECTEUR_MOT_DE_PASSE`). **Aucun mot de passe ne passe par Git.**
 - **Jamais de repli** : si le mot de passe de `lecteur` manque, une commande qui ne fait que lire le dit et s'arrête. Elle ne se connecte jamais comme `couverture` à sa place.
-- **Contrôle à chaque connexion de lecture** (vérification n° 5, constat A) : avant toute lecture, le code demande à la base que la session soit en lecture seule dès l'ouverture, que l'utilisateur ne soit pas superutilisateur et qu'il n'ait aucun droit d'écriture sur les tables et qu'il ne soit membre d'aucun rôle ; sinon, il refuse et s'arrête. Le nom de l'utilisateur est fixé (`lecteur`) : aucun réglage ne le change.
+- **Contrôle à chaque connexion de lecture** (vérification n° 5, constat A ; complété après la vérification n° 6) : avant toute lecture, le code demande à la base quatre choses :
+  - que la session soit en lecture seule dès l'ouverture ;
+  - que l'utilisateur ne soit pas superutilisateur ;
+  - qu'il n'ait aucun droit d'écriture, ni sur une table entière, ni sur une seule de ses colonnes, ni sur une séquence (`USAGE` ou `UPDATE`), dans tous les schémas sauf ceux du système (`pg_catalog`, `information_schema`), objets temporaires exceptés ;
+  - qu'il ne soit membre d'aucun rôle.
+
+  Sinon, il refuse et s'arrête. Le nom de l'utilisateur est fixé (`lecteur`) : aucun réglage ne le change.
+
+  Les objets temporaires sont exceptés parce que ceux d'une autre session sont inaccessibles, et que la connexion contrôlée n'en a encore aucun. Les schémas du système sont exceptés parce que PostgreSQL y donne à tous `UPDATE` sur `pg_settings`, ce qui revient seulement à un `SET`. **Limite connue** : un droit d'écriture sur une table du catalogue, donné exprès à `lecteur` par un superutilisateur, ne serait pas vu.
 - Les droits sur les tables à venir sont donnés d'avance (`ALTER DEFAULT PRIVILEGES`) pour les tables que crée `couverture` : une nouvelle migration n'a rien à ajouter pour `lecteur`.
 
 **Les commandes.**

@@ -116,7 +116,8 @@ def test_authentification_refusee_dit_sa_vraie_raison(utilisateur, attendu, mess
     with pytest.raises(pg.AuthentificationRefusee) as e:
         pg.ouvrir(pg.Parametres("127.0.0.1", 5433, utilisateur, "couverture", "secret-faux-789"))
     assert (str(e.value), e.value.utilisateur) == (attendu, utilisateur)
-    assert e.value.__cause__ is None and e.value.__suppress_context__
+    # Vérification n° 6, trou 3 : l'erreur de psycopg (qui porte le mot de passe) n'est pas attachée.
+    assert e.value.__cause__ is None and e.value.__context__ is None
 
 
 def test_autre_echec_de_connexion_reste_une_erreur_postgresql(monkeypatch):
