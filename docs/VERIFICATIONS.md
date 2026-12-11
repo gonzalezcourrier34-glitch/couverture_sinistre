@@ -29,6 +29,7 @@ chiffres sont là pour la compenser.
 | 1 | 10 déc. 2026 | Mesure v3 de l'extraction (9 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet | 64 verdicts sur 64 identiques ; 2 écarts de chiffres, 1 ambiguïté des critères ; la vérité a 1 fusion manquante et 31 fautes de saisie (recalcul indicatif, vérifié : 4 verdicts de L changent) | voir n° 1 | close |
 | 2 | 10 déc. 2026 | Migration 009 (appliquée le 10 déc.) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 309 tests écrits d'après la seule spécification : 299 passent, 2 échouent (un seul écart), 8 observations ; couvrent les règles des 26 tests de Claude | voir n° 2 | close |
 | 3 | 10 déc. 2026 | Migration 010 (appliquée le 10 déc., après la vérification) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 72 tests écrits d'après la seule spécification, tous passent ; chaque refus comparé à son message mot pour mot, et selon le cas à son code d'erreur et à sa contrainte ; couvrent les règles des 33 tests de Claude | voir n° 3 | close |
+| 4 | 11 déc. 2026 | Migration 011 (utilisateur `lecteur`), appliquée le 11 déc., après la vérification | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable, avec une vraie connexion comme `lecteur` | 216 tests écrits d'après la seule spécification : 197 réussis, 0 échoué, 19 signalés ; les deux barrières prouvées chacune seule ; une voie d'écriture hors des droits (objets larges) ; couvrent les règles des 12 tests de Claude | voir n° 4 | close |
 
 ## Sans vérification
 
@@ -41,6 +42,9 @@ les compte.
 | 10 déc. 2026 | Migrations 006 à 008 appliquées à la vraie base | migration | appliquées avant la règle | à vérifier |
 | 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
 | 10 déc. 2026 | Migration 010 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 3) |
+| 11 déc. 2026 | Migration 011 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 4) |
+| 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérification n° 5 à faire | à vérifier |
+| 11 déc. 2026 | Migration 012 (objets larges : constat a de la vérification n° 4) | migration | en préparation ; vérification à faire avant `--migrer` | à vérifier |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
 
@@ -217,3 +221,69 @@ déclencheurs de la 010 sur 15 présents et actifs ; `lecture.transaction` en `x
 défaut ; 16 tables, toutes vides (aucune lecture n'a reçu le `0` de la reprise). Ce contrôle n'était pas protégé :
 la mise en lecture seule de la session est arrivée trop tard (« lecture seule : off ») ; seul le second relevé, celui
 de l'heure, a tourné en lecture seule. Voir l'erreur connue n° 13 (`docs/ERREURS_CONNUES.md`).
+
+## N° 4 : migration 011 (vérifiée, puis appliquée le 11 déc. 2026)
+
+**Vérificateur** : une session Claude Code lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-migration-011`,
+hors du projet, sans accès à cette conversation ni à la vraie base. Base PostgreSQL jetable (conteneur lancé par
+Stéphane, port 5440, même image que la vraie base, sans volume). Consigne validée par Stéphane, donnée mot pour mot,
+complétée par lui de deux interdictions (aucun fichier hors du dossier, aucune commande docker) : dresser les règles
+de la 011 d'après la seule spécification, écrire un test par règle, chaque refus comparé à son code et à son message
+mot pour mot, tester les deux barrières chacune seule, les rôles déjà existants, une deuxième base du même serveur et
+les voies d'écriture indirectes, faire une **vraie connexion** comme `lecteur` sur le serveur jetable avec un mot de
+passe inventé, noté nulle part.
+
+**Fichiers envoyés** (liste validée par Stéphane avant l'envoi ; empreintes SHA-256, 16 premiers caractères) :
+`migrations/000` à `011`, copies exactes (011 : `d195819a593a43ce`) ; `SCHEMA.md` `d90849c2fa92ae49`, copie de
+`bdd/SCHEMA.md` (`25a47b7af7f916f4`) sans les constats retirés pour la n° 3, sans la fin de la décision 38
+(« Spécifiée… vérifiée (n° 3), puis appliquée… ») et sans celle de la décision 39 (« Spécifiée le 11 déc. 2026 ;
+migration 011 prévue… »). Empreintes revérifiées après la session : inchangées. Non envoyés : les tests de Claude
+(`tests/test_bdd_011.py`), le code de `src/`, les résultats de la suite, tout `.env`.
+
+**Résultat** : 216 tests, **197 réussis, 0 échoué, 19 signalés** (un fait relevé sans verdict, la spécification ne
+disant pas ce qui est attendu). Cinq scénarios : rôle absent (A) ; deuxième base du même serveur (B) ; rôle déjà
+existant avec des pouvoirs (C, D) ; rôle déjà existant membre de `pg_write_all_data`, avec un réglage par base (E).
+31 tests par vraie connexion (`session_user` = `lecteur`). Les deux barrières prouvées séparément : `25006`
+« cannot execute INSERT in a read-only transaction », puis, la lecture seule levée, `42501` « permission denied for
+table document » ; un `INSERT` donné par erreur à `lecteur` reste refusé par la seule lecture seule. Aucun désaccord
+avec les 12 tests de Claude, dont il couvre toutes les règles ; ceux-ci, par `SET ROLE`, ne testaient que les droits
+(`SET ROLE` n'applique pas la lecture seule du rôle). Le mot de passe inventé n'apparaît dans aucun de ses fichiers ;
+`lecteur` remis en `NOLOGIN PASSWORD NULL` à la fin.
+
+| Écart ou silence | Constat | Décision de Stéphane |
+|---|---|---|
+| a. Objets larges | la lecture seule levée par la session, `lecteur` crée et écrit un objet large (`lo_from_bytea`) : les droits ne l'en empêchent pas, contre « les droits suffisent » | empêcher (retrait de l'usage des fonctions de création) et détecter (0 objet large, dans `--comparer` et le tableau de bord), dans une **nouvelle migration 012** ; la 011 reste telle qu'elle a été vérifiée ; d'abord des tests qui essaient vraiment chaque voie de création, fastpath compris, puis la règle dans `SCHEMA.md` |
+| b. Rôle déjà existant mal réglé | la 011 ne retire ni l'appartenance à `pg_write_all_data` ni un réglage par base qui lève la lecture seule (scénario E) | limite connue : la 011 ne corrige pas un rôle déjà mal réglé ; son état est vérifié avant chaque application |
+| c. `INHERIT` | le rôle est créé `NOINHERIT` ; un rôle déjà existant garde `INHERIT` | limite connue, comme b |
+| d. Table temporaire sous la lecture seule | refusée (`25006`) : l'exception ne vaut qu'après avoir levé la seconde barrière | la phrase de la décision 39 est corrigée : objets temporaires possibles seulement si la session lève sa lecture seule |
+| e. Autres objets temporaires | vue, séquence et fonction temporaires acceptées, la lecture seule levée | comme d |
+| f. Séquences | aucun droit ; même la lecture de `last_value` est refusée | limite connue |
+| g. Autres bases | `lecteur` se connecte à `postgres` (`CONNECT` donné à `PUBLIC`), en lecture seule | limite connue |
+| h. Fonctions | 125 exécutables par `PUBLIC` ; 0 `SECURITY DEFINER` | aucune |
+| Remarque | `ALTER ROLE … NOSUPERUSER` exige que `couverture` soit superutilisateur | aucune |
+
+**Tirage** (graine 202612114 ; 3 au hasard parmi les 197 tests réussis, 2 au hasard parmi les 19 signalés ; page
+locale `tirage_stephane/tirage_n4.html` : règle, attendu, obtenu, code brut, sans avis de Claude). **Tirage regardé
+par Stéphane** (11 déc. 2026) ; ses cinq verdicts : **R-B-R1-lecture-vue** conforme, vraie connexion vérifiée ;
+**A-R5-insert** conforme, bonne cause ; **A-R1-ligne** conforme ; **R-A-R16-temp-lecture-seule** écart attendu
+(constat d) ; **R-postgres-connexion** écart attendu (constat g). En préparant la page, Claude a corrigé un extrait de
+code mal placé (`A-R1-ligne`, identifiant construit dans une boucle) ; page refaite avec la même graine, même tirage.
+
+**Limite de la vérification n° 4.** « Jamais de repli sur `couverture` » est une règle du code : non testée. Le
+constat a reste ouvert jusqu'à la 012. La 011 a été vérifiée avant d'être appliquée.
+
+**Application** : état du rôle `lecteur` sur le serveur de la vraie base vérifié par Stéphane avant `--migrer`, dans
+`psql`, en session en lecture seule (`SET default_transaction_read_only = on`) : sorties conformes aux valeurs
+attendues (pas de droit de connexion, `NOINHERIT`, aucun pouvoir, pas de mot de passe, seul réglage
+`default_transaction_read_only=on`, aucune appartenance, aucun réglage par base, rien possédé, aucun droit dans la
+vraie base, 11 migrations, 000 à 010) ; Claude n'a pas vu ces sorties. Le constat b ne s'applique donc pas à ce
+serveur. `--migrer` lancé par Stéphane le 11 déc. 2026 ; la 011 est inscrite à 13 h 13 UTC, soit 14 h 13 à Paris.
+Stéphane donne ensuite à `lecteur` le droit de connexion et son mot de passe, à la main, hors de Claude Code, et
+range le mot de passe dans `.env`. Contrôle de Claude juste après, **en vraie connexion comme `lecteur`** (première
+connexion de ce rôle à la vraie base ; mot de passe lu dans `.env` par le script, avec l'accord de Stéphane, jamais
+affiché) : `session_user` = `lecteur`, lecture seule `on` dès l'ouverture ; 12 migrations, aucune en attente, aucun
+problème ; empreinte de la 011 en base identique au fichier vérifié (`d195819a593a43ce`) ; `SELECT` permis sur
+`document` et sur la vue `table_des_matieres` (0 ligne : la base est vide) ; `INSERT` refusé par la lecture seule
+(`25006`, « cannot execute INSERT in a read-only transaction »), puis, la lecture seule levée dans la session, par
+les droits (`42501`, « permission denied for table migration_appliquee ») ; rien d'écrit (essais dans des
+transactions annulées, 0 ligne d'essai dans le suivi).

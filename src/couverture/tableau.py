@@ -128,8 +128,12 @@ def garde_fous(avec_base: bool = True) -> list[GardeFou]:
         resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "non vérifié", "vérification écartée"))
         return resultat
     try:
-        c = schema_base.comparer(pg.parametres())
-    except (pg.ErreurPG, mg.ErreurMigration, psycopg.Error) as e:   # base arrêtée, mot de passe absent…
+        # Lue comme `lecteur` ; la base jetable de la comparaison est créée comme `couverture` (décision 39).
+        c = schema_base.comparer(pg.parametres_lecteur(), pg.parametres())
+    except pg.ErreurPG as e:   # réglage manquant ou refusé : sa raison, qui ne contient jamais de mot de passe
+        resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "non vérifié", str(e)))
+        return resultat
+    except (mg.ErreurMigration, psycopg.Error) as e:   # base arrêtée…
         resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "non vérifié",
                                  f"base injoignable ({type(e).__name__})"))
         return resultat

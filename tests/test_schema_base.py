@@ -37,7 +37,7 @@ def bases_jetables_restantes(p) -> list[str]:
 
 def test_base_a_jour_conforme(base_test, tmp_path):
     migrer_jusqu_a(base_test, 999, tmp_path)
-    c = schema_base.comparer(base_test, MIGRATIONS)
+    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
     assert c.conforme and c.ecarts == [] and c.en_attente == []
     assert c.nombres["colonne"] > 100 and c.nombres["déclencheur"] > 10 and c.nombres["vue"] >= 3
     assert bases_jetables_restantes(base_test) == []
@@ -46,14 +46,14 @@ def test_base_a_jour_conforme(base_test, tmp_path):
 def test_base_en_retard_conforme_a_ses_migrations(base_test, tmp_path):
     """Une base arrêtée à 005 est comparée à 000-005, pas à SCHEMA.md : pas d'écart pour ce qui manque après 005."""
     migrer_jusqu_a(base_test, 5, tmp_path)
-    c = schema_base.comparer(base_test, MIGRATIONS)
+    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
     assert c.conforme
     assert [a.numero for a in c.appliquees] == [0, 1, 2, 3, 4, 5]
     assert [f.numero for f in c.en_attente] == [n for n in range(6, len(mg.lister(MIGRATIONS)))]
 
 
 def test_base_vide_conforme(base_test):
-    c = schema_base.comparer(base_test, MIGRATIONS)
+    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
     assert c.conforme and c.appliquees == [] and not c.ecarts
 
 
@@ -72,7 +72,7 @@ def test_base_vide_conforme(base_test):
 def test_retouche_a_la_main_detectee(base_test, tmp_path, retouche, attendu):
     migrer_jusqu_a(base_test, 999, tmp_path)
     executer(base_test, retouche)
-    c = schema_base.comparer(base_test, MIGRATIONS)
+    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
     assert not c.conforme
     assert any(e.startswith(attendu) for e in c.ecarts), c.ecarts
 
@@ -80,7 +80,7 @@ def test_retouche_a_la_main_detectee(base_test, tmp_path, retouche, attendu):
 def test_migration_appliquee_modifiee_rien_compare(base_test, tmp_path):
     migrer_jusqu_a(base_test, 2, tmp_path)
     executer(base_test, f"UPDATE {mg.TABLE_SUIVI} SET empreinte = repeat('0', 64) WHERE numero = 1")
-    c = schema_base.comparer(base_test, MIGRATIONS)
+    c = schema_base.comparer(base_test, base_test, MIGRATIONS)
     assert not c.conforme and c.ecarts == [] and c.nombres == {}
     assert any("a été modifiée" in p for p in c.problemes)
 
@@ -91,10 +91,26 @@ def test_la_vraie_base_n_est_que_lue(base_test):
             cx.execute("CREATE TABLE interdite (x int)")
 
 
+@pytest.mark.parametrize("ecriture", [
+    pg.Parametres("127.0.0.1", 5433, "couverture", "autre", "x"),
+    pg.Parametres("127.0.0.1", 5440, "couverture", "couverture", "x"),
+    pg.Parametres("ailleurs", 5433, "couverture", "couverture", "x"),
+])
+def test_lecture_et_ecriture_doivent_viser_la_meme_base(ecriture, monkeypatch):
+    """La base lue (comme `lecteur`) et la base jetable (créée comme `couverture`) sont sur le même serveur : des
+    paramètres qui visent un autre serveur ou une autre base sont refusés avant toute connexion."""
+    def interdit(*_, **__):
+        raise AssertionError("aucune connexion ne doit être tentée")
+    monkeypatch.setattr(pg, "ouvrir", interdit)
+    lecture = pg.Parametres("127.0.0.1", 5433, "lecteur", "couverture", "y")
+    with pytest.raises(pg.ErreurPG, match="même serveur et la même base"):
+        schema_base.comparer(lecture, ecriture, MIGRATIONS)
+
+
 def test_base_jetable_effacee_meme_en_cas_d_echec(base_test, tmp_path, monkeypatch):
     def echec(*_, **__):
         raise mg.ErreurMigration("échec simulé")
     monkeypatch.setattr(mg, "migrer", echec)
     with pytest.raises(mg.ErreurMigration, match="échec simulé"):
-        schema_base.comparer(base_test, MIGRATIONS)
+        schema_base.comparer(base_test, base_test, MIGRATIONS)
     assert bases_jetables_restantes(base_test) == []

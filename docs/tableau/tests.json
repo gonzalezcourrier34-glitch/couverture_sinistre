@@ -1,18 +1,18 @@
 {
-  "date": "2026-12-11T13:02",
-  "code": "ac75cb8 + modifications",
+  "date": "2026-12-11T14:43",
+  "code": "22c696a + modifications",
   "tests": {
-    "reussis": 1133,
+    "reussis": 1158,
     "echoues": 0,
     "sautes": 0,
-    "duree_s": 347
+    "duree_s": 335
   },
   "couverture": {
-    "total": 87.3,
+    "total": 87.7,
     "paquets": {
       "analyse": 95.8,
       "api": 91.9,
-      "cli": 52.5,
+      "cli": 54.4,
       "config": 100.0,
       "consignes": 68.4,
       "contrat": 91.1,
@@ -24,8 +24,8 @@
       "pg": 100.0,
       "progression": 51.0,
       "redaction": 91.8,
-      "schema_base": 98.6,
-      "tableau": 86.0,
+      "schema_base": 98.7,
+      "tableau": 92.3,
       "texte": 100.0
     }
   }

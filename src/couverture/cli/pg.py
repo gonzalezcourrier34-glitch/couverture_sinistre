@@ -1,9 +1,14 @@
 """`couverture pg` : la base PostgreSQL + pgvector (sans appel payant).
 
-  couverture pg             # vérifie la connexion et les versions ; n'écrit rien
-  couverture pg --etat      # migrations appliquées et en attente ; n'écrit rien
-  couverture pg --comparer  # structure de la base comparée à celle de ses migrations ; n'écrit rien dans la base
-  couverture pg --migrer    # applique les migrations en attente (bdd/migrations/) ; écrit dans la base
+  couverture pg             # vérifie la connexion et les versions ; n'écrit rien ; comme `lecteur`
+  couverture pg --etat      # migrations appliquées et en attente ; n'écrit rien ; comme `lecteur`
+  couverture pg --comparer  # structure de la base comparée à celle de ses migrations ; n'écrit rien dans la base ;
+                            # lit comme `lecteur`, crée et efface la base jetable comme `couverture`
+  couverture pg --migrer    # applique les migrations en attente (bdd/migrations/) ; écrit dans la base ; comme
+                            # `couverture`
+
+Toute lecture de la vraie base passe par `lecteur` (bdd/SCHEMA.md, décision 39) : si son mot de passe manque, la
+commande le dit et s'arrête, sans se connecter comme `couverture` à sa place.
 """
 
 from __future__ import annotations
@@ -33,15 +38,14 @@ def ajouter(sous) -> None:
 def executer(a, base: Base, donnees: Path) -> int:
     """Lance l'action demandée ; rend 1 en cas d'échec ou de problème de migration."""
     try:
-        p = pg.parametres()
-        print(f"Base       : {p.utilisateur}@{p.hote}:{p.port}/{p.base}", flush=True)
-        if a.etat:
-            return _etat(p)
-        if a.comparer:
-            return _comparer(p)
         if a.migrer:
-            return _migrer(p)
-        return _verifier(p)
+            return _migrer(_annoncer(pg.parametres()))
+        lecture = _annoncer(pg.parametres_lecteur())
+        if a.comparer:
+            return _comparer(lecture, _annoncer(pg.parametres(), "Jetable   ", base=False))
+        if a.etat:
+            return _etat(lecture)
+        return _verifier(lecture)
     except (pg.ErreurPG, mg.ErreurMigration) as e:
         print(str(e), file=sys.stderr)
         return 1
@@ -49,6 +53,14 @@ def executer(a, base: Base, donnees: Path) -> int:
         print(f"Erreur PostgreSQL : {str(e).strip()}", file=sys.stderr)
         print("La base tourne-t-elle ? (docker compose up -d base)", file=sys.stderr)
         return 1
+
+
+def _annoncer(p: pg.Parametres, titre: str = "Base      ", base: bool = True) -> pg.Parametres:
+    """Affiche l'utilisateur réellement employé (jamais le mot de passe) et rend `p`. Pour la base jetable, le nom de
+    la vraie base n'est pas affiché : elle a son propre nom, tiré au hasard."""
+    cible = f"/{p.base}" if base else f" (base {schema_base.PREFIXE_JETABLE}…, créée puis effacée)"
+    print(f"{titre} : {p.utilisateur}@{p.hote}:{p.port}{cible}", flush=True)
+    return p
 
 
 def _verifier(p: pg.Parametres) -> int:
@@ -63,7 +75,7 @@ def _verifier(p: pg.Parametres) -> int:
 
 def _etat(p: pg.Parametres) -> int:
     fichiers = mg.lister()
-    with pg.ouvrir(p) as cx:
+    with schema_base.ouvrir_en_lecture(p) as cx:
         e = mg.comparer(fichiers, mg.lire_appliquees(cx))
     if not e.suivi_present:
         print(f"Table de suivi absente ({mg.TABLE_SUIVI}) : aucune migration appliquée.")
@@ -79,9 +91,9 @@ def _etat(p: pg.Parametres) -> int:
     return 1 if e.problemes else 0
 
 
-def _comparer(p: pg.Parametres) -> int:
+def _comparer(lecture: pg.Parametres, ecriture: pg.Parametres) -> int:
     print("Lecture seule de la base ; base jetable créée puis effacée sur le même serveur…", flush=True)
-    c = schema_base.comparer(p)
+    c = schema_base.comparer(lecture, ecriture)
     faites = [f"{a.numero:03d}" for a in c.appliquees]
     print(f"Migrations appliquées : {', '.join(faites) if faites else 'aucune'}")
     for probleme in c.problemes:

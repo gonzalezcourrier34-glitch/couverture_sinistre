@@ -128,19 +128,23 @@ def _structure_jetable(p: pg.Parametres, appliquees: list[mg.Migration]) -> dict
         admin.close()
 
 
-def comparer(p: pg.Parametres, dossier: str | Path = mg.DOSSIER) -> Comparaison:
-    """Compare la structure de la base `p` à celle d'une base jetable qui a reçu les mêmes migrations. N'écrit rien
-    dans la base `p`. Si le dossier et la table de suivi ne concordent pas (migration appliquée modifiée…), ne compare
-    rien et rend les problèmes."""
+def comparer(lecture: pg.Parametres, ecriture: pg.Parametres, dossier: str | Path = mg.DOSSIER) -> Comparaison:
+    """Compare la structure de la base à celle d'une base jetable qui a reçu les mêmes migrations. La base est lue
+    avec `lecture` (pour la vraie base : `lecteur`, décision 39), en session en lecture seule ; la base jetable est
+    créée et effacée avec `ecriture` (`couverture`). N'écrit rien dans la base lue. Si le dossier et la table de suivi
+    ne concordent pas (migration appliquée modifiée…), ne compare rien et rend les problèmes."""
+    if (lecture.hote, lecture.port, lecture.base) != (ecriture.hote, ecriture.port, ecriture.base):
+        raise pg.ErreurPG("refus : les paramètres de lecture et d'écriture ne visent pas le même serveur et la même "
+                          "base")
     fichiers = mg.lister(dossier)
-    with ouvrir_en_lecture(p) as cx:
+    with ouvrir_en_lecture(lecture) as cx:
         etat = mg.comparer(fichiers, mg.lire_appliquees(cx))
         vraie = structure(cx)
     resultat = Comparaison(appliquees=etat.appliquees, en_attente=etat.en_attente, problemes=list(etat.problemes))
     if resultat.problemes:
         return resultat
     faits = {a.numero for a in etat.appliquees}
-    attendue = _structure_jetable(p, [f for f in fichiers if f.numero in faits])
+    attendue = _structure_jetable(ecriture, [f for f in fichiers if f.numero in faits])
     if not etat.suivi_present:
         # Aucune migration appliquée : la jetable a reçu la seule table de suivi, que la vraie base n'a pas.
         attendue = {sorte: {k: v for k, v in objets.items() if not k.startswith(mg.TABLE_SUIVI)}
