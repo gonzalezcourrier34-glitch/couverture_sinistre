@@ -29,7 +29,7 @@ import tempfile
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
 
 import psycopg
 
@@ -77,7 +77,8 @@ def lire_couverture(chemin: Path) -> dict:
     d = json.loads(chemin.read_text(encoding="utf-8"))
     paquets: dict[str, list[int]] = {}
     for fichier, info in d["files"].items():
-        parties = Path(fichier).as_posix().split("couverture/", 1)[-1].split("/")
+        # PureWindowsPath comprend « \ » et « / » sur tous les systèmes : même découpage sous Windows et sous Linux.
+        parties = PureWindowsPath(fichier).as_posix().split("couverture/", 1)[-1].split("/")
         paquet = parties[0].removesuffix(".py")
         if paquet == "__init__":
             continue

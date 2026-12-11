@@ -1,14 +1,14 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-11 12:38, code `08d85d7 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-11 13:02, code `ac75cb8 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
-Relevé du 2026-12-11T12:38, code `08d85d7 + modifications`.
+Relevé du 2026-12-11T13:02, code `ac75cb8 + modifications`.
 
 | Réussis | Échoués | Sautés | Durée | Couverture des lignes |
 |---|---|---|---|---|
-| 1133 | 0 | 0 | 5 min 41 s | 87.3 % |
+| 1133 | 0 | 0 | 5 min 47 s | 87.3 % |
 
 Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 52.5 %, `config` 100.0 %, `consignes` 68.4 %, `contrat` 91.1 %, `document` 99.3 %, `llm` 86.0 %, `mesure` 91.9 %, `migrations` 100.0 %, `models` 100.0 %, `pg` 100.0 %, `progression` 51.0 %, `redaction` 91.8 %, `schema_base` 98.6 %, `tableau` 86.0 %, `texte` 100.0 %.
 
