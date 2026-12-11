@@ -14,7 +14,9 @@
       "Bash(docker rm:*)",
       "Bash(docker kill:*)",
       "Bash(uv run couverture pg --migrer:*)",
-      "Bash(couverture pg --migrer:*)"
+      "Bash(couverture pg --migrer:*)",
+      "Edit(./.claude/settings.json)",
+      "Edit(./.claude/hooks/**)"      
     ],
     "deny": [
       "Read(./.env)",
@@ -33,6 +35,21 @@
       "Bash(docker compose down --volumes:*)",
       "Bash(docker volume rm:*)",
       "Bash(docker volume prune:*)"
+    ]
+  },
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/ruff_apres_modif.py\"",
+            "timeout": 90,
+            "statusMessage": "ruff sur le fichier modifié…"
+          }
+        ]
+      }
     ]
   }
 }

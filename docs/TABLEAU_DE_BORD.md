@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-11 11:48, code `afc999c + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-11 12:27, code `6c604dd + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
