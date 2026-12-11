@@ -1,16 +1,16 @@
 {
-  "date": "2026-12-10T21:24",
-  "code": "d42a81a + modifications",
+  "date": "2026-12-11T11:48",
+  "code": "afc999c + modifications",
   "tests": {
-    "reussis": 1113,
+    "reussis": 1126,
     "echoues": 0,
-    "sautes": 1,
-    "duree_s": 317
+    "sautes": 0,
+    "duree_s": 349
   },
   "couverture": {
-    "total": 87.2,
+    "total": 87.3,
     "paquets": {
-      "analyse": 95.5,
+      "analyse": 95.8,
       "api": 91.9,
       "cli": 52.5,
       "config": 100.0,

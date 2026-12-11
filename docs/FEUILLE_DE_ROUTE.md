@@ -126,6 +126,11 @@ Les étapes 2 et 3 sont prioritaires et écrites par moi : tout le reste en dép
 | 12 | La couche document dans PostgreSQL, reliée à la couche métier | À faire |
 | 13 | Écrire chaque étape dans REFONTE.md et le carnet, avec chiffres et limites | En continu |
 
+**Avant l'ingestion de vraies données** (11 déc. 2026, Stéphane ; tant que la base est vide, c'est le moment le moins cher) :
+
+- fermer l'erreur n° 12 : une ligne ajoutée ne doit pas viser un élément d'une autre lecture ;
+- un **serveur PostgreSQL séparé pour les tests** (erreur n° 14) : un second conteneur, même image épinglée, sans volume ; `conftest.py` refuse de tourner sur le serveur de la vraie base ; `--comparer` et le tableau de bord y créent aussi leurs bases jetables. **Condition de Stéphane, à écrire dans la spécification : si ce serveur est absent, les tests de base échouent, ils ne sont jamais sautés** (même logique que « jamais de repli » pour `lecteur`, décision 39).
+
 **Ce qui reste ouvert depuis la v4** : faire relire les bonnes réponses par quelqu'un du métier.
 
 ### Les rôles (10 déc. 2026, vérité définitive)

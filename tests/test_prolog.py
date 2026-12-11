@@ -901,14 +901,24 @@ for ligne in sys.stdin:
 """
 
 
-@pytest.mark.skipif(sys.platform == "win32", reason="le faux SWI-Prolog est un script Python")
+def faux_swipl(dossier) -> str:
+    """Un faux SWI-Prolog lançable comme un programme. Ailleurs que sous Windows, le script lui-même (ligne `#!`,
+    rendu exécutable). Sous Windows, où `#!` n'existe pas, un fichier `.cmd` qui lance ce script avec le Python des
+    tests ; il ignore les arguments, comme le script (ils contiennent des caractères que `cmd` interpréterait)."""
+    script = dossier / "swipl.py"
+    script.write_text(FAUX_SWIPL, encoding="utf-8")
+    if sys.platform != "win32":
+        script.chmod(0o755)
+        return str(script)
+    lanceur = dossier / "swipl.cmd"
+    lanceur.write_text(f'@"{sys.executable}" "{script}"\n', encoding="utf-8")
+    return str(lanceur)
+
+
 def test_moteur_permanent_protocole(tmp_path, monkeypatch):
     """Sans SWI-Prolog : un faux moteur vérifie le protocole (une demande par ligne, une ligne JSON en retour),
     qu'un seul processus sert toutes les décisions, et qu'un processus arrêté est relancé."""
-    exe = tmp_path / "swipl"
-    exe.write_text(FAUX_SWIPL, encoding="utf-8")
-    exe.chmod(0o755)
-    monkeypatch.setenv("COUVERTURE_SWIPL", str(exe))
+    monkeypatch.setenv("COUVERTURE_SWIPL", faux_swipl(tmp_path))
     monkeypatch.delenv("COUVERTURE_PROLOG_PERMANENT", raising=False)
     prolog._MOTEURS.clear()
     d = prolog.decider(CONTRAT, {"evenement": ["vol"], "bien": ["velo"], "fermeture": "cadenas"})
