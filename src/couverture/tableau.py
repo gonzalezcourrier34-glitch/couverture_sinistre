@@ -216,7 +216,8 @@ def erreurs(chemin: Path = ERREURS) -> list[dict[str, str]]:
             def cellule(nom):
                 i = colonnes.get(nom)
                 return cellules[i].split()[0].lower() if i is not None and i < len(cellules) and cellules[i] else "?"
-            resultat.append({"rubrique": rubrique, "gravite": cellule("gravité"), "etat": cellule("état")})
+            resultat.append({"rubrique": rubrique, "numero": cellule("n°"), "gravite": cellule("gravité"),
+                             "etat": cellule("état")})
     return resultat
 
 
@@ -247,6 +248,26 @@ def verifications(chemin: Path = VERIFICATIONS) -> dict | None:
 
 
 # --- le tableau ------------------------------------------------------------------------------------------------------
+
+# Les états que le tableau sait compter, par table. Un état est reconnu s'il commence par l'un d'eux, suivi de la fin
+# du texte ou d'un caractère qui n'est pas une lettre (« close (suite : n° 6) » est « close »). Tout autre état est
+# affiché à part, jamais ignoré : un tableau qui tait un état qu'il ne connaît pas serait un repli silencieux.
+ETATS_REGISTRE = ("close", "en cours", "ouverte")
+ETATS_SANS_VERIFICATION = ("à vérifier", "vérifié", "exempté")
+ETATS_ERREURS = ("ouverte", "corrigée")
+
+
+def etat_reconnu(etat: str, connus: tuple[str, ...]) -> str | None:
+    """L'état connu par lequel `etat` commence, ou None."""
+    return next((c for c in connus if re.match(re.escape(c) + r"(?!\w)", etat)), None)
+
+
+def _non_reconnus(lignes: list[tuple[str, str]]) -> list[str]:
+    """La ligne « État non reconnu » pour des couples (désignation, état), ou rien s'il n'y en a pas."""
+    if not lignes:
+        return []
+    return ["", "**État non reconnu** : " + " ; ".join(f"{qui} (« {etat} »)" for qui, etat in lignes) + "."]
+
 
 def lire_releve_tests(chemin: Path = RELEVE_TESTS) -> dict | None:
     return json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
@@ -293,6 +314,8 @@ def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str] | Non
             l.append(f"| {rubrique} | {len(ouvertes)} | "
                      + " | ".join(str(sum(e["gravite"] == g for e in ouvertes)) for g in ("haute", "moyenne", "basse"))
                      + f" | {sum(e['etat'] == 'corrigée' for e in ici)} |")
+        l += _non_reconnus([(f"{e['rubrique']} n° {e['numero']}", e["etat"]) for e in erreurs_connues
+                            if etat_reconnu(e["etat"], ETATS_ERREURS) is None])
     else:
         l += ["Aucune erreur inscrite dans `docs/ERREURS_CONNUES.md`."]
     l += ["", "## Vérifications indépendantes", ""]
@@ -300,10 +323,17 @@ def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str] | Non
         l += ["Registre `docs/VERIFICATIONS.md` absent."]
     else:
         reg, sans = verifs["registre"], verifs["sans"]
-        a_verifier = [s for s in sans if s["etat"].startswith("à vérifier")]
-        l += [f"Dans `docs/VERIFICATIONS.md` : {sum(r['etat'].startswith('close') for r in reg)} close(s), "
-              f"{sum(r['etat'].startswith('en cours') for r in reg)} en cours. Résultats importants sans vérification : "
-              f"**{len(a_verifier)} à vérifier**, {sum(s['etat'].startswith('exempté') for s in sans)} exempté(s)."]
+        def compte(lignes, connus, etat):
+            return sum(etat_reconnu(x["etat"], connus) == etat for x in lignes)
+        a_verifier = [s for s in sans if etat_reconnu(s["etat"], ETATS_SANS_VERIFICATION) == "à vérifier"]
+        l += [f"Dans `docs/VERIFICATIONS.md` : {compte(reg, ETATS_REGISTRE, 'close')} close(s), "
+              f"{compte(reg, ETATS_REGISTRE, 'en cours')} en cours, {compte(reg, ETATS_REGISTRE, 'ouverte')} "
+              f"ouverte(s). Résultats importants sans vérification : **{len(a_verifier)} à vérifier**, "
+              f"{compte(sans, ETATS_SANS_VERIFICATION, 'exempté')} exempté(s)."]
+        l += _non_reconnus([(f"vérification n° {r['numero']}", r["etat"]) for r in reg
+                            if etat_reconnu(r["etat"], ETATS_REGISTRE) is None]
+                           + [(f"sans vérification « {s['resultat']} »", s["etat"]) for s in sans
+                              if etat_reconnu(s["etat"], ETATS_SANS_VERIFICATION) is None])
         if a_verifier:
             l += [""] + [f"- {s['resultat']}" for s in a_verifier]
     return "\n".join(l) + "\n"

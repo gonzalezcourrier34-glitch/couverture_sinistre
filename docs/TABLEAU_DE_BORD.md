@@ -1,16 +1,16 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-11 20:32, code `ebd4a34 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-11 21:29, code `e6493eb + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
-Relevé du 2026-12-11T20:32, code `ebd4a34 + modifications`.
+Relevé du 2026-12-11T21:29, code `e6493eb + modifications`.
 
 | Réussis | Échoués | Sautés | Durée | Couverture des lignes |
 |---|---|---|---|---|
-| 1196 | 0 | 0 | 5 min 43 s | 87.8 % |
+| 1199 | 0 | 0 | 5 min 40 s | 87.8 % |
 
-Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.5 %, `config` 100.0 %, `consignes` 68.4 %, `contrat` 91.1 %, `document` 99.3 %, `llm` 86.0 %, `mesure` 91.9 %, `migrations` 100.0 %, `models` 100.0 %, `pg` 100.0 %, `progression` 51.0 %, `redaction` 91.8 %, `schema_base` 98.6 %, `tableau` 92.7 %, `texte` 100.0 %.
+Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.5 %, `config` 100.0 %, `consignes` 68.4 %, `contrat` 91.1 %, `document` 99.3 %, `llm` 86.0 %, `mesure` 91.9 %, `migrations` 100.0 %, `models` 100.0 %, `pg` 100.0 %, `progression` 51.0 %, `redaction` 91.8 %, `schema_base` 98.6 %, `tableau` 93.1 %, `texte` 100.0 %.
 
 ## Garde-fous
 
@@ -48,7 +48,7 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 5 close(s), 0 en cours. Résultats importants sans vérification : **5 à vérifier**, 0 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 5 close(s), 0 en cours, 1 ouverte(s). Résultats importants sans vérification : **5 à vérifier**, 0 exempté(s).
 
 - Migrations 006 à 008 appliquées à la vraie base
 - Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur`

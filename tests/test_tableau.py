@@ -82,9 +82,9 @@ def test_erreurs_par_rubrique_gravite_et_etat(tmp_path):
         "## v4 (archivée) : leçons pour la couche métier", "", "Texte.", "", *en_tete,
         "| 1 | 9 déc. | b | Haute | y | Ouverte |",
         "| 7 | 9 déc. | c | basse | z | corrigée (`abc123`) |", ""]), encoding="utf-8")
-    assert tb.erreurs(f) == [{"rubrique": "Refonte", "gravite": "haute", "etat": "ouverte"},
-                             {"rubrique": "v4", "gravite": "haute", "etat": "ouverte"},
-                             {"rubrique": "v4", "gravite": "basse", "etat": "corrigée"}]
+    assert tb.erreurs(f) == [{"rubrique": "Refonte", "numero": "10", "gravite": "haute", "etat": "ouverte"},
+                             {"rubrique": "v4", "numero": "1", "gravite": "haute", "etat": "ouverte"},
+                             {"rubrique": "v4", "numero": "7", "gravite": "basse", "etat": "corrigée"}]
     assert tb.erreurs(tmp_path / "absent.md") == []
 
 
@@ -172,6 +172,37 @@ def test_rediger_compte_les_verifications(tmp_path):
     assert "- Migrations 006 à 009" in texte and "- Garde-fou" not in texte
     absent = tb.rediger(None, [], [], None, (0, 0.0), [], "abc1234", "2026-12-10 18:00", None)
     assert "Registre `docs/VERIFICATIONS.md` absent." in absent
+    assert "non reconnu" not in texte                                     # T3 : rien d'inconnu, rien d'affiché
+
+
+def test_verification_ouverte_comptee():
+    """T1 : une vérification « ouverte » est comptée, même suivie d'une précision."""
+    verifs = {"registre": [{"numero": "5", "etat": "close (suite : n° 6)"},
+                           {"numero": "6", "etat": "ouverte (n° 7 à faire)"}], "sans": []}
+    texte = tb.rediger(None, [], [], None, (0, 0.0), [], "abc1234", "2026-12-11 20:00", verifs)
+    assert "1 close(s), 0 en cours, 1 ouverte(s)" in texte and "non reconnu" not in texte
+
+
+def test_etats_non_reconnus_affiches_a_part():
+    """T2 : un état inconnu, dans chacune des trois tables, est affiché à part avec sa désignation et son texte."""
+    verifs = {"registre": [{"numero": "7", "etat": "en attente"}, {"numero": "8", "etat": "closed"}],
+              "sans": [{"resultat": "Migration 012", "etat": "à revoir"}]}
+    erreurs = [{"rubrique": "Refonte", "numero": "24", "gravite": "haute", "etat": "suspendue"},
+               {"rubrique": "Refonte", "numero": "25", "gravite": "basse", "etat": "ouverte"}]
+    texte = tb.rediger(None, [], [], None, (0, 0.0), erreurs, "abc1234", "2026-12-11 20:00", verifs)
+    assert "**État non reconnu** : Refonte n° 24 (« suspendue »)." in texte
+    assert ("**État non reconnu** : vérification n° 7 (« en attente ») ; vérification n° 8 (« closed ») ; "
+            "sans vérification « Migration 012 » (« à revoir »).") in texte
+    assert "0 close(s), 0 en cours, 0 ouverte(s)" in texte            # « closed » n'est pas pris pour « close »
+    assert "| Refonte | 1 | 0 | 0 | 1 | 0 |" in texte
+
+
+def test_etats_du_projet_tous_reconnus():
+    """T4 : sur les vrais fichiers, aucun état n'est inconnu (sinon, le montrer à Stéphane, pas l'ajouter d'office)."""
+    v = tb.verifications()
+    assert all(tb.etat_reconnu(r["etat"], tb.ETATS_REGISTRE) for r in v["registre"])
+    assert all(tb.etat_reconnu(s["etat"], tb.ETATS_SANS_VERIFICATION) for s in v["sans"])
+    assert all(tb.etat_reconnu(e["etat"], tb.ETATS_ERREURS) for e in tb.erreurs())
 
 
 def test_registre_du_projet_lu():
