@@ -45,7 +45,7 @@ les compte.
 | 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
 | 10 déc. 2026 | Migration 010 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 3) |
 | 11 déc. 2026 | Migration 011 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 4) |
-| 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérifications n° 5 et 6 faites ; contrôle des droits d'écriture complété et mot de passe détaché de l'exception (commit de cette étape) à vérifier par la n° 7 | à vérifier |
+| 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérifications n° 5 et 6 faites ; contrôle des droits d'écriture complété et mot de passe détaché de l'exception (commit `e6493eb`) à vérifier par la n° 7 | à vérifier |
 | 11 déc. 2026 | Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5) | migration | en préparation ; vérification à faire avant `--migrer` | à vérifier |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
@@ -428,6 +428,6 @@ Aucun vrai nom d'assureur, vérifié avant l'envoi. Empreintes revérifiées apr
 **Pas de tirage** : la n° 6 rejoue les tests de la n° 5, déjà contrôlés par le tirage n° 5 ; ses constats nouveaux sont
 vérifiés par la n° 7.
 
-**Suite** : la correction (commit de cette étape ; critères C1 à C8 écrits avant le code ; 1196 tests) est confiée à la
+**Suite** : la correction (commit `e6493eb` ; critères C1 à C8 écrits avant le code ; 1196 tests) est confiée à la
 vérification n° 7, limitée par Stéphane au contrôle 3 et au trou 3. **Règle d'arrêt** (Stéphane) : après la n° 7, tout
 constat qui ne permet pas d'écrire dans les données du projet devient une limite connue, et l'erreur n° 13 est fermée.
