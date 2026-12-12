@@ -562,6 +562,6 @@ les fonctions homonymes du catalogue (`avg`, `sum`) et les opérateurs hors du c
 
 **Suite** : Stéphane a écrit le modèle de menace (décision 40) et décidé : N1 corrigé ; les autres constats en limites
 connues ; pas de vérification n° 9, les témoins et la CI suffisent ; l'erreur n° 13 est fermée. Correction de N1
-(critères I16 à I18 écrits avant le code, validés par Stéphane) : commit à venir. Les témoins des pièges échouent avec
+(critères I16 à I18 écrits avant le code, validés par Stéphane) : commit `30b2f0c`. Les témoins des pièges échouent avec
 le `pg.py` de `cd4de1f` (le contrôle accepte) et passent avec la correction ; `couverture pg` comme `lecteur` sur la
 vraie base : « Connexion OK » ; 1273 tests.
