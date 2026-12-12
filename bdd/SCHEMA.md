@@ -1205,15 +1205,38 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 - **Deux barrières** : les droits, puis la lecture seule par défaut de toute session de `lecteur` (`default_transaction_read_only = on`). Les droits suffisent ; la seconde barrière couvre une erreur dans les droits.
 - **Le rôle est créé par la migration 011, sans droit de connexion et sans mot de passe** (`NOLOGIN`), seulement s'il n'existe pas encore : un rôle vaut pour tout le serveur, bases jetables comprises. Le droit de connexion et le mot de passe sont donnés par Stéphane, à la main, dans son propre terminal et hors de Claude Code : `ALTER ROLE lecteur LOGIN;` puis `\password lecteur` dans `psql`, qui demande le mot de passe sans l'afficher ni le garder. Le mot de passe est rangé dans `.env` (`COUVERTURE_PG_LECTEUR_MOT_DE_PASSE`). **Aucun mot de passe ne passe par Git.**
 - **Jamais de repli** : si le mot de passe de `lecteur` manque, une commande qui ne fait que lire le dit et s'arrête. Elle ne se connecte jamais comme `couverture` à sa place.
-- **Contrôle à chaque connexion de lecture** (vérification n° 5, constat A ; complété après la vérification n° 6) : avant toute lecture, le code demande à la base quatre choses :
+- **Contrôle à chaque connexion de lecture** (vérification n° 5, constat A ; complété après les vérifications n° 6 et n° 7) : avant toute lecture, le code demande à la base cinq choses :
   - que la session soit en lecture seule dès l'ouverture ;
-  - que l'utilisateur ne soit pas superutilisateur ;
-  - qu'il n'ait aucun droit d'écriture, ni sur une table entière, ni sur une seule de ses colonnes, ni sur une séquence (`USAGE` ou `UPDATE`), dans tous les schémas sauf ceux du système (`pg_catalog`, `information_schema`), objets temporaires exceptés ;
+  - que l'utilisateur n'ait aucun attribut de rôle autre que le droit de connexion : ni superutilisateur, ni création de base ou de rôle, ni réplication, ni passe-droit sur la sécurité des lignes ;
+  - qu'il n'ait aucun droit hors de la liste des droits permis, ci-dessous ;
+  - qu'il ne soit propriétaire d'aucun objet ;
   - qu'il ne soit membre d'aucun rôle.
 
-  Sinon, il refuse et s'arrête. Le nom de l'utilisateur est fixé (`lecteur`) : aucun réglage ne le change.
+  Sinon, il refuse et s'arrête, en nommant chaque attribut, droit ou objet en cause. Le nom de l'utilisateur est fixé (`lecteur`) : aucun réglage ne le change.
 
-  Les objets temporaires sont exceptés parce que ceux d'une autre session sont inaccessibles, et que la connexion contrôlée n'en a encore aucun. Les schémas du système sont exceptés parce que PostgreSQL y donne à tous `UPDATE` sur `pg_settings`, ce qui revient seulement à un `SET`. **Limite connue** : un droit d'écriture sur une table du catalogue, donné exprès à `lecteur` par un superutilisateur, ne serait pas vu.
+  **Les droits permis**, qu'ils soient donnés à `lecteur` ou à tous (`PUBLIC`) :
+
+  | Objet | Droits permis |
+  |---|---|
+  | base de données | `CONNECT` ; `TEMPORARY`, pour les objets temporaires de la décision 39 |
+  | schéma | `USAGE` |
+  | table, vue, vue matérialisée, table étrangère, et chacune de leurs colonnes | `SELECT` |
+  | séquence | `SELECT` |
+  | fonction, procédure | `EXECUTE`, sauf si elle s'exécute avec les droits de son propriétaire (`SECURITY DEFINER`) |
+  | type, domaine, langage | `USAGE` |
+  | espace de stockage, enveloppe et serveur de données étrangères, paramètre du serveur, grand objet | aucun |
+
+  Le contrôle lit les droits tels que PostgreSQL les enregistre, sans liste de droits d'écriture : tout droit absent de ce tableau est refusé, y compris un droit qu'une version future de PostgreSQL ajouterait. Les droits du propriétaire d'un objet comptent comme donnés.
+
+  Sont exceptés, pour le contrôle des droits comme pour celui de la propriété :
+  - les schémas du système (`pg_catalog`, `information_schema`) et ce qu'ils contiennent, parce que PostgreSQL y donne à tous `UPDATE` sur `pg_settings`, ce qui revient seulement à un `SET` ;
+  - les objets temporaires, parce que ceux d'une autre session sont inaccessibles et que la connexion contrôlée n'en a encore aucun ; `lecteur` est propriétaire de ceux de ses autres sessions.
+
+  **Limites connues** :
+  - un droit d'écriture sur une table du catalogue, donné exprès à `lecteur` par un superutilisateur, ne serait pas vu ;
+  - le contrôle est fait à l'ouverture : un droit donné pendant la session n'est pas vu ;
+  - un droit donné d'avance (`ALTER DEFAULT PRIVILEGES`) n'est vu qu'à la première connexion qui suit la création de l'objet ;
+  - la création d'un grand objet ne demande aucun droit : elle relève de la migration 012.
 - Les droits sur les tables à venir sont donnés d'avance (`ALTER DEFAULT PRIVILEGES`) pour les tables que crée `couverture` : une nouvelle migration n'a rien à ajouter pour `lecteur`.
 
 **Les commandes.**

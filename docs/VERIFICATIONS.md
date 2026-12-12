@@ -31,7 +31,8 @@ chiffres sont là pour la compenser.
 | 3 | 10 déc. 2026 | Migration 010 (appliquée le 10 déc., après la vérification) | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable | 72 tests écrits d'après la seule spécification, tous passent ; chaque refus comparé à son message mot pour mot, et selon le cas à son code d'erreur et à sa contrainte ; couvrent les règles des 33 tests de Claude | voir n° 3 | close |
 | 4 | 11 déc. 2026 | Migration 011 (utilisateur `lecteur`), appliquée le 11 déc., après la vérification | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable, avec une vraie connexion comme `lecteur` | 216 tests écrits d'après la seule spécification : 197 réussis, 0 échoué, 19 signalés ; les deux barrières prouvées chacune seule ; une voie d'écriture hors des droits (objets larges) ; couvrent les règles des 12 tests de Claude | voir n° 4 | close |
 | 5 | 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` (commit `b71c466`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable, avec de vraies connexions comme `lecteur` et comme `couverture` | 73 tests : 65 réussis, 8 échoués ; 30 scénarios relevés par le serveur ; un vrai chemin de lecture comme `couverture` (constat A) : la correction n'est pas acquise | voir n° 5 | close (suite : n° 6) |
-| 6 | 11 déc. 2026 | Correction de l'erreur n° 13 après la n° 5 : constats A, B, F (commit `42ecdf7`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf, avec un relais qui voit aussi les connexions refusées | `tests_n5.py` rejoué sans modification : 52 réussis, 21 échoués ; les 4 échecs de A passent ; aucun échec contraire à la spécification ; deux trous dans le contrôle des droits d'écriture, une voie cachée du mot de passe | voir n° 6 | ouverte (n° 7 à faire) |
+| 6 | 11 déc. 2026 | Correction de l'erreur n° 13 après la n° 5 : constats A, B, F (commit `42ecdf7`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf, avec un relais qui voit aussi les connexions refusées | `tests_n5.py` rejoué sans modification : 52 réussis, 21 échoués ; les 4 échecs de A passent ; aucun échec contraire à la spécification ; deux trous dans le contrôle des droits d'écriture, une voie cachée du mot de passe | voir n° 6 | close (suite : n° 7) |
+| 7 | 12 déc. 2026 | Correction de l'erreur n° 13 après la n° 6 : contrôle des droits d'écriture complété, trou 3 (commit `e6493eb`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf | (A) 338 cas, un droit à la fois : colonne et hors de `public` corrigés ; `TRIGGER` (écrit dans les données, démontré) et `MAINTAIN` (vide une vue matérialisée) acceptés à tort ; aucun refus à tort. (B) aucun défaut : trou 3 corrigé | voir n° 7 | ouverte (n° 8 à faire) |
 
 ## Sans vérification
 
@@ -431,3 +432,69 @@ vérifiés par la n° 7.
 **Suite** : la correction (commit `e6493eb` ; critères C1 à C8 écrits avant le code ; 1196 tests) est confiée à la
 vérification n° 7, limitée par Stéphane au contrôle 3 et au trou 3. **Règle d'arrêt** (Stéphane) : après la n° 7, tout
 constat qui ne permet pas d'écrire dans les données du projet devient une limite connue, et l'erreur n° 13 est fermée.
+
+## N° 7 : erreur n° 13, contrôle des droits d'écriture et trou 3 (12 déc. 2026)
+
+**Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n7`, hors
+du projet, sans accès à cette conversation ni à la vraie base. Serveur PostgreSQL jetable et neuf (18.7) : conteneur
+lancé par Stéphane, `127.0.0.1:5440`.
+
+La consigne, validée par Stéphane et donnée mot pour mot, limitait la portée à deux points :
+- (A) le contrôle des droits d'écriture de `ouvrir_lecteur`, essayé un droit à la fois, pour chaque forme de droit sur
+  les tables, colonnes, vues et séquences, dans `public` et ailleurs, donné au rôle ou à `PUBLIC`, avec l'effet réel
+  de chaque droit et l'absence de refus à tort ;
+- (B) l'absence de mot de passe dans `AuthentificationRefusee`.
+
+Elle prévoyait les deux gestes de la n° 6 : donner à `lecteur` le droit de connexion sur le serveur jetable, et
+travailler dans une copie. Interdictions : les mêmes que pour la n° 6.
+
+**Fichiers envoyés** (liste validée par Stéphane ; 112 fichiers ; empreintes dans `verification-n7.empreintes.txt`,
+rangé à côté du dossier) :
+- `src/couverture/`, `pyproject.toml`, `uv.lock`, `bdd/migrations/` 000 à 011, `tests/conftest.py` et
+  `tests/test_pg.py` `529f0a1a9f10ba44`, à `e6493eb`, extraits par `git archive` (dont `pg.py` `63f0d28b9d17393d`) ;
+- `bdd/SCHEMA.md` `5571c5a3529402e4` : la copie de la n° 6, avec la nouvelle règle « Contrôle à chaque connexion de
+  lecture », sans mention des vérifications.
+
+Non envoyés : `tests/test_lecteur_connexion.py` et les fichiers des n° 5 et 6. Les commentaires du code envoyé citent
+les vérifications passées : Stéphane a choisi de les laisser. Empreintes revérifiées après la session : inchangées.
+
+**Méthode** :
+- le vérificateur a donné à `lecteur` le droit de connexion et un mot de passe tiré au hasard, comme le permettait la
+  consigne, rangé dans son `.env` et jamais affiché. Ce mot de passe est passé en clair dans `ALTER ROLE … PASSWORD` :
+  il peut figurer dans le journal de ce serveur jetable ;
+- les dépendances ont été installées depuis le cache local de uv, sans réseau ;
+- aucun déclencheur `login` n'a été utilisé ;
+- après chaque cas, une empreinte de la base a été comparée à celle du départ : identique dans les 338 cas, et aucun
+  objet d'essai ne reste.
+
+**Écart de méthode**, accepté par Stéphane : le cache de uv, lu pour installer les dépendances, est hors du dossier,
+alors que la consigne interdisait d'ouvrir ou de lire tout fichier hors du dossier. Rien n'y a été écrit. La consigne
+de la n° 8 le prévoit : « le cache de uv peut être lu pour installer les dépendances ; rien d'autre hors du dossier ».
+
+**Résultats du vérificateur** : `rapport_n7.md` `033685440815cb27`, `essais/batterie_a.py` `ef655a2fb3d7616a`,
+`essais/resultats_a.json` `6dea7cba4a8be021`, `essais/demo_a.py` `20afabb25cd4d67b`, `essais/demo_a.txt`
+`5a057273ff42c4fe`, `essais/verif_b.py` `80304a50cbcc61c7`, `essais/verif_b.txt` `21729fa381081236`. Son `.env` n'a
+pas été lu par Claude.
+
+**Résultat** :
+- **(A)** Le droit sur une seule colonne et le droit hors de `public` sont corrigés. Les deux résultats ne changent ni
+  selon le schéma, ni selon que le droit est donné au rôle ou à `PUBLIC`. Aucun refus à tort, y compris quand une
+  autre session du même rôle a des objets temporaires. Quelques refus sont seulement prudents (`INSERT` sur une vue
+  matérialisée).
+- **(B)** Aucun défaut. `__cause__` et `__context__` sont vides. Le mot de passe est absent du message, du `repr`, des
+  attributs, de la trace, de la trace avec les variables locales et de la sortie de pytest : le trou 3 est corrigé.
+
+| Constat | Permet d'écrire dans les données | Décision de Stéphane |
+|---|---|---|
+| **A1** : le droit `TRIGGER` est accepté. Le rôle lève sa lecture seule, pose un déclencheur, et celui-ci réécrit et supprime les écritures de `couverture`, avec les droits de `couverture` | oui, démontré | corriger, en inversant le contrôle : on dit ce que `lecteur` peut avoir, tout le reste est refusé |
+| **A2** : le droit `MAINTAIN` est accepté. Il vide une vue matérialisée (aucune n'existe aujourd'hui) et pose des verrous exclusifs | oui, pour une vue matérialisée | même correction |
+| Hors portée : propriété d'un schéma ou de la base, `CREATE` sur un schéma, `EXECUTE` sur une fonction `SECURITY DEFINER` | propriété d'un schéma : probablement (non essayé) | même correction |
+| Hors portée : un droit donné pendant la session ; `ALTER DEFAULT PRIVILEGES` ; accents de la console | non | limites connues (erreurs n° 24 à 26) |
+| Hors portée : grands objets | — | déjà prévu dans la migration 012 |
+
+**Pas de tirage** : les constats A1 et A2 sont reproduits par les témoins I11 ; les autres cas du vérificateur n'ont pas
+été contrôlés par Stéphane, et le contrôle inversé est vérifié par la n° 8.
+
+**Suite** : la correction (commit de cette étape ; critères I1 à I15 écrits avant le code, validés par Stéphane ;
+1263 tests) est confiée à la vérification n° 8, limitée au contrôle inversé, avec la même règle d'arrêt. Un test de la
+correction a laissé une trace sur le serveur commun (erreur n° 14).

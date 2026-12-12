@@ -15,9 +15,10 @@ jamais de repli sur `couverture`. Le mot de passe n'apparaît pas dans l'afficha
 une sortie ni dans une trace d'erreur.
 
 Toute lecture de la vraie base s'ouvre par `ouvrir_lecteur(p)` (ou `connecter_lecteur(p)`), qui demande à la base, avant
-toute autre commande, que la session soit en lecture seule dès l'ouverture, que l'utilisateur ne soit pas
-superutilisateur, qu'il n'ait aucun droit d'écriture sur les tables et vues de `public` et qu'il ne soit membre d'aucun
-rôle ; sinon elle ferme la connexion et lève ErreurPG en nommant le contrôle (vérification n° 5, constat A).
+toute autre commande, que la session soit en lecture seule dès l'ouverture, que l'utilisateur n'ait aucun attribut de
+rôle autre que le droit de connexion, aucun droit hors de la liste permise, la propriété d'aucun objet, et qu'il ne soit
+membre d'aucun rôle ; sinon elle ferme la connexion et lève ErreurPG en nommant le contrôle (vérification n° 5,
+constat A ; vérifications n° 6 et 7 : on dit ce qui est permis, tout le reste est refusé).
 """
 
 from __future__ import annotations
@@ -107,34 +108,131 @@ def ouvrir(p: Parametres, delai: int = 5) -> psycopg.Connection:
     raise AuthentificationRefusee(p.utilisateur)
 
 
-# Les quatre contrôles de `ouvrir_lecteur`, dans l'ordre : (requête, réponse attendue, refus si la réponse diffère).
-# Contrôle 3 (vérification n° 6) : dans tous les schémas, sauf ceux du système (`pg_catalog`, `information_schema` :
-# PostgreSQL y donne à tous `UPDATE` sur `pg_settings`, qui ne fait qu'un `SET` ; limite connue : un droit sur une
-# table du catalogue, donné exprès par un superutilisateur, n'est pas vu) ; un droit sur une seule colonne compte ;
-# une séquence compte pour USAGE ou UPDATE (`nextval`, `setval`), pas pour SELECT (`currval`, lecture). Les objets
-# temporaires sont exclus : ceux d'une autre session sont inaccessibles, et la connexion contrôlée n'en a encore aucun.
-_DROITS_D_ECRITURE = """
-    SELECT coalesce(string_agg(format('%s.%s', n.nspname, c.relname), ', ' ORDER BY n.nspname, c.relname), '')
-    FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace
-    WHERE c.relpersistence <> 't' AND n.nspname NOT IN ('pg_catalog', 'information_schema') AND (
-          (c.relkind IN ('r', 'p', 'v', 'm', 'f')
-           AND (has_table_privilege(c.oid, 'DELETE, TRUNCATE') OR has_any_column_privilege(c.oid, 'INSERT, UPDATE')))
-       OR (c.relkind = 'S' AND has_sequence_privilege(c.oid, 'USAGE, UPDATE')))"""
-_ROLES_PARENTS = """
+# Les cinq contrôles de `ouvrir_lecteur` (bdd/SCHEMA.md, « Contrôle à chaque connexion de lecture »), dans l'ordre :
+# (requête, réponse attendue, refus si la réponse diffère).
+#
+# Contrôles 3 et 4 : on dit ce que `lecteur` peut avoir, et tout le reste est refusé (vérification n° 7). Le contrôle 3
+# lit les droits tels que PostgreSQL les enregistre (`aclexplode`), donnés à l'utilisateur ou à tous (`PUBLIC`,
+# grantee 0) ; un objet dont les droits n'ont jamais été modifiés (valeur vide) a ses droits par défaut (`acldefault`),
+# ceux du propriétaire compris. Aucune liste de droits d'écriture : un droit hors de la liste permise est refusé, même
+# un droit qu'une version future de PostgreSQL ajouterait. Exceptions, pour les contrôles 3 et 4 : les schémas du
+# système (`pg_catalog`, `information_schema` : PostgreSQL y donne à tous `UPDATE` sur `pg_settings`, qui ne fait
+# qu'un `SET` ; limite connue : un droit sur une table du catalogue, donné exprès par un superutilisateur, n'est pas
+# vu) et les objets temporaires (schémas `pg_temp_…`, `pg_toast_temp_…` : ceux d'une autre session sont
+# inaccessibles, et la connexion contrôlée n'en a encore aucun).
+_MOI = "(SELECT oid FROM pg_roles WHERE rolname = session_user)"
+_HORS_EXCEPTIONS = "{n}.nspname NOT IN ('pg_catalog', 'information_schema') AND {n}.nspname !~ '^pg_(toast_)?temp_'"
+# Le nom d'un objet, en français, d'après `pg_identify_object` (dont les types sont fixes, non traduits).
+_NOM = """CASE WHEN i.type LIKE '% column' THEN 'la colonne' ELSE coalesce((SELECT v.nom FROM (VALUES
+        ('database', 'la base'), ('schema', 'le schéma'), ('table', 'la table'), ('view', 'la vue'),
+        ('materialized view', 'la vue matérialisée'), ('foreign table', 'la table étrangère'),
+        ('sequence', 'la séquence'), ('function', 'la fonction'), ('procedure', 'la procédure'),
+        ('aggregate', 'l''agrégat'), ('type', 'le type'), ('domain', 'le domaine'), ('language', 'le langage'),
+        ('foreign-data wrapper', 'l''enveloppe de données étrangères'), ('server', 'le serveur étranger'),
+        ('tablespace', 'l''espace de stockage'), ('parameter ACL', 'le paramètre'), ('large object', 'le grand objet')
+    ) AS v(t, nom) WHERE v.t = i.type), i.type) END || ' ' || i.identity"""
+# Les droits de l'utilisateur, objet par objet (`i` : la ligne de `pg_identify_object`) ; `permis` dit s'ils sont dans
+# la liste permise. Public pour les tests, qui y lisent les droits évalués d'un objet.
+DROITS_VUS = f"""droits(catalogue, objet, sous_objet, droit, permis) AS (
+        SELECT 'pg_database'::regclass, d.oid, 0, a.privilege_type, a.privilege_type IN ('CONNECT', 'TEMPORARY')
+        FROM pg_database d, aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a
+        WHERE a.grantee IN (0, {_MOI})
+      UNION ALL
+        SELECT 'pg_namespace'::regclass, n.oid, 0, a.privilege_type, a.privilege_type = 'USAGE'
+        FROM pg_namespace n, aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) a
+        WHERE a.grantee IN (0, {_MOI}) AND {_HORS_EXCEPTIONS.format(n='n')}
+      UNION ALL
+        SELECT 'pg_class'::regclass, c.oid, 0, a.privilege_type, a.privilege_type = 'SELECT'
+        FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace,
+             aclexplode(coalesce(c.relacl,
+                                 acldefault(CASE c.relkind WHEN 'S' THEN 's' ELSE 'r' END::"char", c.relowner))) a
+        WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S') AND a.grantee IN (0, {_MOI})
+          AND {_HORS_EXCEPTIONS.format(n='n')}
+      UNION ALL
+        SELECT 'pg_class'::regclass, c.oid, t.attnum, a.privilege_type, a.privilege_type = 'SELECT'
+        FROM pg_attribute t JOIN pg_class c ON c.oid = t.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace,
+             aclexplode(t.attacl) a
+        WHERE t.attacl IS NOT NULL AND NOT t.attisdropped AND a.grantee IN (0, {_MOI})
+          AND {_HORS_EXCEPTIONS.format(n='n')}
+      UNION ALL
+        SELECT 'pg_proc'::regclass, p.oid, 0,
+               a.privilege_type || CASE WHEN p.prosecdef THEN ' (SECURITY DEFINER)' ELSE '' END,
+               a.privilege_type = 'EXECUTE' AND NOT p.prosecdef
+        FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace,
+             aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+        WHERE a.grantee IN (0, {_MOI}) AND {_HORS_EXCEPTIONS.format(n='n')}
+      UNION ALL
+        SELECT 'pg_type'::regclass, y.oid, 0, a.privilege_type, a.privilege_type = 'USAGE'
+        FROM pg_type y JOIN pg_namespace n ON n.oid = y.typnamespace,
+             aclexplode(coalesce(y.typacl, acldefault('T', y.typowner))) a
+        WHERE a.grantee IN (0, {_MOI}) AND {_HORS_EXCEPTIONS.format(n='n')}
+      UNION ALL
+        SELECT 'pg_language'::regclass, l.oid, 0, a.privilege_type, a.privilege_type = 'USAGE'
+        FROM pg_language l, aclexplode(coalesce(l.lanacl, acldefault('l', l.lanowner))) a
+        WHERE a.grantee IN (0, {_MOI})
+      UNION ALL
+        SELECT 'pg_foreign_data_wrapper'::regclass, w.oid, 0, a.privilege_type, false
+        FROM pg_foreign_data_wrapper w, aclexplode(coalesce(w.fdwacl, acldefault('F', w.fdwowner))) a
+        WHERE a.grantee IN (0, {_MOI})
+      UNION ALL
+        SELECT 'pg_foreign_server'::regclass, s.oid, 0, a.privilege_type, false
+        FROM pg_foreign_server s, aclexplode(coalesce(s.srvacl, acldefault('S', s.srvowner))) a
+        WHERE a.grantee IN (0, {_MOI})
+      UNION ALL
+        SELECT 'pg_tablespace'::regclass, e.oid, 0, a.privilege_type, false
+        FROM pg_tablespace e, aclexplode(coalesce(e.spcacl, acldefault('t', e.spcowner))) a
+        WHERE a.grantee IN (0, {_MOI})
+      UNION ALL
+        SELECT 'pg_parameter_acl'::regclass, m.oid, 0, a.privilege_type, false
+        FROM pg_parameter_acl m, aclexplode(m.paracl) a
+        WHERE a.grantee IN (0, {_MOI})
+      UNION ALL
+        SELECT 'pg_largeobject'::regclass, o.oid, 0, a.privilege_type, false
+        FROM pg_largeobject_metadata o, aclexplode(coalesce(o.lomacl, acldefault('L', o.lomowner))) a
+        WHERE a.grantee IN (0, {_MOI})
+    )"""
+_DROITS_NON_PERMIS = f"""
+    WITH {DROITS_VUS}
+    SELECT coalesce(string_agg(refus, ', ' ORDER BY refus), '')
+    FROM (SELECT DISTINCT d.droit || ' sur ' || {_NOM} AS refus
+          FROM droits d, pg_identify_object(d.catalogue, d.objet, d.sous_objet) i
+          WHERE NOT d.permis) x"""
+# Contrôle 4 : la propriété, de tout objet (`pg_shdepend`, type « o »), mêmes exceptions. Un objet d'une autre base
+# ne peut pas être nommé d'ici : seule sa base l'est.
+_PROPRIETES = f"""
+    WITH miens AS (SELECT * FROM pg_shdepend WHERE refclassid = 'pg_authid'::regclass AND refobjid = {_MOI}
+                                               AND deptype = 'o')
+    SELECT coalesce(string_agg(objet, ', ' ORDER BY objet), '')
+    FROM (SELECT {_NOM} AS objet
+          FROM miens m, pg_identify_object(m.classid, m.objid, m.objsubid) i
+          WHERE m.dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
+            AND (i.schema IS NULL OR (i.schema NOT IN ('pg_catalog', 'information_schema')
+                                      AND i.schema !~ '^pg_(toast_)?temp_'))
+          UNION
+          SELECT 'un objet de la base ' || d.datname
+          FROM miens m JOIN pg_database d ON d.oid = m.dbid WHERE d.datname <> current_database()) x"""
+_ATTRIBUTS = """
+    SELECT coalesce(string_agg(v.attribut, ', ' ORDER BY v.attribut), '')
+    FROM pg_roles r, LATERAL (VALUES ('SUPERUSER', r.rolsuper), ('CREATEDB', r.rolcreatedb),
+                                     ('CREATEROLE', r.rolcreaterole), ('REPLICATION', r.rolreplication),
+                                     ('BYPASSRLS', r.rolbypassrls)) AS v(attribut, oui)
+    WHERE r.rolname = session_user AND v.oui"""
+_ROLES_PARENTS = f"""
     SELECT coalesce(string_agg(r.rolname, ', ' ORDER BY r.rolname), '')
     FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid
-    WHERE m.member = (SELECT oid FROM pg_roles WHERE rolname = session_user)"""
+    WHERE m.member = {_MOI}"""
 CONTROLES_LECTEUR = (
     ("SHOW default_transaction_read_only", "on",
      "la session n'est pas en lecture seule dès l'ouverture (default_transaction_read_only = {})"),
-    ("SELECT rolsuper::text FROM pg_roles WHERE rolname = session_user", "false", "il est superutilisateur"),
-    (_DROITS_D_ECRITURE, "", "il a un droit d'écriture sur : {}"),
+    (_ATTRIBUTS, "", "il a un attribut de rôle non permis : {}"),
+    (_DROITS_NON_PERMIS, "", "il a un droit non permis : {}"),
+    (_PROPRIETES, "", "il est propriétaire de : {}"),
     (_ROLES_PARENTS, "", "il est membre d'un rôle : {}"),
 )
 
 
 def ouvrir_lecteur(p: Parametres, delai: int = 5) -> psycopg.Connection:
-    """Connexion de lecture de la vraie base (décision 39), après les quatre contrôles de `CONTROLES_LECTEUR`, faits
+    """Connexion de lecture de la vraie base (décision 39), après les cinq contrôles de `CONTROLES_LECTEUR`, faits
     avant toute autre commande : sinon, ferme la connexion sans autre requête et lève ErreurPG en nommant le contrôle.
     Si tous passent, la session est en plus mise en lecture seule par elle-même. Rend une connexion en `autocommit`
     (chaque requête est sa propre transaction, en lecture seule)."""

@@ -66,67 +66,170 @@ def test_ecrire_est_refuse_par_chacune_des_deux_barrieres(lecteur):
     assert lecteur.execute("SELECT count(*) FROM document").fetchone()[0] == 1
 
 
-# --- les contrôles de pg.ouvrir_lecteur (vérification n° 5, constat A) -----------------------------------------------
+# --- les contrôles de pg.ouvrir_lecteur (vérifications n° 5 à 7 ; critères I1 à I15) ---------------------------------
 
-def test_le_vrai_lecteur_passe_les_quatre_controles(lecteur, base_test):
-    """`lecteur` tel que l'ont fait 011 et Stéphane : `ouvrir_lecteur` l'accepte et rend une session en lecture seule."""
-    env = {**lire_env(".env"), **os.environ}
-    p = dataclasses.replace(pg.parametres_lecteur(env), base=base_test.base)
+def test_le_vrai_lecteur_passe_les_cinq_controles(lecteur, base_test):
+    """I1 : `lecteur` tel que l'ont fait 011 et Stéphane : `ouvrir_lecteur` l'accepte et rend une session en lecture
+    seule."""
+    p = dataclasses.replace(pg.parametres_lecteur({**lire_env(".env"), **os.environ}), base=base_test.base)
     with pg.ouvrir_lecteur(p) as cx:
         assert cx.execute("SELECT session_user, current_setting('transaction_read_only')").fetchone() == \
             ("lecteur", "on")
         assert cx.execute("SELECT count(*) FROM document").fetchone()[0] == 1
 
 
+OBJETS_TEMPORAIRES = [
+    "CREATE TEMP TABLE essai_t (id serial PRIMARY KEY, x int)",
+    "CREATE TEMP SEQUENCE essai_s",
+    "CREATE TEMP VIEW essai_v AS SELECT 1 AS x",
+    "CREATE TEMP TABLE essai_p (x int) PARTITION BY RANGE (x)",
+    "CREATE TEMP TABLE essai_p1 PARTITION OF essai_p FOR VALUES FROM (0) TO (10)",
+    "CREATE FUNCTION pg_temp.essai_f() RETURNS int LANGUAGE sql AS 'SELECT 1'",
+]
+
+
+@pytest.mark.parametrize("validee", [True, False], ids=["validés", "transaction ouverte"])
+def test_objets_temporaires_d_une_autre_session_de_lecteur_ne_font_pas_refuser(lecteur, base_test, validee):
+    """I2 : une autre session de `lecteur` lève sa lecture seule (décision 39) et crée des objets temporaires, dont il
+    est propriétaire ; une nouvelle connexion par `ouvrir_lecteur` est acceptée. Témoin : ces objets existent bien,
+    possédés par `lecteur` (sans les exceptions, les contrôles 3 et 4 refuseraient)."""
+    p = dataclasses.replace(pg.parametres_lecteur({**lire_env(".env"), **os.environ}), base=base_test.base)
+    lecteur.execute("SET default_transaction_read_only = off")
+    if not validee:
+        lecteur.autocommit = False
+    for sql in OBJETS_TEMPORAIRES:
+        lecteur.execute(sql)
+    with pg.ouvrir_lecteur(p) as cx:
+        assert cx.execute("SHOW transaction_read_only").fetchone()[0] == "on"
+        if validee:
+            assert cx.execute("SELECT count(*) FROM pg_shdepend WHERE deptype = 'o' AND refobjid = "
+                              "(SELECT oid FROM pg_roles WHERE rolname = 'lecteur')").fetchone()[0] >= 6
+    if not validee:
+        lecteur.rollback()
+
+
 SCHEMA_HORS_PUBLIC = "essai_hors_public"
 SEQUENCE = "public.document_id_seq"   # celle de la colonne d'identité `document.id` (migration 001)
+H = SCHEMA_HORS_PUBLIC
 
-# Les droits d'écriture que le contrôle 3 doit voir (vérification n° 6) : défaut donné au rôle d'essai, puis une
-# écriture que ce droit permet vraiment (témoin), faite après avoir levé la lecture seule.
-DROITS_D_ECRITURE = {
-    "droit d'écriture": ("GRANT INSERT ON document TO {nom}", None),
-    "droit sur une colonne": ("GRANT UPDATE (nom) ON migration_appliquee TO {nom}",
-                              "UPDATE migration_appliquee SET nom = nom WHERE numero = 0"),
-    "droit hors de public": (f"GRANT INSERT ON {SCHEMA_HORS_PUBLIC}.t TO {{nom}}",
-                             f"INSERT INTO {SCHEMA_HORS_PUBLIC}.t VALUES (1)"),
-    "USAGE sur une séquence": (f"GRANT USAGE ON SEQUENCE {SEQUENCE} TO {{nom}}", f"SELECT nextval('{SEQUENCE}')"),
-    "UPDATE sur une séquence": (f"GRANT UPDATE ON SEQUENCE {SEQUENCE} TO {{nom}}",
-                                f"SELECT setval('{SEQUENCE}', 1000)"),
+# Préparations, faites par `couverture` avant de créer le rôle d'essai.
+VUE = [f"CREATE VIEW {H}.v AS SELECT x FROM {H}.t"]
+VUE_MAT = [f"CREATE MATERIALIZED VIEW {H}.m AS SELECT x FROM {H}.t"]
+FONCTION = [f"CREATE FUNCTION {H}.f() RETURNS int LANGUAGE sql AS 'SELECT 1'"]
+TYPE = [f"CREATE TYPE {H}.couleur AS ENUM ('bleu')"]
+FDW = ["CREATE FOREIGN DATA WRAPPER essai_fdw"]
+SERVEUR = FDW + ["CREATE SERVER essai_srv FOREIGN DATA WRAPPER essai_fdw"]
+GRAND_OBJET = ["SELECT lo_create(424242)"]
+DEFINER = [f"CREATE FUNCTION {H}.ecrit() RETURNS void SECURITY DEFINER LANGUAGE sql "
+           f"AS 'INSERT INTO {H}.t VALUES (2)'"]   # EXECUTE donné à PUBLIC par défaut (I8)
+TEMP_TRIGGER = ["CREATE FUNCTION pg_temp.essai() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'"]
+
+# Un défaut à la fois : nom → (préparation, droits donnés au rôle `{nom}` sur la base `{base}`, refus attendu,
+# rang du contrôle qui refuse, témoin : écritures que ce défaut permet vraiment, ou None).
+DEFAUTS = {
+    **{f"attribut {a}": ([], [f"ALTER ROLE {{nom}} {a}"], f"il a un attribut de rôle non permis : {a}", 1, None)
+       for a in ("SUPERUSER", "CREATEDB", "CREATEROLE", "REPLICATION", "BYPASSRLS")},
+    **{f"{d} sur une table": ([], [f"GRANT {d} ON document TO {{nom}}"],
+                              f"il a un droit non permis : {d} sur la table public.document", 2, None)
+       for d in ("INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN")},
+    "TRIGGER sur une table, à PUBLIC": ([], ["GRANT TRIGGER ON document TO PUBLIC"],
+                                        "il a un droit non permis : TRIGGER sur la table public.document", 2,
+                                        TEMP_TRIGGER + ["CREATE TRIGGER essai BEFORE INSERT ON document FOR EACH ROW "
+                                                        "EXECUTE FUNCTION pg_temp.essai()"]),
+    "INSERT hors de public": ([], [f"GRANT INSERT ON {H}.t TO {{nom}}"],
+                              f"il a un droit non permis : INSERT sur la table {H}.t", 2,
+                              [f"INSERT INTO {H}.t VALUES (1)"]),
+    "TRIGGER hors de public": ([], [f"GRANT TRIGGER ON {H}.t TO {{nom}}"],
+                               f"il a un droit non permis : TRIGGER sur la table {H}.t", 2,
+                               TEMP_TRIGGER + [f"CREATE TRIGGER essai BEFORE INSERT ON {H}.t FOR EACH ROW "
+                                               "EXECUTE FUNCTION pg_temp.essai()"]),
+    **{f"{d} sur une vue": (VUE, [f"GRANT {d} ON {H}.v TO {{nom}}"], f"il a un droit non permis : {d} sur la vue {H}.v",
+                            2, None) for d in ("INSERT", "TRIGGER", "MAINTAIN")},
+    **{f"{d} sur une vue matérialisée": (VUE_MAT, [f"GRANT {d} ON {H}.m TO {{nom}}"],
+                                         f"il a un droit non permis : {d} sur la vue matérialisée {H}.m", 2, None)
+       for d in ("TRIGGER", "MAINTAIN")},
+    "MAINTAIN sur une vue matérialisée, témoin": (VUE_MAT, [f"GRANT MAINTAIN ON {H}.m TO {{nom}}"],
+                                                  f"il a un droit non permis : MAINTAIN sur la vue matérialisée {H}.m",
+                                                  2, [f"REFRESH MATERIALIZED VIEW {H}.m WITH NO DATA"]),
+    **{f"{d} sur une colonne": ([], [f"GRANT {d} (nom) ON migration_appliquee TO {{nom}}"],
+                                f"il a un droit non permis : {d} sur la colonne public.migration_appliquee.nom", 2,
+                                ["UPDATE migration_appliquee SET nom = nom WHERE numero = 0"] if d == "UPDATE" else None)
+       for d in ("INSERT", "UPDATE", "REFERENCES")},
+    **{f"{d} sur une séquence": ([], [f"GRANT {d} ON SEQUENCE {SEQUENCE} TO {{nom}}"],
+                                 f"il a un droit non permis : {d} sur la séquence {SEQUENCE}", 2,
+                                 [f"SELECT nextval('{SEQUENCE}')" if d == "USAGE" else f"SELECT setval('{SEQUENCE}', 1000)"])
+       for d in ("USAGE", "UPDATE")},
+    "CREATE sur un schéma": ([], [f"GRANT CREATE ON SCHEMA {H} TO {{nom}}"],
+                             f"il a un droit non permis : CREATE sur le schéma {H}", 2,
+                             [f"CREATE TABLE {H}.nouvelle (x int)"]),
+    "CREATE sur la base": ([], ["GRANT CREATE ON DATABASE \"{base}\" TO {nom}"],
+                           "il a un droit non permis : CREATE sur la base {base}", 2, ["CREATE SCHEMA essai_nouveau"]),
+    "CREATE sur un espace de stockage": ([], ["GRANT CREATE ON TABLESPACE pg_default TO {nom}"],
+                                         "il a un droit non permis : CREATE sur l'espace de stockage pg_default", 2,
+                                         None),
+    "USAGE sur une enveloppe de données étrangères": (
+        FDW, ["GRANT USAGE ON FOREIGN DATA WRAPPER essai_fdw TO {nom}"],
+        "il a un droit non permis : USAGE sur l'enveloppe de données étrangères essai_fdw", 2, None),
+    "USAGE sur un serveur étranger": (SERVEUR, ["GRANT USAGE ON FOREIGN SERVER essai_srv TO {nom}"],
+                                      "il a un droit non permis : USAGE sur le serveur étranger essai_srv", 2, None),
+    "SET sur un paramètre": ([], ["GRANT SET ON PARAMETER session_replication_role TO {nom}"],
+                             "il a un droit non permis : SET sur le paramètre session_replication_role", 2, None),
+    "SELECT sur un grand objet": (GRAND_OBJET, ["GRANT SELECT ON LARGE OBJECT 424242 TO {nom}"],
+                                  "il a un droit non permis : SELECT sur le grand objet 424242", 2, None),
+    "fonction SECURITY DEFINER": (DEFINER, [],
+                                  f"il a un droit non permis : EXECUTE (SECURITY DEFINER) sur la fonction {H}.ecrit()",
+                                  2, [f"SELECT {H}.ecrit()"]),
+    "propriétaire d'une fonction": (FONCTION, [f"ALTER FUNCTION {H}.f() OWNER TO {{nom}}"],
+                                    f"il est propriétaire de : la fonction {H}.f()", 3, None),
+    "propriétaire d'un type": (TYPE, [f"ALTER TYPE {H}.couleur OWNER TO {{nom}}"],
+                               f"il est propriétaire de : le type {H}.couleur", 3, None),
+    "membre d'un rôle": ([], ["GRANT pg_read_all_data TO {nom}"], "il est membre d'un rôle : pg_read_all_data", 4,
+                         None),
+}
+
+# Les droits permis, donnés un à un à un rôle sain : nom → (préparation, droits donnés).
+PERMIS = {
+    "CONNECT et TEMPORARY sur la base": ([], ["GRANT CONNECT, TEMPORARY ON DATABASE \"{base}\" TO {nom}"]),
+    "USAGE sur un schéma": ([], [f"GRANT USAGE ON SCHEMA {H} TO {{nom}}"]),
+    "SELECT sur une table": ([], [f"GRANT SELECT ON {H}.t TO {{nom}}"]),
+    "SELECT sur une colonne": ([], [f"GRANT SELECT (x) ON {H}.t TO {{nom}}"]),
+    "SELECT sur une séquence": ([], [f"GRANT SELECT ON SEQUENCE {SEQUENCE} TO {{nom}}"]),
+    "EXECUTE sur une fonction ordinaire": (FONCTION, [f"GRANT EXECUTE ON FUNCTION {H}.f() TO {{nom}}"]),
+    "USAGE sur un type": (TYPE, [f"GRANT USAGE ON TYPE {H}.couleur TO {{nom}}"]),
+    "USAGE sur un langage": ([], ["GRANT USAGE ON LANGUAGE plpgsql TO {nom}"]),
 }
 
 
 @pytest.fixture
 def role_d_essai(base_test):
     """Fabrique de rôles jetables `essai_lecteur_<hex>` qui peuvent se connecter à la base jetable migrée, chacun
-    avec un mot de passe tiré au hasard (jamais celui de `lecteur`). Par défaut le rôle passe les quatre contrôles ;
-    `defaut` lui donne un seul défaut. Tout est effacé à la fin, même en cas d'échec. La base jetable a aussi un
-    schéma hors de `public`, avec une table `t`, créés par `couverture`."""
+    avec un mot de passe tiré au hasard (jamais celui de `lecteur`), et les droits de `lecteur` (SELECT sur `public`).
+    `cas` (clé de DEFAUTS ou de PERMIS) fait d'abord sa préparation, comme `couverture`, puis donne ses droits au rôle.
+    Tout est effacé à la fin, même en cas d'échec (`DROP OWNED` retire aussi les droits sur les objets du serveur). La
+    base jetable a aussi un schéma hors de `public`, avec une table `t`, créés par `couverture`."""
     with pg.ouvrir(base_test) as c:
         mg.migrer(c, MIGRATIONS, rapporter=lambda _: None)
         c.autocommit = True
-        c.execute(f"CREATE SCHEMA {SCHEMA_HORS_PUBLIC}")
-        c.execute(f"CREATE TABLE {SCHEMA_HORS_PUBLIC}.t (x int)")
+        c.execute(f"CREATE SCHEMA {H}")
+        c.execute(f"CREATE TABLE {H}.t (x int)")
     crees = []
 
-    def creer(defaut: str | None = None) -> pg.Parametres:
+    def creer(cas: str | None = None) -> pg.Parametres:
         nom = "essai_lecteur_" + secrets.token_hex(4)
         mot_de_passe = secrets.token_urlsafe(16)
+        preparation, droits = DEFAUTS[cas][:2] if cas in DEFAUTS else PERMIS.get(cas, ([], []))
         with pg.ouvrir(base_test) as c:
             c.autocommit = True
+            for sql in preparation:
+                c.execute(sql)
             c.execute(f"CREATE ROLE {nom} LOGIN NOINHERIT PASSWORD '{mot_de_passe}'")
             crees.append(nom)
-            if defaut != "lecture seule levée":
+            if cas != "lecture seule levée":
                 c.execute(f"ALTER ROLE {nom} SET default_transaction_read_only = on")
             c.execute(f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {nom}")
-            c.execute(f"GRANT USAGE ON SCHEMA {SCHEMA_HORS_PUBLIC} TO {nom}")
-            if defaut == "superutilisateur":
-                c.execute(f"ALTER ROLE {nom} SUPERUSER")
-            elif defaut in DROITS_D_ECRITURE:
-                c.execute(DROITS_D_ECRITURE[defaut][0].format(nom=nom))
-            elif defaut == "SELECT sur une séquence":
-                c.execute(f"GRANT SELECT ON SEQUENCE {SEQUENCE} TO {nom}")
-            elif defaut == "membre d'un rôle":
-                c.execute(f"GRANT pg_read_all_data TO {nom}")
+            c.execute(f"GRANT USAGE ON SCHEMA {H} TO {nom}")
+            for sql in droits:
+                c.execute(sql.format(nom=nom, base=base_test.base))
         return dataclasses.replace(base_test, utilisateur=nom, mot_de_passe=mot_de_passe)
 
     try:
@@ -145,20 +248,16 @@ def test_role_sans_defaut_accepte(role_d_essai):
         assert cx.execute("SHOW transaction_read_only").fetchone()[0] == "on"
 
 
-@pytest.mark.parametrize("defaut, raison, controle", [
-    ("lecture seule levée", "la session n'est pas en lecture seule dès l'ouverture (default_transaction_read_only = off)",
-     0),
-    ("superutilisateur", "il est superutilisateur", 1),
-    ("droit d'écriture", "il a un droit d'écriture sur : public.document", 2),
-    ("droit sur une colonne", "il a un droit d'écriture sur : public.migration_appliquee", 2),
-    ("droit hors de public", f"il a un droit d'écriture sur : {SCHEMA_HORS_PUBLIC}.t", 2),
-    ("USAGE sur une séquence", f"il a un droit d'écriture sur : {SEQUENCE}", 2),
-    ("UPDATE sur une séquence", f"il a un droit d'écriture sur : {SEQUENCE}", 2),
-    ("membre d'un rôle", "il est membre d'un rôle : pg_read_all_data", 3),
-])
-def test_chaque_controle_refuse_seul(role_d_essai, monkeypatch, defaut, raison, controle):
-    """Un seul défaut à la fois ; le refus nomme ce contrôle, mot pour mot, et la connexion est fermée."""
-    p = role_d_essai(defaut)
+@pytest.mark.parametrize("cas", list(PERMIS))
+def test_chaque_droit_permis_accepte(role_d_essai, cas):
+    """I3 : chaque droit de la liste permise, donné seul à un rôle sain, est accepté."""
+    with pg.ouvrir_lecteur(role_d_essai(cas)) as cx:
+        assert cx.execute("SHOW transaction_read_only").fetchone()[0] == "on"
+
+
+def _refuse(role_d_essai, monkeypatch, cas):
+    """Ouvre comme le rôle d'essai de `cas` ; rend (paramètres, message du refus, requêtes faites, connexions)."""
+    p = role_d_essai(cas)
     ouvertes, requetes = [], []
     vrai_connect = pg.psycopg.connect
 
@@ -171,53 +270,157 @@ def test_chaque_controle_refuse_seul(role_d_essai, monkeypatch, defaut, raison, 
     monkeypatch.setattr(pg.psycopg, "connect", connect)
     with pytest.raises(pg.ErreurPG) as e:
         pg.ouvrir_lecteur(p)
-    assert str(e.value) == (f"refus de lire comme « {p.utilisateur} » : {raison} ; une lecture de la vraie base passe "
-                            "par un utilisateur qui ne peut que lire (décision 39).")
-    assert p.mot_de_passe not in str(e.value)
+    return p, str(e.value), requetes, ouvertes
+
+
+@pytest.mark.parametrize("cas, raison, controle", [
+    ("lecture seule levée", "la session n'est pas en lecture seule dès l'ouverture (default_transaction_read_only = off)",
+     0),
+    *[(cas, raison, controle) for cas, (_, _, raison, controle, _) in DEFAUTS.items()],
+])
+def test_chaque_controle_refuse_seul(role_d_essai, monkeypatch, cas, raison, controle):
+    """I5 à I10 : un seul défaut à la fois ; le refus nomme le contrôle, le droit (mot de PostgreSQL) et l'objet, mot
+    pour mot, et la connexion est fermée sans autre requête."""
+    p, message, requetes, ouvertes = _refuse(role_d_essai, monkeypatch, cas)
+    raison = raison.format(base=p.base)
+    assert message == (f"refus de lire comme « {p.utilisateur} » : {raison} ; une lecture de la vraie base passe "
+                       "par un utilisateur qui ne peut que lire (décision 39).")
+    assert p.mot_de_passe not in message
     assert len(ouvertes) == 1 and ouvertes[0].closed
-    # Aucune requête après le contrôle qui refuse : seulement les contrôles, jusqu'à celui-là.
     rang = [r for r, _, _ in pg.CONTROLES_LECTEUR].index(requetes[-1])
     assert requetes == [r for r, _, _ in pg.CONTROLES_LECTEUR][:rang + 1]
     assert rang == controle
 
 
-@pytest.mark.parametrize("defaut", [d for d, (_, ecriture) in DROITS_D_ECRITURE.items() if ecriture])
-def test_temoin_chaque_droit_refuse_permet_vraiment_d_ecrire(role_d_essai, defaut):
-    """Critère C2 : le droit que le contrôle 3 refuse est réel. Hors du programme, la session lève sa lecture seule et
-    l'écriture passe (puis elle est annulée ; une séquence avancée ne revient pas, la base est jetable)."""
-    with pg.ouvrir(role_d_essai(defaut)) as cx:
+@pytest.mark.parametrize("cas", [cas for cas, d in DEFAUTS.items() if d[4]])
+def test_temoin_chaque_droit_refuse_permet_vraiment_d_ecrire(role_d_essai, cas):
+    """I11 : le défaut refusé est réel. Hors du programme, la session lève sa lecture seule et l'écriture passe (puis
+    elle est annulée ; une séquence avancée ne revient pas, la base est jetable)."""
+    with pg.ouvrir(role_d_essai(cas)) as cx:
         cx.autocommit = True   # le SET vaut pour les transactions suivantes, pas pour une transaction déjà ouverte
         cx.execute("SET default_transaction_read_only = off")
         with cx.transaction(force_rollback=True):
-            cx.execute(DROITS_D_ECRITURE[defaut][1])
+            for sql in DEFAUTS[cas][4]:
+                cx.execute(sql)
 
 
-def test_select_sur_une_sequence_accepte(role_d_essai):
-    """Critère C3 : SELECT sur une séquence ne permet que de lire (`currval`), ce n'est pas un droit d'écriture."""
-    with pg.ouvrir_lecteur(role_d_essai("SELECT sur une séquence")) as cx:
-        assert cx.execute("SHOW transaction_read_only").fetchone()[0] == "on"
-
-
-def test_table_temporaire_d_une_autre_session_ne_fait_pas_refuser(role_d_essai):
-    """Critère C8 : une session du même rôle lève sa lecture seule et crée une table temporaire, dont elle a tous les
-    droits ; une nouvelle connexion par `ouvrir_lecteur` est acceptée. Témoin : sur cette nouvelle connexion, le droit
-    apparaît bien (sans l'exclusion des objets temporaires, le contrôle 3 refuserait), et il est inutilisable."""
+@pytest.mark.parametrize("objet, sql, attendu", [
+    ("table", f"CREATE TABLE {H}.possedee (x int)", "la table essai_hors_public.possedee"),
+    ("schéma", "CREATE SCHEMA essai_possede", "le schéma essai_possede"),
+    ("fonction", f"CREATE FUNCTION {H}.possedee() RETURNS int LANGUAGE sql AS 'SELECT 1'",
+     "la fonction essai_hors_public.possedee()"),
+    ("type", f"CREATE TYPE {H}.possede AS ENUM ('a')", "le type essai_hors_public.possede"),
+])
+def test_propriete_refusee_et_nommee(role_d_essai, base_test, objet, sql, attendu):
+    """I9 : être propriétaire d'un objet est refusé (par le contrôle 3 quand la propriété donne un droit non permis,
+    sinon par le contrôle 4), et le contrôle 4 nomme l'objet."""
     p = role_d_essai()
-    with pg.ouvrir(p) as autre:
-        autre.autocommit = True
-        autre.execute("SET default_transaction_read_only = off")
-        autre.execute("CREATE TEMP TABLE essai_temporaire (x int)")
-        with pg.ouvrir_lecteur(p) as cx:
-            table, droit = cx.execute(
-                "SELECT format('%I.%I', n.nspname, c.relname), has_table_privilege(c.oid, 'INSERT') "
-                "FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace "
-                "WHERE c.relname = 'essai_temporaire' AND c.relpersistence = 't'").fetchone()
-            assert droit is True
-            cx.execute("SET default_transaction_read_only = off")
-            # Refusée avant même la table : le schéma temporaire de l'autre session n'est pas accessible.
-            with pytest.raises(psycopg.errors.InsufficientPrivilege,
-                               match=rf"^permission denied for schema {table.split('.')[0]}\n"):
-                cx.execute(f"INSERT INTO {table} VALUES (1)")
+    with pg.ouvrir(base_test) as c:
+        c.autocommit = True
+        c.execute(sql)
+        nom = attendu.rsplit(" ", 1)[1]
+        genre = {"table": "TABLE", "schéma": "SCHEMA", "fonction": "FUNCTION", "type": "TYPE"}[objet]
+        c.execute(f"ALTER {genre} {nom} OWNER TO {p.utilisateur}")
+    with pytest.raises(pg.ErreurPG, match="^refus de lire comme"):
+        pg.ouvrir_lecteur(p)
+    with pg.ouvrir(p) as cx:
+        assert cx.execute(pg.CONTROLES_LECTEUR[3][0]).fetchone()[0] == attendu
+
+
+def test_controle_sans_liste_de_droits_d_ecriture():
+    """I12 : le contrôle ne nomme aucun droit d'écriture : il ne nomme que les droits permis."""
+    requete = pg.DROITS_VUS + pg.CONTROLES_LECTEUR[2][0]
+    for droit in ("INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN", "CREATE", "SET",
+                  "ALTER SYSTEM"):
+        assert f"'{droit}'" not in requete
+
+
+# I15 : un objet dont les droits n'ont jamais été modifiés (valeur vide dans le catalogue) est évalué avec ses droits
+# par défaut. Base jetable non migrée (droits de la base jamais modifiés) ; objets créés par `couverture`, possédés par
+# le rôle d'essai ou non. Attendu : les droits (droit, permis ?) que le contrôle voit au rôle ou à PUBLIC.
+DEFAUT_DES_OBJETS = [
+    ("base", None, "pg_database", "SELECT oid, 0 FROM pg_database WHERE datname = current_database()",
+     {("CONNECT", True), ("TEMPORARY", True)}),
+    ("schéma", "CREATE SCHEMA essai_d AUTHORIZATION {nom}", "pg_namespace",
+     "SELECT 'essai_d'::regnamespace::oid, 0", {("USAGE", True), ("CREATE", False)}),
+    ("table", "CREATE TABLE essai_c.t (x int); ALTER TABLE essai_c.t OWNER TO {nom}", "pg_class",
+     "SELECT 'essai_c.t'::regclass::oid, 0",
+     {("SELECT", True)} | {(d, False) for d in ("INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER",
+                                                "MAINTAIN")}),
+    ("colonne", "CREATE TABLE essai_c.u (x int)", "pg_class", "SELECT 'essai_c.u'::regclass::oid, 1", set()),
+    ("vue", "CREATE VIEW essai_c.v AS SELECT 1 AS x; ALTER VIEW essai_c.v OWNER TO {nom}", "pg_class",
+     "SELECT 'essai_c.v'::regclass::oid, 0",
+     {("SELECT", True)} | {(d, False) for d in ("INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER",
+                                                "MAINTAIN")}),
+    ("séquence", "CREATE SEQUENCE essai_c.s; ALTER SEQUENCE essai_c.s OWNER TO {nom}", "pg_class",
+     "SELECT 'essai_c.s'::regclass::oid, 0", {("SELECT", True), ("USAGE", False), ("UPDATE", False)}),
+    ("fonction", "CREATE FUNCTION essai_c.f() RETURNS int LANGUAGE sql AS 'SELECT 1'", "pg_proc",
+     "SELECT 'essai_c.f()'::regprocedure::oid, 0", {("EXECUTE", True)}),
+    ("fonction SECURITY DEFINER", "CREATE FUNCTION essai_c.g() RETURNS int SECURITY DEFINER LANGUAGE sql "
+     "AS 'SELECT 1'", "pg_proc", "SELECT 'essai_c.g()'::regprocedure::oid, 0",
+     {("EXECUTE (SECURITY DEFINER)", False)}),
+    ("type", "CREATE TYPE essai_c.y AS ENUM ('a')", "pg_type", "SELECT 'essai_c.y'::regtype::oid, 0",
+     {("USAGE", True)}),
+    ("langage", None, "pg_language", "SELECT oid, 0 FROM pg_language WHERE lanname = 'plpgsql'",
+     {("USAGE", True)}),
+    ("enveloppe de données étrangères", "CREATE FOREIGN DATA WRAPPER essai_w", "pg_foreign_data_wrapper",
+     "SELECT oid, 0 FROM pg_foreign_data_wrapper WHERE fdwname = 'essai_w'", set()),
+    ("serveur étranger", "CREATE FOREIGN DATA WRAPPER essai_w2; GRANT USAGE ON FOREIGN DATA WRAPPER essai_w2 TO {nom};"
+     " CREATE SERVER essai_v FOREIGN DATA WRAPPER essai_w2; ALTER SERVER essai_v OWNER TO {nom}",
+     "pg_foreign_server", "SELECT oid, 0 FROM pg_foreign_server WHERE srvname = 'essai_v'", {("USAGE", False)}),
+    # `pg_global`, jamais touché par les tests : un droit donné puis retiré (I7, sur `pg_default`) laisse des droits
+    # écrits, égaux à ceux par défaut mais plus vides ; on ne peut pas les remettre à vide.
+    ("espace de stockage", None, "pg_tablespace", "SELECT oid, 0 FROM pg_tablespace WHERE spcname = 'pg_global'",
+     set()),
+    ("paramètre", None, "pg_parameter_acl",
+     "SELECT oid, 0 FROM pg_parameter_acl WHERE parname = 'session_replication_role'", set()),
+    ("grand objet", "SELECT lo_create(434343); ALTER LARGE OBJECT 434343 OWNER TO {nom}", "pg_largeobject",
+     "SELECT 434343::oid, 0", {("SELECT", False), ("UPDATE", False)}),
+]
+
+
+@pytest.mark.parametrize("objet, sql, catalogue, ou, attendu", DEFAUT_DES_OBJETS, ids=[o[0] for o in DEFAUT_DES_OBJETS])
+def test_droits_par_defaut_d_un_objet_jamais_modifie(base_test, objet, sql, catalogue, ou, attendu):
+    """I15 : pour chaque type d'objet du tableau des droits permis, un objet dont les droits sont vides dans le
+    catalogue est évalué avec ses droits par défaut (`acldefault`) : ceux de PUBLIC, et tous ceux du propriétaire."""
+    nom, mot_de_passe = "essai_lecteur_" + secrets.token_hex(4), secrets.token_urlsafe(16)
+    with pg.ouvrir(base_test) as c:
+        c.autocommit = True
+        c.execute(f"CREATE ROLE {nom} LOGIN NOINHERIT PASSWORD '{mot_de_passe}'")
+    try:
+        with pg.ouvrir(base_test) as c:
+            c.autocommit = True
+            c.execute("CREATE SCHEMA essai_c")
+            c.execute(f"GRANT USAGE ON SCHEMA essai_c TO {nom}")
+            for morceau in (sql or "").format(nom=nom).split(";"):
+                if morceau.strip():
+                    c.execute(morceau)
+            objet_oid, sous_objet = c.execute(ou).fetchone() or (None, 0)
+            if objet_oid is not None and catalogue != "pg_parameter_acl":
+                colonne = {"pg_database": "datacl", "pg_namespace": "nspacl", "pg_class": "relacl",
+                           "pg_proc": "proacl", "pg_type": "typacl", "pg_language": "lanacl",
+                           "pg_foreign_data_wrapper": "fdwacl", "pg_foreign_server": "srvacl",
+                           "pg_tablespace": "spcacl", "pg_largeobject": "lomacl"}[catalogue]
+                table = "pg_largeobject_metadata" if catalogue == "pg_largeobject" else catalogue
+                if sous_objet:
+                    vide = c.execute("SELECT attacl IS NULL FROM pg_attribute WHERE attrelid = %s AND attnum = %s",
+                                     (objet_oid, sous_objet)).fetchone()[0]
+                else:
+                    vide = c.execute(f"SELECT {colonne} IS NULL FROM {table} WHERE oid = %s",
+                                     (objet_oid,)).fetchone()[0]
+                assert vide, f"les droits de l'objet d'essai ({objet}) ne sont pas vides : le test ne prouverait rien"
+        role = dataclasses.replace(base_test, utilisateur=nom, mot_de_passe=mot_de_passe)
+        with pg.ouvrir(role) as cx:
+            vus = set() if objet_oid is None else set(cx.execute(
+                f"WITH {pg.DROITS_VUS} SELECT droit, permis FROM droits "
+                "WHERE catalogue = %s::regclass AND objet = %s AND sous_objet = %s",
+                (catalogue, objet_oid, sous_objet)).fetchall())
+        assert vus == attendu
+    finally:
+        with pg.ouvrir(base_test) as c:
+            c.autocommit = True
+            c.execute(f"DROP OWNED BY {nom}")
+            c.execute(f"DROP ROLE {nom}")
 
 
 def _refus(ouvrir, p: pg.Parametres) -> pg.AuthentificationRefusee:
