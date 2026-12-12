@@ -1,11 +1,11 @@
 {
-  "date": "2026-12-11T20:32",
-  "code": "ebd4a34 + modifications",
+  "date": "2026-12-11T21:29",
+  "code": "e6493eb + modifications",
   "tests": {
-    "reussis": 1196,
+    "reussis": 1199,
     "echoues": 0,
     "sautes": 0,
-    "duree_s": 343
+    "duree_s": 340
   },
   "couverture": {
     "total": 87.8,
@@ -25,7 +25,7 @@
       "progression": 51.0,
       "redaction": 91.8,
       "schema_base": 98.6,
-      "tableau": 92.7,
+      "tableau": 93.1,
       "texte": 100.0
     }
   }
