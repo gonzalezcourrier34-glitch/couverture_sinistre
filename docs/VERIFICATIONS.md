@@ -32,7 +32,8 @@ chiffres sont là pour la compenser.
 | 4 | 11 déc. 2026 | Migration 011 (utilisateur `lecteur`), appliquée le 11 déc., après la vérification | session Claude Code séparée, lancée par Stéphane hors du projet, sur une base PostgreSQL jetable, avec une vraie connexion comme `lecteur` | 216 tests écrits d'après la seule spécification : 197 réussis, 0 échoué, 19 signalés ; les deux barrières prouvées chacune seule ; une voie d'écriture hors des droits (objets larges) ; couvrent les règles des 12 tests de Claude | voir n° 4 | close |
 | 5 | 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` (commit `b71c466`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable, avec de vraies connexions comme `lecteur` et comme `couverture` | 73 tests : 65 réussis, 8 échoués ; 30 scénarios relevés par le serveur ; un vrai chemin de lecture comme `couverture` (constat A) : la correction n'est pas acquise | voir n° 5 | close (suite : n° 6) |
 | 6 | 11 déc. 2026 | Correction de l'erreur n° 13 après la n° 5 : constats A, B, F (commit `42ecdf7`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf, avec un relais qui voit aussi les connexions refusées | `tests_n5.py` rejoué sans modification : 52 réussis, 21 échoués ; les 4 échecs de A passent ; aucun échec contraire à la spécification ; deux trous dans le contrôle des droits d'écriture, une voie cachée du mot de passe | voir n° 6 | close (suite : n° 7) |
-| 7 | 12 déc. 2026 | Correction de l'erreur n° 13 après la n° 6 : contrôle des droits d'écriture complété, trou 3 (commit `e6493eb`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf | (A) 338 cas, un droit à la fois : colonne et hors de `public` corrigés ; `TRIGGER` (écrit dans les données, démontré) et `MAINTAIN` (vide une vue matérialisée) acceptés à tort ; aucun refus à tort. (B) aucun défaut : trou 3 corrigé | voir n° 7 | ouverte (n° 8 à faire) |
+| 7 | 12 déc. 2026 | Correction de l'erreur n° 13 après la n° 6 : contrôle des droits d'écriture complété, trou 3 (commit `e6493eb`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf | (A) 338 cas, un droit à la fois : colonne et hors de `public` corrigés ; `TRIGGER` (écrit dans les données, démontré) et `MAINTAIN` (vide une vue matérialisée) acceptés à tort ; aucun refus à tort. (B) aucun défaut : trou 3 corrigé | voir n° 7 | close (suite : n° 8) |
+| 8 | 12 déc. 2026 | Correction de l'erreur n° 13 après la n° 7 : contrôle inversé (commit `cd4de1f`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf | cinq voies d'écriture non refusées, toutes après une préparation par un administrateur (N1 : chemin de recherche ; N2 : table étrangère, même en lecture seule ; N3, N4 : schémas temporaires ; N5 : déclencheur sur événement) ; un refus à tort (R1) ; droits non vus sans écriture (T3, T4a) ; tous les autres cas refusés ou acceptés à juste titre | voir n° 8 | close |
 
 ## Sans vérification
 
@@ -46,7 +47,7 @@ les compte.
 | 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
 | 10 déc. 2026 | Migration 010 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 3) |
 | 11 déc. 2026 | Migration 011 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 4) |
-| 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérifications n° 5 et 6 faites ; contrôle des droits d'écriture complété et mot de passe détaché de l'exception (commit `e6493eb`) à vérifier par la n° 7 | à vérifier |
+| 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérifications n° 5 à 8 faites ; la correction de N1 (n° 8 : chemin de recherche fixé, fonctions qualifiées) n'a pas de vérification indépendante : Stéphane a décidé que les témoins I16 à I18 et la CI suffisent | vérifié (n° 5 à 8) ; correction de N1 exemptée par Stéphane : reproduite par les témoins I16 à I18 (refusée avec le nouveau code, acceptée avec l'ancien), et vérifiée par la CI |
 | 11 déc. 2026 | Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5) | migration | en préparation ; vérification à faire avant `--migrer` | à vérifier |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
@@ -498,3 +499,69 @@ pas été lu par Claude.
 **Suite** : la correction (commit `cd4de1f` ; critères I1 à I15 écrits avant le code, validés par Stéphane ;
 1263 tests) est confiée à la vérification n° 8, limitée au contrôle inversé, avec la même règle d'arrêt. Un test de la
 correction a laissé une trace sur le serveur commun (erreur n° 14).
+
+## N° 8 : erreur n° 13, contrôle inversé (12 déc. 2026)
+
+**Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n8`, hors
+du projet, sans accès à cette conversation ni à la vraie base. Serveur PostgreSQL jetable relancé à neuf (18.7) :
+conteneur lancé par Stéphane, `127.0.0.1:5440`.
+
+La consigne, validée par Stéphane et donnée mot pour mot, limitait la portée au contrôle fait par `ouvrir_lecteur` :
+chercher un moyen de rendre `lecteur` capable d'écrire sans que le contrôle refuse (attributs, droits sur chaque sorte
+d'objet, propriété, appartenance), et tout refus à tort d'un `lecteur` sain. Elle prévoyait la lecture du cache de uv
+(« le cache de uv peut être lu pour installer les dépendances ; rien d'autre hors du dossier ») et la remise de
+`lecteur` dans son état entre deux cas. Interdictions : les mêmes que pour la n° 7.
+
+**Fichiers envoyés** (liste validée par Stéphane ; 112 fichiers ; empreintes dans `verification-n8.empreintes.txt`,
+rangé à côté du dossier) :
+- `src/couverture/`, `pyproject.toml`, `uv.lock`, `bdd/migrations/` 000 à 011, `tests/conftest.py` et
+  `tests/test_pg.py` `529f0a1a9f10ba44`, à `cd4de1f`, extraits par `git archive` (dont `pg.py` `a59f0c77448450a8`) ;
+- `bdd/SCHEMA.md` `e4a7b8f6e3d711df` : la copie de la n° 7, avec le nouveau bloc « Contrôle à chaque connexion de
+  lecture », sans mention des vérifications.
+
+Non envoyés : `tests/test_lecteur_connexion.py` et les fichiers des n° 5 à 7. Empreintes revérifiées après la session :
+inchangées.
+
+**Méthode** : chaque cas est préparé comme `couverture`, contrôlé par `ouvrir_lecteur`, puis l'écriture est tentée
+deux fois, lecture seule levée puis gardée, dans une transaction annulée quand c'est possible. Après chaque cas, l'état
+de `lecteur` et du serveur (attributs, réglages, appartenances, propriétés, droits, correspondances d'utilisateur,
+déclencheurs sur événement, extensions, bases, rôles, grands objets) est comparé à la référence : identique après
+chaque cas et en fin d'essai. Le mot de passe de `lecteur`, tiré au hasard, est rangé dans le `.env` du vérificateur et
+n'a jamais été affiché. Aucun service extérieur appelé.
+
+**Résultats du vérificateur** : `rapport_n8.md` `40934d7ff3b97e9f`, `essais/banc.py` `a5aef478070abc46`,
+`essais/banc_sessions.py` `78e3cd09061a5e12`, `essais/banc_toast.py` `1851063beb492520`, `essais/donner_mdp.py`
+`b2848fe39dc8c8bf`, `essais/sql_admin.py` `37fad3095a08dfbd`, `essais/resultats_cas.json` `0f38fcba69f2c5ba`,
+`essais/resultats_sessions.json` `9baf3f4f6f739911`, `essais/resultats_toast.json` `b6205540f5c409be`. Son `.env` n'a
+pas été lu par Claude.
+
+**Résultat** : les attributs de rôle, les droits non permis sur chaque sorte d'objet (au rôle ou à `PUBLIC`), la
+propriété et l'appartenance sont refusés, chacun avec son nom. Un `lecteur` sain est accepté, y compris quand une autre
+session de `lecteur` dans la même base a des objets temporaires et quand des objets ont des droits jamais modifiés.
+
+| Constat | Permet d'écrire dans les données | Décision de Stéphane |
+|---|---|---|
+| **N1** : un réglage `search_path` du rôle (ou de la base) et une fausse `aclexplode` dans `public` : les requêtes du contrôle, non qualifiées, ne voient plus aucun droit | oui (lecture seule levée), après une préparation par un administrateur | corriger : chemin de recherche fixé par le code, fonctions qualifiées (décision 40) |
+| **N2** : `SELECT`, droit permis, sur une table étrangère qui mène à la même base comme `couverture` (correspondance `FOR PUBLIC`) | oui, même en lecture seule, après une préparation par un administrateur | limite connue, décision 40 (erreur n° 27) |
+| **N3** : droits sur le schéma temporaire d'une autre session, ou d'une session finie | oui (lecture seule levée), après un droit donné par un administrateur | limite connue, décision 40 (erreur n° 28) |
+| **N4** : schéma permanent nommé `pg_temp_…`, créé par un superutilisateur | oui (lecture seule levée), après une préparation par un superutilisateur | limite connue, décision 40 (erreur n° 29) |
+| **N5** : déclencheur sur événement qui journalise le DDL | oui, quand `lecteur` crée un objet temporaire (lecture seule levée) | limite connue, décision 40 (erreur n° 30) |
+| **R1** : un objet temporaire de `lecteur` dans une autre base fait refuser la connexion | non : refus de lire | limite connue, décision 40 (erreur n° 31) |
+| **T3** : droits sur une table TOAST non vus | non : PostgreSQL refuse l'écriture | limite connue, décision 40 (erreur n° 32) |
+| **T4a** : droits dans une autre base non vus | non dans la base contrôlée | limite connue, décision 40 (erreur n° 33) |
+| A7, A8 (réglages `role`, `session_authorization`), D6d (fonction avec `SET role`), M4 (`lecteur` a un membre) | non : PostgreSQL refuse ou cela ne donne rien à `lecteur` | sans suite |
+| Noms de types d'objets restés en anglais dans le refus du contrôle 4 | non : affichage | sans suite |
+| Hors portée : dblink et postgres_fdw ne transmettent pas la lecture seule ; déclencheur `login` ; `PGOPTIONS` ; `ALTER ROLE … PASSWORD` dans le journal | — | couverts par la décision 40 ou déjà connus (n° 7, méthode) |
+
+**Relevé de la vraie base** (comme `lecteur`, le 12 déc. 2026, avec l'accord de Stéphane) : aucun des mécanismes de N1 à
+N5, R1, T3 et T4a. Extensions `plpgsql` et `vector` seulement ; aucun déclencheur sur événement, serveur, table
+étrangère ni correspondance d'utilisateur ; un seul réglage de rôle (`lecteur`, `default_transaction_read_only=on`) ;
+les fonctions homonymes du catalogue (`avg`, `sum`) et les opérateurs hors du catalogue appartiennent tous à `vector`.
+
+**Pas de tirage** : N1 est reproduit par les témoins I16 et I17 ; les autres cas n'ont pas été contrôlés par Stéphane.
+
+**Suite** : Stéphane a écrit le modèle de menace (décision 40) et décidé : N1 corrigé ; les autres constats en limites
+connues ; pas de vérification n° 9, les témoins et la CI suffisent ; l'erreur n° 13 est fermée. Correction de N1
+(critères I16 à I18 écrits avant le code, validés par Stéphane) : commit à venir. Les témoins des pièges échouent avec
+le `pg.py` de `cd4de1f` (le contrôle accepte) et passent avec la correction ; `couverture pg` comme `lecteur` sur la
+vraie base : « Connexion OK » ; 1273 tests.

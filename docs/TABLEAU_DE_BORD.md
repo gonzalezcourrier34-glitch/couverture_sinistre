@@ -1,14 +1,14 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-12 18:38, code `cd4de1f + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-12 20:04, code `52cbc98 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
-Relevé du 2026-12-12T18:28, code `2983106 + modifications`.
+Relevé du 2026-12-12T20:04, code `52cbc98 + modifications`.
 
 | Réussis | Échoués | Sautés | Durée | Couverture des lignes |
 |---|---|---|---|---|
-| 1263 | 0 | 0 | 9 min 25 s | 87.8 % |
+| 1273 | 0 | 0 | 8 min 57 s | 87.8 % |
 
 Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.5 %, `config` 100.0 %, `consignes` 68.4 %, `contrat` 91.1 %, `document` 99.3 %, `llm` 86.0 %, `mesure` 91.9 %, `migrations` 100.0 %, `models` 100.0 %, `pg` 100.0 %, `progression` 51.0 %, `redaction` 91.8 %, `schema_base` 98.6 %, `tableau` 93.1 %, `texte` 100.0 %.
 
@@ -42,16 +42,15 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 | Rubrique | Ouvertes | dont haute | dont moyenne | dont basse | Corrigées |
 |---|---|---|---|---|---|
-| Refonte | 16 | 2 | 2 | 12 | 0 |
+| Refonte | 22 | 2 | 1 | 19 | 1 |
 | Mesure | 3 | 2 | 1 | 0 | 0 |
 | v4 | 7 | 5 | 1 | 1 | 0 |
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 6 close(s), 0 en cours, 1 ouverte(s). Résultats importants sans vérification : **5 à vérifier**, 0 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 8 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **4 à vérifier**, 0 exempté(s).
 
 - Migrations 006 à 008 appliquées à la vraie base
-- Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur`
 - Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5)
 - `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4)
 - Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1)

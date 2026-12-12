@@ -11,6 +11,7 @@ puis effacés par `couverture` : le vrai `lecteur` n'est jamais modifié."""
 
 import dataclasses
 import os
+import re
 import secrets
 import traceback
 
@@ -123,6 +124,14 @@ GRAND_OBJET = ["SELECT lo_create(424242)"]
 DEFINER = [f"CREATE FUNCTION {H}.ecrit() RETURNS void SECURITY DEFINER LANGUAGE sql "
            f"AS 'INSERT INTO {H}.t VALUES (2)'"]   # EXECUTE donné à PUBLIC par défaut (I8)
 TEMP_TRIGGER = ["CREATE FUNCTION pg_temp.essai() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RETURN NEW; END'"]
+# Le piège de la vérification n° 8 (constat N1) : une fausse `aclexplode`, qui ne rend aucun droit, placée devant
+# `pg_catalog` par un réglage du chemin de recherche (du rôle, I16 ; de la base, I17). EXECUTE à PUBLIC : droit permis.
+FAUSSE_ACLEXPLODE = ["CREATE FUNCTION public.aclexplode(aclitem[]) RETURNS TABLE (grantor oid, grantee oid, "
+                     "privilege_type text, is_grantable boolean) LANGUAGE sql "
+                     "AS 'SELECT NULL::oid, NULL::oid, NULL::text, NULL::boolean WHERE false'"]
+CHEMIN_PIEGE = "public, pg_catalog"
+PIEGES = {"chemin de recherche du rôle": "ALTER ROLE {nom} SET search_path = " + CHEMIN_PIEGE,
+          "chemin de recherche de la base": "ALTER DATABASE \"{base}\" SET search_path = " + CHEMIN_PIEGE}
 
 # Un défaut à la fois : nom → (préparation, droits donnés au rôle `{nom}` sur la base `{base}`, refus attendu,
 # rang du contrôle qui refuse, témoin : écritures que ce défaut permet vraiment, ou None).
@@ -185,6 +194,9 @@ DEFAUTS = {
                                f"il est propriétaire de : le type {H}.couleur", 3, None),
     "membre d'un rôle": ([], ["GRANT pg_read_all_data TO {nom}"], "il est membre d'un rôle : pg_read_all_data", 4,
                          None),
+    **{piege: (FAUSSE_ACLEXPLODE, [reglage, f"GRANT INSERT ON {H}.t TO {{nom}}"],
+               f"il a un droit non permis : INSERT sur la table {H}.t", 2, [f"INSERT INTO {H}.t VALUES (1)"])
+       for piege, reglage in PIEGES.items()},
 }
 
 # Les droits permis, donnés un à un à un rôle sain : nom → (préparation, droits donnés).
@@ -333,6 +345,60 @@ def test_controle_sans_liste_de_droits_d_ecriture():
     for droit in ("INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN", "CREATE", "SET",
                   "ALTER SYSTEM"):
         assert f"'{droit}'" not in requete
+
+
+# --- le contrôle ne dépend d'aucun réglage (vérification n° 8, constat N1 ; décision 40 ; critères I16 à I18) ---------
+# Les refus des pièges sont prouvés par `test_chaque_controle_refuse_seul` (cas de PIEGES) ; leur écriture réelle, par
+# `test_temoin_chaque_droit_refuse_permet_vraiment_d_ecrire`.
+
+DROITS_DE_DOCUMENT = "SELECT count(*) FROM {f}aclexplode((SELECT relacl FROM pg_class WHERE oid = 'document'::regclass))"
+
+
+@pytest.mark.parametrize("piege", list(PIEGES))
+def test_temoin_le_piege_cache_les_droits(role_d_essai, piege):
+    """I16, I17 (témoin) : dans une session ordinaire du rôle piégé, le chemin de recherche est celui du piège, et
+    `aclexplode` sans qualification ne rend aucun droit, quand celle du catalogue en rend. Sans chemin fixé ni
+    qualification, le contrôle 3 n'aurait rien vu."""
+    with pg.ouvrir(role_d_essai(piege)) as cx:
+        assert cx.execute("SHOW search_path").fetchone()[0] == CHEMIN_PIEGE
+        assert cx.execute(DROITS_DE_DOCUMENT.format(f="")).fetchone()[0] == 0
+        assert cx.execute(DROITS_DE_DOCUMENT.format(f="pg_catalog.")).fetchone()[0] > 0
+
+
+@pytest.mark.parametrize("piege", [None, *PIEGES])
+def test_chemin_de_recherche_fixe_par_le_code(role_d_essai, base_test, monkeypatch, piege):
+    """I18 : quel que soit le réglage du rôle ou de la base, les contrôles tournent sous `CHEMIN_DU_CONTROLE`, et la
+    session rendue a le chemin `CHEMIN_DE_LECTURE`. Les pièges sans droit en trop : le rôle est accepté."""
+    p = role_d_essai()
+    if piege:
+        with pg.ouvrir(base_test) as c:
+            c.autocommit = True
+            for sql in FAUSSE_ACLEXPLODE:
+                c.execute(sql)
+            c.execute(PIEGES[piege].format(nom=p.utilisateur, base=p.base))
+    chemins = []
+    vrai_connect = pg.psycopg.connect
+
+    def connect(**kw):
+        cx = vrai_connect(**kw)
+        chemins.append(cx.execute("SHOW search_path").fetchone()[0])   # avant le premier contrôle
+        cx.rollback()   # referme la transaction du SHOW, pour qu'`ouvrir_lecteur` passe en autocommit
+        return cx
+    monkeypatch.setattr(pg.psycopg, "connect", connect)
+    with pg.ouvrir_lecteur(p) as cx:
+        assert chemins == [pg.CHEMIN_DU_CONTROLE]
+        assert cx.execute("SHOW search_path").fetchone()[0] == pg.CHEMIN_DE_LECTURE
+        assert cx.execute("SELECT count(*) FROM document").fetchone()[0] == 0
+
+
+def test_fonctions_du_controle_qualifiees():
+    """I18 : dans les requêtes des contrôles, tout appel de fonction est qualifié par `pg_catalog.` ; seuls restent les
+    mots de SQL (`coalesce`, `IN`, `VALUES`…) et les noms de la requête elle-même."""
+    texte = pg.DROITS_VUS + "".join(r for r, _, _ in pg.CONTROLES_LECTEUR)
+    texte = re.sub(r"'[^']*'", "''", texte)   # sans les chaînes (expressions régulières, noms traduits)
+    appels = set(re.findall(r"(?<![\w.])([A-Za-z_]\w*)\s*\(", texte))
+    assert appels <= {"AND", "AS", "FROM", "IN", "LATERAL", "OR", "VALUES", "coalesce", "droits", "v"}, appels
+    assert "pg_catalog.aclexplode(" in texte
 
 
 # I15 : un objet dont les droits n'ont jamais été modifiés (valeur vide dans le catalogue) est évalué avec ses droits

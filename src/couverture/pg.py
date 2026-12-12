@@ -94,14 +94,16 @@ def _authentification_refusee(e: psycopg.OperationalError) -> bool:
     return "password authentication failed for user" in texte or "is not permitted to log in" in texte
 
 
-def ouvrir(p: Parametres, delai: int = 5) -> psycopg.Connection:
-    """Connexion brute : sans le type `vector`, utilisable avant que pgvector soit activé (migrations). Un refus
-    d'authentification devient AuthentificationRefusee (sa vraie raison, au lieu de « la base tourne-t-elle ? »),
+def ouvrir(p: Parametres, delai: int = 5, options: str | None = None) -> psycopg.Connection:
+    """Connexion brute : sans le type `vector`, utilisable avant que pgvector soit activé (migrations). `options` :
+    réglages passés dans la demande de connexion (`-c nom=valeur`), qui l'emportent sur ceux du rôle et de la base. Un
+    refus d'authentification devient AuthentificationRefusee (sa vraie raison, au lieu de « la base tourne-t-elle ? »),
     levée hors du bloc `except` : l'erreur de psycopg, qui porte le mot de passe (`pgconn`), ne lui est pas attachée
     (ni `__cause__` ni `__context__` ; vérification n° 6, trou 3)."""
+    en_plus = {} if options is None else {"options": options}
     try:
         return psycopg.connect(host=p.hote, port=p.port, user=p.utilisateur, dbname=p.base, password=p.mot_de_passe,
-                               connect_timeout=delai)
+                               connect_timeout=delai, **en_plus)
     except psycopg.OperationalError as e:
         if not _authentification_refusee(e):
             raise
@@ -120,6 +122,12 @@ def ouvrir(p: Parametres, delai: int = 5) -> psycopg.Connection:
 # qu'un `SET` ; limite connue : un droit sur une table du catalogue, donné exprès par un superutilisateur, n'est pas
 # vu) et les objets temporaires (schémas `pg_temp_…`, `pg_toast_temp_…` : ceux d'une autre session sont
 # inaccessibles, et la connexion contrôlée n'en a encore aucun).
+#
+# Aucun réglage du rôle ou de la base ne change ce que lisent les contrôles (décision 40 ; vérification n° 8, constat
+# N1) : la connexion est ouverte avec le chemin de recherche `CHEMIN_DU_CONTROLE`, et chaque fonction est qualifiée
+# (`pg_catalog.`). Sinon, un réglage `search_path` et une fausse `aclexplode` suffiraient à cacher tout droit.
+CHEMIN_DU_CONTROLE = "pg_catalog,pg_temp"   # sans espace : la valeur passe telle quelle dans `options`
+CHEMIN_DE_LECTURE = "public"   # celui de la session après les contrôles, fixé lui aussi par le code
 _MOI = "(SELECT oid FROM pg_roles WHERE rolname = session_user)"
 _HORS_EXCEPTIONS = "{n}.nspname NOT IN ('pg_catalog', 'information_schema') AND {n}.nspname !~ '^pg_(toast_)?temp_'"
 # Le nom d'un objet, en français, d'après `pg_identify_object` (dont les types sont fixes, non traduits).
@@ -135,23 +143,23 @@ _NOM = """CASE WHEN i.type LIKE '% column' THEN 'la colonne' ELSE coalesce((SELE
 # la liste permise. Public pour les tests, qui y lisent les droits évalués d'un objet.
 DROITS_VUS = f"""droits(catalogue, objet, sous_objet, droit, permis) AS (
         SELECT 'pg_database'::regclass, d.oid, 0, a.privilege_type, a.privilege_type IN ('CONNECT', 'TEMPORARY')
-        FROM pg_database d, aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a
+        FROM pg_database d, pg_catalog.aclexplode(coalesce(d.datacl, pg_catalog.acldefault('d', d.datdba))) a
         WHERE a.grantee IN (0, {_MOI})
       UNION ALL
         SELECT 'pg_namespace'::regclass, n.oid, 0, a.privilege_type, a.privilege_type = 'USAGE'
-        FROM pg_namespace n, aclexplode(coalesce(n.nspacl, acldefault('n', n.nspowner))) a
+        FROM pg_namespace n, pg_catalog.aclexplode(coalesce(n.nspacl, pg_catalog.acldefault('n', n.nspowner))) a
         WHERE a.grantee IN (0, {_MOI}) AND {_HORS_EXCEPTIONS.format(n='n')}
       UNION ALL
         SELECT 'pg_class'::regclass, c.oid, 0, a.privilege_type, a.privilege_type = 'SELECT'
         FROM pg_class c JOIN pg_namespace n ON n.oid = c.relnamespace,
-             aclexplode(coalesce(c.relacl,
-                                 acldefault(CASE c.relkind WHEN 'S' THEN 's' ELSE 'r' END::"char", c.relowner))) a
+             pg_catalog.aclexplode(coalesce(c.relacl,
+                                 pg_catalog.acldefault(CASE c.relkind WHEN 'S' THEN 's' ELSE 'r' END::"char", c.relowner))) a
         WHERE c.relkind IN ('r', 'p', 'v', 'm', 'f', 'S') AND a.grantee IN (0, {_MOI})
           AND {_HORS_EXCEPTIONS.format(n='n')}
       UNION ALL
         SELECT 'pg_class'::regclass, c.oid, t.attnum, a.privilege_type, a.privilege_type = 'SELECT'
         FROM pg_attribute t JOIN pg_class c ON c.oid = t.attrelid JOIN pg_namespace n ON n.oid = c.relnamespace,
-             aclexplode(t.attacl) a
+             pg_catalog.aclexplode(t.attacl) a
         WHERE t.attacl IS NOT NULL AND NOT t.attisdropped AND a.grantee IN (0, {_MOI})
           AND {_HORS_EXCEPTIONS.format(n='n')}
       UNION ALL
@@ -159,66 +167,66 @@ DROITS_VUS = f"""droits(catalogue, objet, sous_objet, droit, permis) AS (
                a.privilege_type || CASE WHEN p.prosecdef THEN ' (SECURITY DEFINER)' ELSE '' END,
                a.privilege_type = 'EXECUTE' AND NOT p.prosecdef
         FROM pg_proc p JOIN pg_namespace n ON n.oid = p.pronamespace,
-             aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+             pg_catalog.aclexplode(coalesce(p.proacl, pg_catalog.acldefault('f', p.proowner))) a
         WHERE a.grantee IN (0, {_MOI}) AND {_HORS_EXCEPTIONS.format(n='n')}
       UNION ALL
         SELECT 'pg_type'::regclass, y.oid, 0, a.privilege_type, a.privilege_type = 'USAGE'
         FROM pg_type y JOIN pg_namespace n ON n.oid = y.typnamespace,
-             aclexplode(coalesce(y.typacl, acldefault('T', y.typowner))) a
+             pg_catalog.aclexplode(coalesce(y.typacl, pg_catalog.acldefault('T', y.typowner))) a
         WHERE a.grantee IN (0, {_MOI}) AND {_HORS_EXCEPTIONS.format(n='n')}
       UNION ALL
         SELECT 'pg_language'::regclass, l.oid, 0, a.privilege_type, a.privilege_type = 'USAGE'
-        FROM pg_language l, aclexplode(coalesce(l.lanacl, acldefault('l', l.lanowner))) a
+        FROM pg_language l, pg_catalog.aclexplode(coalesce(l.lanacl, pg_catalog.acldefault('l', l.lanowner))) a
         WHERE a.grantee IN (0, {_MOI})
       UNION ALL
         SELECT 'pg_foreign_data_wrapper'::regclass, w.oid, 0, a.privilege_type, false
-        FROM pg_foreign_data_wrapper w, aclexplode(coalesce(w.fdwacl, acldefault('F', w.fdwowner))) a
+        FROM pg_foreign_data_wrapper w, pg_catalog.aclexplode(coalesce(w.fdwacl, pg_catalog.acldefault('F', w.fdwowner))) a
         WHERE a.grantee IN (0, {_MOI})
       UNION ALL
         SELECT 'pg_foreign_server'::regclass, s.oid, 0, a.privilege_type, false
-        FROM pg_foreign_server s, aclexplode(coalesce(s.srvacl, acldefault('S', s.srvowner))) a
+        FROM pg_foreign_server s, pg_catalog.aclexplode(coalesce(s.srvacl, pg_catalog.acldefault('S', s.srvowner))) a
         WHERE a.grantee IN (0, {_MOI})
       UNION ALL
         SELECT 'pg_tablespace'::regclass, e.oid, 0, a.privilege_type, false
-        FROM pg_tablespace e, aclexplode(coalesce(e.spcacl, acldefault('t', e.spcowner))) a
+        FROM pg_tablespace e, pg_catalog.aclexplode(coalesce(e.spcacl, pg_catalog.acldefault('t', e.spcowner))) a
         WHERE a.grantee IN (0, {_MOI})
       UNION ALL
         SELECT 'pg_parameter_acl'::regclass, m.oid, 0, a.privilege_type, false
-        FROM pg_parameter_acl m, aclexplode(m.paracl) a
+        FROM pg_parameter_acl m, pg_catalog.aclexplode(m.paracl) a
         WHERE a.grantee IN (0, {_MOI})
       UNION ALL
         SELECT 'pg_largeobject'::regclass, o.oid, 0, a.privilege_type, false
-        FROM pg_largeobject_metadata o, aclexplode(coalesce(o.lomacl, acldefault('L', o.lomowner))) a
+        FROM pg_largeobject_metadata o, pg_catalog.aclexplode(coalesce(o.lomacl, pg_catalog.acldefault('L', o.lomowner))) a
         WHERE a.grantee IN (0, {_MOI})
     )"""
 _DROITS_NON_PERMIS = f"""
     WITH {DROITS_VUS}
-    SELECT coalesce(string_agg(refus, ', ' ORDER BY refus), '')
+    SELECT coalesce(pg_catalog.string_agg(refus, ', ' ORDER BY refus), '')
     FROM (SELECT DISTINCT d.droit || ' sur ' || {_NOM} AS refus
-          FROM droits d, pg_identify_object(d.catalogue, d.objet, d.sous_objet) i
+          FROM droits d, pg_catalog.pg_identify_object(d.catalogue, d.objet, d.sous_objet) i
           WHERE NOT d.permis) x"""
 # Contrôle 4 : la propriété, de tout objet (`pg_shdepend`, type « o »), mêmes exceptions. Un objet d'une autre base
 # ne peut pas être nommé d'ici : seule sa base l'est.
 _PROPRIETES = f"""
     WITH miens AS (SELECT * FROM pg_shdepend WHERE refclassid = 'pg_authid'::regclass AND refobjid = {_MOI}
                                                AND deptype = 'o')
-    SELECT coalesce(string_agg(objet, ', ' ORDER BY objet), '')
+    SELECT coalesce(pg_catalog.string_agg(objet, ', ' ORDER BY objet), '')
     FROM (SELECT {_NOM} AS objet
-          FROM miens m, pg_identify_object(m.classid, m.objid, m.objsubid) i
-          WHERE m.dbid IN (0, (SELECT oid FROM pg_database WHERE datname = current_database()))
+          FROM miens m, pg_catalog.pg_identify_object(m.classid, m.objid, m.objsubid) i
+          WHERE m.dbid IN (0, (SELECT oid FROM pg_database WHERE datname = pg_catalog.current_database()))
             AND (i.schema IS NULL OR (i.schema NOT IN ('pg_catalog', 'information_schema')
                                       AND i.schema !~ '^pg_(toast_)?temp_'))
           UNION
           SELECT 'un objet de la base ' || d.datname
-          FROM miens m JOIN pg_database d ON d.oid = m.dbid WHERE d.datname <> current_database()) x"""
+          FROM miens m JOIN pg_database d ON d.oid = m.dbid WHERE d.datname <> pg_catalog.current_database()) x"""
 _ATTRIBUTS = """
-    SELECT coalesce(string_agg(v.attribut, ', ' ORDER BY v.attribut), '')
+    SELECT coalesce(pg_catalog.string_agg(v.attribut, ', ' ORDER BY v.attribut), '')
     FROM pg_roles r, LATERAL (VALUES ('SUPERUSER', r.rolsuper), ('CREATEDB', r.rolcreatedb),
                                      ('CREATEROLE', r.rolcreaterole), ('REPLICATION', r.rolreplication),
                                      ('BYPASSRLS', r.rolbypassrls)) AS v(attribut, oui)
     WHERE r.rolname = session_user AND v.oui"""
 _ROLES_PARENTS = f"""
-    SELECT coalesce(string_agg(r.rolname, ', ' ORDER BY r.rolname), '')
+    SELECT coalesce(pg_catalog.string_agg(r.rolname, ', ' ORDER BY r.rolname), '')
     FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid
     WHERE m.member = {_MOI}"""
 CONTROLES_LECTEUR = (
@@ -233,10 +241,11 @@ CONTROLES_LECTEUR = (
 
 def ouvrir_lecteur(p: Parametres, delai: int = 5) -> psycopg.Connection:
     """Connexion de lecture de la vraie base (décision 39), après les cinq contrôles de `CONTROLES_LECTEUR`, faits
-    avant toute autre commande : sinon, ferme la connexion sans autre requête et lève ErreurPG en nommant le contrôle.
-    Si tous passent, la session est en plus mise en lecture seule par elle-même. Rend une connexion en `autocommit`
-    (chaque requête est sa propre transaction, en lecture seule)."""
-    cx = ouvrir(p, delai)
+    avant toute autre commande, sous le chemin de recherche `CHEMIN_DU_CONTROLE` donné dans la demande de connexion :
+    sinon, ferme la connexion sans autre requête et lève ErreurPG en nommant le contrôle. Si tous passent, la session
+    est en plus mise en lecture seule par elle-même, et reçoit le chemin `CHEMIN_DE_LECTURE`. Rend une connexion en
+    `autocommit` (chaque requête est sa propre transaction, en lecture seule)."""
+    cx = ouvrir(p, delai, options="-c search_path=" + CHEMIN_DU_CONTROLE)
     try:
         cx.autocommit = True
         for requete, attendu, refus in CONTROLES_LECTEUR:
@@ -246,6 +255,7 @@ def ouvrir_lecteur(p: Parametres, delai: int = 5) -> psycopg.Connection:
                 raise ErreurPG(f"refus de lire comme « {p.utilisateur} » : {refus.format(valeur)} ; une lecture de la "
                                "vraie base passe par un utilisateur qui ne peut que lire (décision 39).")
         cx.execute("SET default_transaction_read_only = on")
+        cx.execute(f"SET search_path = {CHEMIN_DE_LECTURE}")
     except Exception:
         cx.close()
         raise

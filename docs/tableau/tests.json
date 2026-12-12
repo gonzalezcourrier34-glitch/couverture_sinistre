@@ -1,11 +1,11 @@
 {
-  "date": "2026-12-12T18:28",
-  "code": "2983106 + modifications",
+  "date": "2026-12-12T20:04",
+  "code": "52cbc98 + modifications",
   "tests": {
-    "reussis": 1263,
+    "reussis": 1273,
     "echoues": 0,
     "sautes": 0,
-    "duree_s": 565
+    "duree_s": 537
   },
   "couverture": {
     "total": 87.8,
