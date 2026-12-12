@@ -495,6 +495,6 @@ pas été lu par Claude.
 **Pas de tirage** : les constats A1 et A2 sont reproduits par les témoins I11 ; les autres cas du vérificateur n'ont pas
 été contrôlés par Stéphane, et le contrôle inversé est vérifié par la n° 8.
 
-**Suite** : la correction (commit de cette étape ; critères I1 à I15 écrits avant le code, validés par Stéphane ;
+**Suite** : la correction (commit `cd4de1f` ; critères I1 à I15 écrits avant le code, validés par Stéphane ;
 1263 tests) est confiée à la vérification n° 8, limitée au contrôle inversé, avec la même règle d'arrêt. Un test de la
 correction a laissé une trace sur le serveur commun (erreur n° 14).
