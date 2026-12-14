@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-14 18:34, code `70929c1 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-14 18:49, code `af2668a + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -42,7 +42,7 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 | Rubrique | Ouvertes | dont haute | dont moyenne | dont basse | Corrigées |
 |---|---|---|---|---|---|
-| Refonte | 24 | 2 | 0 | 22 | 2 |
+| Refonte | 24 | 2 | 0 | 22 | 3 |
 | Mesure | 3 | 2 | 1 | 0 | 0 |
 | v4 | 7 | 5 | 1 | 1 | 0 |
 
