@@ -42,32 +42,52 @@ def verifier_nom_base_test(nom: str) -> None:
         raise RuntimeError(f"refus de tester sur la base « {nom} » : seules les bases {PREFIXE_BASE_TEST}… sont permises")
 
 
+def env_des_tests() -> dict[str, str]:
+    import os
+
+    from couverture.config import lire_env
+    return {**lire_env(".env"), **os.environ}
+
+
+def serveur_essais(env: dict[str, str]):
+    """Les paramètres de l'administrateur du serveur de test séparé (`pg.parametres_essais` : erreur n° 14, jamais le
+    serveur de la vraie base), ou le test est sauté (échoue avec `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1`). Un réglage
+    qui viserait la vraie base fait toujours échouer : ce n'est pas une absence."""
+    from couverture import pg
+
+    try:
+        return pg.parametres_essais(env)
+    except pg.ErreurPG as e:
+        if str(e).startswith("refus"):
+            pytest.fail(str(e), pytrace=False)
+        sauter_ou_echouer(str(e), env)
+
+
+SERVEUR_ESSAIS_ABSENT = "serveur de test injoignable (docker compose --profile essais up -d base_essais)"
+
+
 @pytest.fixture
 def base_test():
-    """Une base PostgreSQL vide et jetable (`couverture_test_<aléatoire>`), créée pour le test puis supprimée, même en
-    cas d'échec. Rend ses paramètres de connexion. Le test est sauté si le serveur ne répond pas, si le mot de passe
-    manque ou si l'utilisateur n'a pas le droit de créer une base ; il échoue à la place si
-    `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` (`sauter_ou_echouer`). La vraie base n'est jamais utilisée."""
+    """Une base PostgreSQL vide et jetable (`couverture_test_<aléatoire>`), sur le serveur de test séparé, créée pour
+    le test puis supprimée, même en cas d'échec. Rend ses paramètres de connexion (`pg.ParametresEssais` : chaque
+    connexion ouverte avec eux passe les deux garde-fous). Le test est sauté si le serveur de test ne répond pas, si
+    son mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base ; il échoue à la place si
+    `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` (`sauter_ou_echouer`). Le serveur de la vraie base n'est jamais utilisé."""
     import dataclasses
-    import os
     import secrets
 
     import psycopg
 
     from couverture import pg
-    from couverture.config import lire_env
 
-    env = {**lire_env(".env"), **os.environ}
-    try:
-        p = pg.parametres(env)
-    except pg.ErreurPG:
-        sauter_ou_echouer("COUVERTURE_PG_MOT_DE_PASSE absent", env)
+    env = env_des_tests()
+    p = serveur_essais(env)
     nom = PREFIXE_BASE_TEST + secrets.token_hex(4)
     verifier_nom_base_test(nom)
     try:
         admin = pg.ouvrir(dataclasses.replace(p, base="postgres"), delai=2)
     except psycopg.OperationalError:
-        sauter_ou_echouer("serveur PostgreSQL injoignable (docker compose up -d base)", env)
+        sauter_ou_echouer(SERVEUR_ESSAIS_ABSENT, env)
     admin.autocommit = True
     try:
         try:
@@ -82,14 +102,70 @@ def base_test():
         admin.close()
 
 
+LECTEUR_ESSAIS = "COUVERTURE_PG_ESSAIS_LECTEUR_MOT_DE_PASSE"
+
+
+@pytest.fixture(scope="session")
+def mot_de_passe_lecteur_essais():
+    """Sur le serveur de test seulement (`pg.ParametresEssais` : ses deux garde-fous passés), `lecteur` tel que le
+    crée la migration 011 (toutes les migrations sont appliquées à une base jetable, aussitôt effacée), puis le droit
+    de connexion et le mot de passe de test (`COUVERTURE_PG_ESSAIS_LECTEUR_MOT_DE_PASSE`), une fois par passage. Sur la
+    vraie base, c'est Stéphane qui les donne, à la main (bdd/SCHEMA.md, décision 39). Le mot de passe de test ne doit
+    pas être celui du vrai `lecteur`. Rend le mot de passe ; il n'est jamais affiché."""
+    import dataclasses
+    import secrets
+    from pathlib import Path
+
+    import psycopg
+    from psycopg import sql
+
+    from couverture import migrations as mg
+    from couverture import pg
+
+    env = env_des_tests()
+    p = serveur_essais(env)
+    mot_de_passe = env.get(LECTEUR_ESSAIS, "")
+    if not mot_de_passe:
+        sauter_ou_echouer(f"{LECTEUR_ESSAIS} manque : le renseigner dans le fichier .env", env)
+    if mot_de_passe == env.get(pg.VARIABLES_MOT_DE_PASSE[pg.LECTEUR]):
+        pytest.fail(f"{LECTEUR_ESSAIS} est le mot de passe du vrai `lecteur` : en choisir un autre", pytrace=False)
+    nom = PREFIXE_BASE_TEST + secrets.token_hex(4)
+    verifier_nom_base_test(nom)
+    try:
+        admin = pg.ouvrir(p, delai=2)
+    except psycopg.OperationalError:
+        sauter_ou_echouer(SERVEUR_ESSAIS_ABSENT, env)
+    with admin:
+        admin.autocommit = True
+        admin.execute(f'CREATE DATABASE "{nom}"')
+        try:
+            with pg.ouvrir(dataclasses.replace(p, base=nom)) as cx:
+                mg.migrer(cx, Path(__file__).resolve().parents[1] / "bdd" / "migrations", rapporter=lambda _: None)
+        finally:
+            admin.execute(f'DROP DATABASE IF EXISTS "{nom}" WITH (FORCE)')
+        admin.execute(sql.SQL("ALTER ROLE {} LOGIN PASSWORD {}").format(sql.Identifier(pg.LECTEUR),
+                                                                        sql.Literal(mot_de_passe)))
+    return mot_de_passe
+
+
+@pytest.fixture
+def lecteur_essais(base_test, mot_de_passe_lecteur_essais):
+    """Les paramètres de `lecteur` pour la base jetable `base_test`, sur le serveur de test (garde-fous compris)."""
+    import dataclasses
+
+    from couverture import pg
+    return dataclasses.replace(base_test, utilisateur=pg.LECTEUR, mot_de_passe=mot_de_passe_lecteur_essais)
+
+
 PREFIXE_ROLE_ESSAI = "essai_lecteur_"
 
 
 @pytest.fixture
 def roles_jetables(base_test):
     """Fabrique de rôles jetables `essai_lecteur_<hex>` (LOGIN NOINHERIT, mot de passe tiré au hasard) ; rend
-    `creer() -> (nom, mot_de_passe)`. Un rôle vaut pour tout le serveur, celui de la vraie base (erreur n° 14) : chaque
-    rôle créé est effacé à la fin, même si le test échoue, et même si un autre effacement échoue.
+    `creer() -> (nom, mot_de_passe)`, sur le serveur de test (les connexions viennent de `base_test`, garde-fous
+    compris). Un rôle vaut pour tout le serveur (erreur n° 14) : chaque rôle créé est effacé à la fin, même si le test
+    échoue, et même si un autre effacement échoue.
 
     Les deux connexions de nettoyage (la base jetable ; `postgres`, pour les droits sur les objets du serveur) sont
     ouvertes **avant** le test : un test qui remplace `psycopg.connect`, ou qui laisse une connexion dans une

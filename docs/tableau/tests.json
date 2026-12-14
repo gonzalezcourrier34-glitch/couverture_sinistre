@@ -1,11 +1,11 @@
 {
-  "date": "2026-12-14T12:07",
-  "code": "8d5719b + modifications",
+  "date": "2026-12-14T14:05",
+  "code": "cbf1756 + modifications",
   "tests": {
-    "reussis": 1273,
+    "reussis": 1302,
     "echoues": 0,
     "sautes": 0,
-    "duree_s": 632
+    "duree_s": 516
   },
   "couverture": {
     "total": 87.8,

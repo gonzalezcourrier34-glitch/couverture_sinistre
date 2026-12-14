@@ -2,7 +2,7 @@
 
 Aucune base : la connexion est interceptée. On relève l'utilisateur demandé, puis on arrête la commande par une
 erreur PostgreSQL simulée. Toute lecture de la vraie base passe par `lecteur` ; seul `--migrer` passe par
-`couverture` ; `--comparer` lit comme `lecteur` et crée la base jetable comme `couverture`. Sans le mot de passe de
+`couverture` ; `--comparer` lit comme `lecteur` et crée la base jetable sur le serveur de test séparé. Sans le mot de passe de
 `lecteur`, une commande qui lit s'arrête sans aucune tentative de connexion : jamais de repli."""
 
 import argparse
@@ -17,18 +17,22 @@ from couverture.cli import pg as cli_pg
 
 VARIABLES = ("COUVERTURE_PG_HOTE", "COUVERTURE_PG_PORT", "COUVERTURE_PG_BASE", "COUVERTURE_PG_UTILISATEUR",
              "COUVERTURE_PG_MOT_DE_PASSE", "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE",
-             "COUVERTURE_PG_LECTEUR")   # ancienne variable, ignorée : retirée pour que le poste n'influe pas
+             "COUVERTURE_PG_LECTEUR",   # ancienne variable, ignorée : retirée pour que le poste n'influe pas
+             "COUVERTURE_PG_ESSAIS_HOTE", "COUVERTURE_PG_ESSAIS_PORT", "COUVERTURE_PG_ESSAIS_UTILISATEUR",
+             "COUVERTURE_PG_ESSAIS_MOT_DE_PASSE", "COUVERTURE_PG_ESSAIS_LECTEUR_MOT_DE_PASSE")
 ECRIT = "secret-ecrit-123"
 LU = "secret-lu-456"
+ESSAIS = "secret-essais-789"
 
 
 @pytest.fixture
 def env(monkeypatch):
-    """Les deux mots de passe présents, rien d'autre venu du poste."""
+    """Les trois mots de passe présents (`couverture`, `lecteur`, serveur de test), rien d'autre venu du poste."""
     for v in VARIABLES:
         monkeypatch.delenv(v, raising=False)
     monkeypatch.setenv("COUVERTURE_PG_MOT_DE_PASSE", ECRIT)
     monkeypatch.setenv("COUVERTURE_PG_LECTEUR_MOT_DE_PASSE", LU)
+    monkeypatch.setenv("COUVERTURE_PG_ESSAIS_MOT_DE_PASSE", ESSAIS)
     return monkeypatch
 
 
@@ -116,7 +120,7 @@ def test_tableau_mot_de_passe_de_lecteur_refuse(env, authentification_refusee, g
     assert authentification_refusee == ["lecteur"]
 
 
-def test_comparer_lit_comme_lecteur_et_cree_comme_couverture(env, monkeypatch, capsys):
+def test_comparer_lit_comme_lecteur_et_cree_sur_le_serveur_de_test(env, monkeypatch, capsys):
     recu = []
 
     def comparer(lecture, ecriture, *_):
@@ -124,9 +128,27 @@ def test_comparer_lit_comme_lecteur_et_cree_comme_couverture(env, monkeypatch, c
         raise psycopg.OperationalError("arrêt du test")
     monkeypatch.setattr(schema_base, "comparer", comparer)
     assert lancer("--comparer") == 1
-    assert recu == [("lecteur", LU, "couverture", ECRIT)]
+    assert recu == [("lecteur", LU, "couverture", ESSAIS)]
     sortie = capsys.readouterr().out
-    assert "Base       : lecteur@" in sortie and "Jetable    : couverture@" in sortie
+    assert "Base       : lecteur@127.0.0.1:5433/couverture" in sortie
+    assert "Jetable    : couverture@127.0.0.1:5434 (base couverture_comparaison_…, créée puis effacée)" in sortie
+    assert ESSAIS not in sortie
+
+
+def test_comparer_sans_serveur_de_test_aucune_connexion(env, connexions, capsys):
+    """Erreur n° 14 : sans réglages du serveur de test, la comparaison s'arrête avant toute connexion ; jamais de
+    base jetable sur le serveur de la vraie base."""
+    env.delenv("COUVERTURE_PG_ESSAIS_MOT_DE_PASSE")
+    assert lancer("--comparer") == 1
+    assert connexions == []
+    assert "COUVERTURE_PG_ESSAIS_MOT_DE_PASSE manque" in capsys.readouterr().err
+
+
+def test_tableau_sans_serveur_de_test(env, connexions, garde_fous_sans_architecture):
+    env.delenv("COUVERTURE_PG_ESSAIS_MOT_DE_PASSE")
+    base = tb.garde_fous()[-1]
+    assert connexions == []
+    assert base.etat == "non vérifié" and base.detail.startswith("COUVERTURE_PG_ESSAIS_MOT_DE_PASSE manque")
 
 
 def test_comparer_lit_vraiment_comme_lecteur(env, connexions):

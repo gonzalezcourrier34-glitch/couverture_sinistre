@@ -3,7 +3,8 @@
   couverture pg             # vérifie la connexion et les versions ; n'écrit rien ; comme `lecteur`
   couverture pg --etat      # migrations appliquées et en attente ; n'écrit rien ; comme `lecteur`
   couverture pg --comparer  # structure de la base comparée à celle de ses migrations ; n'écrit rien dans la base ;
-                            # lit comme `lecteur`, crée et efface la base jetable comme `couverture`
+                            # lit comme `lecteur`, crée et efface la base jetable sur le serveur de test séparé
+                            # (erreur n° 14 ; docker compose --profile essais up -d base_essais)
   couverture pg --migrer    # applique les migrations en attente (bdd/migrations/) ; écrit dans la base ; comme
                             # `couverture`
 
@@ -31,7 +32,7 @@ def ajouter(sous) -> None:
     choix.add_argument("--etat", action="store_true", help="Migrations appliquées et en attente (ne modifie rien)")
     choix.add_argument("--comparer", action="store_true",
                        help="Comparer la structure de la base à celle de ses migrations (ne modifie rien dans la "
-                            "base ; une base jetable est créée puis effacée sur le même serveur)")
+                            "base ; une base jetable est créée puis effacée sur le serveur de test séparé)")
     choix.add_argument("--migrer", action="store_true", help="Appliquer les migrations en attente")
     p.set_defaults(executer=executer)
 
@@ -43,7 +44,7 @@ def executer(a, base: Base, donnees: Path) -> int:
             return _migrer(_annoncer(pg.parametres()))
         lecture = _annoncer(pg.parametres_lecteur())
         if a.comparer:
-            return _comparer(lecture, _annoncer(pg.parametres(), "Jetable   ", base=False))
+            return _comparer(lecture, _annoncer(pg.parametres_essais(), "Jetable   ", base=False))
         if a.etat:
             return _etat(lecture)
         return _verifier(lecture)
@@ -94,7 +95,7 @@ def _etat(p: pg.Parametres) -> int:
 
 
 def _comparer(lecture: pg.Parametres, ecriture: pg.Parametres) -> int:
-    print("Lecture seule de la base ; base jetable créée puis effacée sur le même serveur…", flush=True)
+    print("Lecture seule de la base ; base jetable créée puis effacée sur le serveur de test…", flush=True)
     c = schema_base.comparer(lecture, ecriture)
     faites = [f"{a.numero:03d}" for a in c.appliquees]
     print(f"Migrations appliquées : {', '.join(faites) if faites else 'aucune'}")

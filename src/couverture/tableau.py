@@ -128,8 +128,9 @@ def garde_fous(avec_base: bool = True) -> list[GardeFou]:
         resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "non vérifié", "vérification écartée"))
         return resultat
     try:
-        # Lue comme `lecteur` ; la base jetable de la comparaison est créée comme `couverture` (décision 39).
-        c = schema_base.comparer(pg.parametres_lecteur(), pg.parametres())
+        # Lue comme `lecteur` (décision 39) ; la base jetable de la comparaison est créée sur le serveur de test
+        # séparé (erreur n° 14).
+        c = schema_base.comparer(pg.parametres_lecteur(), pg.parametres_essais())
     except pg.AuthentificationRefusee as e:
         resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "non vérifié",
                                  f"authentification refusée ({e.utilisateur})"))

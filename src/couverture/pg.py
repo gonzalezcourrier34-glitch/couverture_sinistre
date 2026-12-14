@@ -8,8 +8,10 @@ par défaut visent la base lancée sur ce PC par `docker compose up -d base` ; d
 `ouvrir(p)` donne une connexion brute, sans le type `vector`, pour les migrations d'une base neuve. Les paramètres sont
 toujours donnés : aucune fonction ne choisit d'elle-même l'utilisateur (vérification n° 5, constat B).
 
-Deux utilisateurs (bdd/SCHEMA.md, décision 39) : `parametres()` pour `couverture`, qui écrit (`--migrer`, bases
-jetables) ; `parametres_lecteur()` pour `lecteur`, qui ne peut que lire et sert à toute lecture de la vraie base. Le
+Deux utilisateurs (bdd/SCHEMA.md, décision 39) : `parametres()` pour `couverture`, qui écrit (`--migrer`) ;
+`parametres_lecteur()` pour `lecteur`, qui ne peut que lire et sert à toute lecture de la vraie base. Les bases
+jetables (tests, `--comparer`, tableau de bord) vont sur un serveur de test séparé : `parametres_essais()`, avec ses
+deux garde-fous (erreur n° 14 ; plus bas). Le
 nom `lecteur` est fixé : aucun réglage ne le change. Si son mot de passe manque, `parametres_lecteur()` s'arrête :
 jamais de repli sur `couverture`. Le mot de passe n'apparaît pas dans l'affichage des paramètres (`repr`), donc ni dans
 une sortie ni dans une trace d'erreur.
@@ -87,6 +89,84 @@ def parametres_lecteur(env: dict[str, str] | None = None) -> Parametres:
     return _parametres(env, LECTEUR, VARIABLES_MOT_DE_PASSE[LECTEUR])
 
 
+# --- le serveur de test séparé (erreur n° 14 ; bdd/SCHEMA.md, « Les tests ») -------------------------------------------
+#
+# Un rôle, un droit sur un paramètre ou sur un espace de stockage vaut pour tout le serveur : les tests, `pg --comparer`
+# et le tableau de bord créent leurs bases jetables sur un serveur à part (service `base_essais` de docker-compose.yml),
+# jamais sur celui de la vraie base. Ses réglages ont leurs propres noms (`COUVERTURE_PG_ESSAIS_*`) ; ceux de la vraie
+# base (`COUVERTURE_PG_HOTE`, `COUVERTURE_PG_PORT`) ne servent qu'à savoir quelle adresse refuser. Deux garde-fous,
+# sans repli, à chaque connexion ouverte avec des `ParametresEssais` (y compris après `dataclasses.replace`) :
+# l'adresse de la vraie base est refusée avant toute connexion ; un serveur sans la marque `MARQUE_ESSAIS` est refusé
+# juste après, avant toute autre commande.
+MARQUE_ESSAIS = "couverture-essais"   # `cluster_name` du serveur de test, donné à son démarrage (docker-compose.yml)
+_HOTES_LOCAUX = {"127.0.0.1", "localhost", "::1"}
+
+
+@dataclass(frozen=True)
+class ParametresEssais(Parametres):
+    """Paramètres d'une connexion au serveur de test : `adresse_interdite` est l'adresse (hôte, port) de la vraie
+    base, refusée à chaque ouverture."""
+
+    adresse_interdite: tuple[str, int] = field(kw_only=True)
+
+
+def _port(env: dict[str, str], variable: str, defaut: str) -> int:
+    port = env.get(variable) or defaut
+    if not port.isdigit():
+        raise ErreurPG(f"{variable} doit être un nombre, pas « {port} ».")
+    return int(port)
+
+
+def _meme_adresse(a: tuple[str, int], b: tuple[str, int]) -> bool:
+    """Même hôte et même port ; les noms de cette machine (`127.0.0.1`, `localhost`, `::1`) comptent pour un seul."""
+    def hote(h: str) -> str:
+        h = h.strip().lower()
+        return "local" if h in _HOTES_LOCAUX else h
+    return (hote(a[0]), a[1]) == (hote(b[0]), b[1])
+
+
+def _garde_adresse(p: ParametresEssais) -> None:
+    if _meme_adresse((p.hote, p.port), p.adresse_interdite):
+        raise ErreurPG(f"refus : le serveur de test aurait l'adresse de la vraie base ({p.hote}:{p.port}) ; régler "
+                       "COUVERTURE_PG_ESSAIS_HOTE et COUVERTURE_PG_ESSAIS_PORT (erreur n° 14).")
+
+
+def _garde_marque(cx: psycopg.Connection, p: ParametresEssais) -> None:
+    """Première commande de la connexion : la marque du serveur. Sans elle, la connexion est fermée sans autre
+    commande ; avec elle, la transaction ouverte par la lecture est close, pour rendre une connexion neuve."""
+    try:
+        marque = cx.execute("SHOW cluster_name").fetchone()[0]
+        if marque != MARQUE_ESSAIS:
+            raise ErreurPG(f"refus : le serveur {p.hote}:{p.port} ne porte pas la marque du serveur de test "
+                           f"(cluster_name = « {marque} », attendu « {MARQUE_ESSAIS} ») ; les tests et les bases "
+                           "jetables ne vont jamais sur le serveur de la vraie base (erreur n° 14).")
+        cx.rollback()
+    except Exception:
+        cx.close()
+        raise
+
+
+def parametres_essais(env: dict[str, str] | None = None) -> ParametresEssais:
+    """Réglages de l'administrateur du serveur de test (`COUVERTURE_PG_ESSAIS_*`), pour sa base `postgres`. Lève
+    ErreurPG si son mot de passe manque (jamais de repli sur la vraie base) ou si son adresse est celle de la vraie
+    base."""
+    env = os.environ if env is None else env
+    mot_de_passe = env.get("COUVERTURE_PG_ESSAIS_MOT_DE_PASSE", "")
+    if not mot_de_passe:
+        raise ErreurPG("COUVERTURE_PG_ESSAIS_MOT_DE_PASSE manque : le serveur de test séparé n'est pas réglé (fichier "
+                       ".env ; erreur n° 14).")
+    p = ParametresEssais(
+        hote=env.get("COUVERTURE_PG_ESSAIS_HOTE") or "127.0.0.1",
+        port=_port(env, "COUVERTURE_PG_ESSAIS_PORT", "5434"),
+        utilisateur=env.get("COUVERTURE_PG_ESSAIS_UTILISATEUR") or "couverture",
+        base="postgres",
+        mot_de_passe=mot_de_passe,
+        adresse_interdite=(env.get("COUVERTURE_PG_HOTE") or "127.0.0.1", _port(env, "COUVERTURE_PG_PORT", "5433")),
+    )
+    _garde_adresse(p)
+    return p
+
+
 def _authentification_refusee(e: psycopg.OperationalError) -> bool:
     """Le serveur a-t-il refusé l'authentification ? libpq ne donne pas de SQLSTATE pour un échec de connexion : on
     lit le message du serveur (28P01 mot de passe faux ; 28000 droit de connexion absent)."""
@@ -99,15 +179,24 @@ def ouvrir(p: Parametres, delai: int = 5, options: str | None = None) -> psycopg
     réglages passés dans la demande de connexion (`-c nom=valeur`), qui l'emportent sur ceux du rôle et de la base. Un
     refus d'authentification devient AuthentificationRefusee (sa vraie raison, au lieu de « la base tourne-t-elle ? »),
     levée hors du bloc `except` : l'erreur de psycopg, qui porte le mot de passe (`pgconn`), ne lui est pas attachée
-    (ni `__cause__` ni `__context__` ; vérification n° 6, trou 3)."""
+    (ni `__cause__` ni `__context__` ; vérification n° 6, trou 3). Avec des `ParametresEssais`, les deux garde-fous
+    du serveur de test : l'adresse avant la connexion, la marque juste après."""
+    essais = isinstance(p, ParametresEssais)
+    if essais:
+        _garde_adresse(p)
     en_plus = {} if options is None else {"options": options}
     try:
-        return psycopg.connect(host=p.hote, port=p.port, user=p.utilisateur, dbname=p.base, password=p.mot_de_passe,
-                               connect_timeout=delai, **en_plus)
+        cx = psycopg.connect(host=p.hote, port=p.port, user=p.utilisateur, dbname=p.base, password=p.mot_de_passe,
+                             connect_timeout=delai, **en_plus)
     except psycopg.OperationalError as e:
         if not _authentification_refusee(e):
             raise
-    raise AuthentificationRefusee(p.utilisateur)
+        cx = None
+    if cx is None:
+        raise AuthentificationRefusee(p.utilisateur)
+    if essais:
+        _garde_marque(cx, p)
+    return cx
 
 
 # Les cinq contrôles de `ouvrir_lecteur` (bdd/SCHEMA.md, « Contrôle à chaque connexion de lecture »), dans l'ordre :

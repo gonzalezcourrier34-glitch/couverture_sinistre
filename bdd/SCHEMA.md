@@ -1199,8 +1199,10 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 
 | Utilisateur | Droits | Sert à |
 |---|---|---|
-| `couverture` | tous (propriétaire des tables) | `--migrer`, l'écriture par le code de l'application, la création des bases jetables (tests, `--comparer`, tableau de bord) |
+| `couverture` | tous (propriétaire des tables) | `--migrer`, l'écriture par le code de l'application |
 | `lecteur` | **lire seulement** : `SELECT` sur toutes les tables et vues du schéma `public`, présentes et à venir, `migration_appliquee` comprise ; rien d'autre (ni ajout, ni modification, ni suppression, ni `TRUNCATE`, ni création (sauf les objets temporaires de session, si la session lève sa lecture seule, décision 39) ; ni superutilisateur, ni création de base ou de rôle) | toute lecture de la vraie base, sans exception : `pg` sans option, `pg --etat`, la lecture de la vraie base par `pg --comparer` et par le tableau de bord, et tout script de contrôle de Claude |
+
+Les bases jetables (tests, `--comparer`, tableau de bord) sont créées sur le serveur de test, par son propre administrateur.
 
 - **Deux barrières** : les droits, puis la lecture seule par défaut de toute session de `lecteur` (`default_transaction_read_only = on`). Les droits suffisent ; la seconde barrière couvre une erreur dans les droits, sauf une table étrangère montée exprès (limite connue, décision 40).
 - **Le rôle est créé par la migration 011, sans droit de connexion et sans mot de passe** (`NOLOGIN`), seulement s'il n'existe pas encore : un rôle vaut pour tout le serveur, bases jetables comprises. Le droit de connexion et le mot de passe sont donnés par Stéphane, à la main, dans son propre terminal et hors de Claude Code : `ALTER ROLE lecteur LOGIN;` puis `\password lecteur` dans `psql`, qui demande le mot de passe sans l'afficher ni le garder. Le mot de passe est rangé dans `.env` (`COUVERTURE_PG_LECTEUR_MOT_DE_PASSE`). **Aucun mot de passe ne passe par Git.**
@@ -1265,7 +1267,15 @@ Les tables décrites ici sont créées par des **migrations** : des fichiers SQL
 | `010_lecture_close.sql` | `lecture` : colonne `transaction` et son déclencheur ; déclencheurs « ajout permis seulement dans la transaction de la lecture » sur `page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section`, `entree_sommaire`, `renvoi` ; `document` et `reponse_outil` ajoutés aux tables qui ne changent plus (décision 38) | écrite |
 | `011_lecteur.sql` | rôle `lecteur` (sans droit de connexion), lecture seule par défaut ; `SELECT` sur toutes les tables et vues, présentes et à venir (décision 39) | écrite |
 
-**Les tests.** Ceux qui ont besoin de PostgreSQL tournent dans une base jetable, `couverture_test_<aléatoire>`, créée pour chaque test puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe, et en particulier sur `couverture`. Ces tests sont sautés si le serveur ne répond pas, si le mot de passe manque ou si l'utilisateur n'a pas le droit de créer une base. **Ils échouent au lieu d'être sautés si `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` (la CI le met) : une suite verte doit prouver que les tests de base ont tourné.**
+**Les tests.** Ceux qui ont besoin de PostgreSQL tournent sur un **serveur de test séparé**, jamais sur celui de la vraie base (erreur n° 14). Un rôle, un droit sur un paramètre ou sur un espace de stockage vaut en effet pour tout le serveur, et les tests en créent.
+
+- **Le serveur.** C'est le service `base_essais` de `docker-compose.yml`, du profil `essais`, lancé par Stéphane, sur le port `127.0.0.1:5434`. Il utilise la même image que la vraie base et garde ses données en mémoire : chaque démarrage donne un serveur neuf. Il porte la marque `cluster_name = couverture-essais`.
+- **Ses réglages** ont leurs propres noms (`COUVERTURE_PG_ESSAIS_*`). Les tests ne lisent jamais `COUVERTURE_PG_*`.
+- **Deux garde-fous, sans repli.** Avant toute connexion, le code refuse un hôte et un port de test égaux à ceux de la vraie base. Juste après la connexion, avant toute autre commande, il refuse un serveur sans la marque. Limite connue : le premier ne reconnaît que trois noms de cette machine (`127.0.0.1`, `localhost`, `::1`) ; une autre adresse de la même machine n'est arrêtée que par le second (erreur n° 34, décision 40).
+- **Les bases jetables.** Sur ce serveur, chaque test tourne dans une base jetable, `couverture_test_<aléatoire>`, créée pour lui puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe.
+- **`lecteur` sur ce serveur seulement.** Une fixture lui donne le droit de connexion et le mot de passe de test (`COUVERTURE_PG_ESSAIS_LECTEUR_MOT_DE_PASSE`). Ce mot de passe n'est jamais celui du vrai `lecteur`.
+- **Serveur absent.** Les tests de base sont sautés si le serveur de test ne répond pas ou si son mot de passe manque. Jamais la vraie base à la place. **Ils échouent au lieu d'être sautés si `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` (la CI le met) : une suite verte doit prouver que les tests de base ont tourné.**
+- **`pg --comparer` et le tableau de bord** construisent leur base de référence sur ce même serveur et lisent la vraie base comme `lecteur`. La comparaison vérifie aussi que les deux serveurs ont les mêmes versions de PostgreSQL et de pgvector. Si le serveur de test est absent, ils disent que la comparaison n'est pas faite.
 
 ## Inspirations
 

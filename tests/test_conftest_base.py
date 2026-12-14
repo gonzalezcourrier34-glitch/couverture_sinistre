@@ -30,9 +30,10 @@ def test_avec_la_variable_le_test_echoue():
 
 def lancer(dossier: Path, obligatoire: bool) -> str:
     """Un vrai pytest, dans un sous-processus, sur un test qui demande la fixture `base_test` du projet ; le serveur
-    visé est un port où rien n'écoute. Rend le résumé de pytest."""
+    de test visé est un port où rien n'écoute. Rend le résumé de pytest."""
     env = {k: v for k, v in os.environ.items() if not k.startswith("COUVERTURE_")}
-    env.update({"COUVERTURE_PG_MOT_DE_PASSE": "x", "COUVERTURE_PG_HOTE": "127.0.0.1", "COUVERTURE_PG_PORT": "1"})
+    env.update({"COUVERTURE_PG_ESSAIS_MOT_DE_PASSE": "x", "COUVERTURE_PG_ESSAIS_HOTE": "127.0.0.1",
+                "COUVERTURE_PG_ESSAIS_PORT": "1"})
     if obligatoire:
         env[BASE_OBLIGATOIRE] = "1"
     r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", str(dossier)], cwd=dossier,

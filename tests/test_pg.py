@@ -8,14 +8,11 @@ sauté si le mot de passe de `lecteur` manque, si la base ne répond pas ou si p
 échoue au lieu d'être sauté (`conftest.sauter_ou_echouer`).
 """
 
-import os
 
 import psycopg
 import pytest
 
 from couverture import pg
-from conftest import sauter_ou_echouer
-from couverture.config import lire_env
 
 
 def test_valeurs_par_defaut():
@@ -140,21 +137,15 @@ def test_mot_de_passe_absent_de_l_affichage(fabrique, env):
 
 
 @pytest.fixture
-def connexion():
-    """La vraie base, lue comme `lecteur`, ou le test est sauté. Lit `.env` sans modifier l'environnement des autres
-    tests. Jamais de repli sur `couverture`."""
-    env = {**lire_env(".env"), **os.environ}
-    try:
-        p = pg.parametres_lecteur(env)
-    except pg.ErreurPG:
-        sauter_ou_echouer("COUVERTURE_PG_LECTEUR_MOT_DE_PASSE absent", env)
-    try:
-        cx = pg.connecter_lecteur(p, delai=2)
-    except psycopg.OperationalError:
-        sauter_ou_echouer("base PostgreSQL injoignable (docker compose up -d base)", env)
-    except pg.ErreurPG as e:
-        sauter_ou_echouer(str(e), env)
-    with cx:
+def connexion(base_test, lecteur_essais):
+    """Une base jetable migrée du serveur de test (erreur n° 14 : plus la vraie base), lue comme `lecteur` par
+    `connecter_lecteur` et ses contrôles. Jamais de repli sur `couverture`."""
+    from pathlib import Path
+
+    from couverture import migrations as mg
+    with pg.ouvrir(base_test) as c:
+        mg.migrer(c, Path(__file__).resolve().parents[1] / "bdd" / "migrations", rapporter=lambda _: None)
+    with pg.connecter_lecteur(lecteur_essais, delai=2) as cx:
         yield cx
 
 

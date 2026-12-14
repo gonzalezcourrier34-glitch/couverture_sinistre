@@ -8,7 +8,8 @@ Tout le projet (code, identifiants, docs, messages de commit) est en **français
 
 ```bash
 uv sync --extra dev                       # installation (Python 3.12) ; .env depuis .env.example (MISTRAL_API_KEY…)
-uv run pytest -q                          # tests : sans clé ni réseau
+uv run pytest -q                          # tests : sans clé ni réseau ; ceux de base sur le serveur de test, jamais sur la vraie base
+docker compose --profile essais up -d base_essais   # serveur de test séparé (port 5434, données en mémoire) : lancé par Stéphane
 uv run pytest tests/test_jugement.py -q -k <motif>   # un seul fichier / un seul test
 uvx ruff check                            # style (règles et exclusions dans pyproject.toml)
 uv run couverture versions                # garde-fou des consignes (fait aussi par la CI)
@@ -16,7 +17,7 @@ uv run couverture <commande> --help       # ingerer, analyser, regles, rediger, 
 cd frontend && npm install && npm start   # interface Angular sur http://localhost:4220 (l'API doit tourner : uv run couverture api, port 8001)
 ```
 
-La CI (`.github/workflows/`) fait : `uv sync --extra dev --locked`, `uvx ruff@0.16.9 check`, `uv run couverture versions`, `uv run pytest -q`. Les tests qui comparent le moteur Prolog à l'oracle Python (`tests/moteur_reference.py`) sont sautés sans SWI-Prolog (`swipl`) ; ceux qui lisent les PDF de CG sont sautés si les PDF (non versionnés) manquent.
+La CI (`.github/workflows/`) fait : `uv sync --extra dev --locked`, `uvx ruff@0.16.9 check`, `uv run couverture versions`, `uv run pytest -q` ; son service PostgreSQL porte la marque `couverture-essais` et les variables `COUVERTURE_PG_ESSAIS_*`. Les tests qui comparent le moteur Prolog à l'oracle Python (`tests/moteur_reference.py`) sont sautés sans SWI-Prolog (`swipl`) ; ceux qui lisent les PDF de CG sont sautés si les PDF (non versionnés) manquent.
 
 Les commandes `banc`, `juger`, `sens --mesurer --appeler`, `rediger`, `analyser` appellent Mistral et **coûtent** (une passe `juger` : 8 à 9 centimes par cas) : ne pas les lancer sans accord. `juger --rejouer` ne paie que les appels nouveaux. Lancer les bancs l'un après l'autre, jamais en parallèle (les temps mesurés sont faussés).
 
@@ -58,9 +59,9 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 - Ne jamais faire de `git commit` ni de `git push` : proposer les commandes, Stéphane les lance.
 - Ne jamais supprimer de fichier sans accord explicite.
 - Ne jamais démarrer, arrêter, redémarrer ni supprimer un conteneur ou un volume Docker (`docker compose up`, `stop`, `start`, `restart`, `down`, `rm`…) sans demander à Stéphane. Ne jamais lancer `docker compose down -v` ni `docker volume rm` : ces commandes effacent les données.
-- Aucune commande valable pour tout le serveur PostgreSQL (rôles, paramètres, espaces de stockage : `CREATE`/`ALTER`/`DROP ROLE`, `GRANT`/`REVOKE … ON PARAMETER` ou `ON TABLESPACE`, `ALTER SYSTEM`…) sans l'accord de Stéphane : elle touche aussi le serveur de la vraie base (erreur n° 14).
+- Aucune commande valable pour tout le serveur PostgreSQL (rôles, paramètres, espaces de stockage : `CREATE`/`ALTER`/`DROP ROLE`, `GRANT`/`REVOKE … ON PARAMETER` ou `ON TABLESPACE`, `ALTER SYSTEM`…) sans l'accord de Stéphane : elle touche aussi le serveur de la vraie base (erreur n° 14). Le serveur de test en est exempté, seulement pour une connexion qui a passé ses deux garde-fous (adresse différente de la vraie base, marque `couverture-essais`) : il ne porte aucune vraie donnée et il est neuf à chaque démarrage.
 - Ne jamais lancer `couverture pg --migrer` sans demander à Stéphane. Ne jamais modifier une migration déjà appliquée (`bdd/migrations/`) : pour changer une table, écrire une nouvelle migration.
-- Toute lecture de la vraie base, par le code (`pg`, `pg --etat`, `pg --comparer`, tableau de bord) ou par un script de Claude, se connecte comme `lecteur` (`pg.parametres_lecteur()`, lecture seule, `bdd/SCHEMA.md`, décision 39), jamais comme `couverture` ; si son mot de passe manque, on s'arrête, sans repli. Seuls `--migrer` et la création des bases jetables passent par `couverture`. Le mot de passe de `lecteur` n'apparaît jamais : ni à l'écran, ni dans une erreur, ni dans un fichier.
+- Toute lecture de la vraie base, par le code (`pg`, `pg --etat`, `pg --comparer`, tableau de bord) ou par un script de Claude, se connecte comme `lecteur` (`pg.parametres_lecteur()`, lecture seule, `bdd/SCHEMA.md`, décision 39), jamais comme `couverture` ; si son mot de passe manque, on s'arrête, sans repli. Seul `--migrer` passe par `couverture` sur le serveur de la vraie base ; les bases jetables sont créées sur le serveur de test. Le mot de passe de `lecteur` n'apparaît jamais : ni à l'écran, ni dans une erreur, ni dans un fichier.
 - Jamais `pytest -l` (ni `--showlocals`), jamais `dataclasses.asdict()` ni `vars()` sur des paramètres de connexion : ces affichages montreraient un mot de passe (vérification n° 5, constat D).
 - Toujours utiliser uv (`uv add`, `uv run`…), jamais pip.
 - Avant tout appel payant à Mistral : annoncer une estimation du coût et attendre l'accord.

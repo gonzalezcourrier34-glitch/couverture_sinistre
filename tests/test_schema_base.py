@@ -1,34 +1,25 @@
 """`couverture pg --comparer` (schema_base) : la structure d'une base comparée à celle de ses migrations.
 
-Une base jetable de test joue le rôle de la vraie base ; elle est lue comme `lecteur` (`pg.ouvrir_lecteur` et ses
-contrôles, comme la vraie base), et la comparaison crée à son tour sa propre base jetable comme `couverture`. Le mot de
-passe de `lecteur` vient de `.env` ou de l'environnement (la CI le donne) ; sans lui, les tests qui lisent sont sautés,
-ou échouent avec `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1`."""
+Une base jetable du serveur de test joue le rôle de la vraie base ; elle est lue comme `lecteur` (`pg.ouvrir_lecteur`
+et ses contrôles, comme la vraie base), et la comparaison crée à son tour sa propre base jetable sur le même serveur de
+test (erreur n° 14). Le mot de passe de `lecteur` est celui du serveur de test (`lecteur_essais`, conftest) ; sans lui,
+les tests qui lisent sont sautés, ou échouent avec `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1`."""
 
-import dataclasses
-import os
 from pathlib import Path
 
 import psycopg
 import pytest
 
-from conftest import sauter_ou_echouer
 from couverture import migrations as mg
 from couverture import pg, schema_base
-from couverture.config import lire_env
 
 MIGRATIONS = Path(__file__).resolve().parents[1] / "bdd" / "migrations"
 
 
 @pytest.fixture
-def lecture(base_test):
-    """Les paramètres de `lecteur` pour la base jetable `base_test`."""
-    env = {**lire_env(".env"), **os.environ}
-    try:
-        p = pg.parametres_lecteur(env)
-    except pg.ErreurPG as e:
-        sauter_ou_echouer(str(e), env)
-    return dataclasses.replace(p, base=base_test.base)
+def lecture(lecteur_essais):
+    """Les paramètres de `lecteur` pour la base jetable `base_test` (serveur de test)."""
+    return lecteur_essais
 
 
 def migrer_jusqu_a(p, dernier: int, tmp_path) -> None:
@@ -128,19 +119,26 @@ def test_couverture_refuse_a_la_porte_de_la_lecture(base_test, tmp_path):
 
 
 @pytest.mark.parametrize("ecriture", [
-    pg.Parametres("127.0.0.1", 5433, "couverture", "autre", "x"),
-    pg.Parametres("127.0.0.1", 5440, "couverture", "couverture", "x"),
-    pg.Parametres("ailleurs", 5433, "couverture", "couverture", "x"),
+    pg.Parametres("127.0.0.1", 5433, "couverture", "couverture", "x"),   # le serveur de la vraie base
+    pg.Parametres("127.0.0.1", 5434, "couverture", "postgres", "x"),     # la bonne adresse, sans les garde-fous
 ])
-def test_lecture_et_ecriture_doivent_viser_la_meme_base(ecriture, monkeypatch):
-    """La base lue (comme `lecteur`) et la base jetable (créée comme `couverture`) sont sur le même serveur : des
-    paramètres qui visent un autre serveur ou une autre base sont refusés avant toute connexion."""
+def test_la_base_jetable_ne_va_que_sur_le_serveur_de_test(ecriture, monkeypatch):
+    """La base jetable est créée sur le serveur de test (`pg.ParametresEssais`, ses deux garde-fous ; erreur n° 14) :
+    des paramètres ordinaires, même à la bonne adresse, sont refusés avant toute connexion."""
     def interdit(*_, **__):
         raise AssertionError("aucune connexion ne doit être tentée")
-    monkeypatch.setattr(pg, "ouvrir", interdit)
+    monkeypatch.setattr(pg.psycopg, "connect", interdit)
     lecture = pg.Parametres("127.0.0.1", 5433, "lecteur", "couverture", "y")
-    with pytest.raises(pg.ErreurPG, match="même serveur et la même base"):
+    with pytest.raises(pg.ErreurPG, match="^refus : la base jetable de la comparaison se crée sur le serveur de test"):
         schema_base.comparer(lecture, ecriture, MIGRATIONS)
+
+
+def test_version_du_serveur_comparee():
+    """Les deux serveurs viennent de la même image : une autre version de PostgreSQL est un écart."""
+    vraie = {"version du serveur": {"PostgreSQL": "180001"}}
+    assert schema_base.ecarts(vraie, {"version du serveur": {"PostgreSQL": "180002"}}) == [
+        "version du serveur PostgreSQL : « 180001 » dans la vraie base, « 180002 » attendu"]
+    assert schema_base.ecarts(vraie, vraie) == []
 
 
 def test_base_jetable_effacee_meme_en_cas_d_echec(base_test, lecture, tmp_path, monkeypatch):

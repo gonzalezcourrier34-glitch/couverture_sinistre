@@ -3,6 +3,7 @@
 #   API     : http://localhost:8021/docs   (clé COUVERTURE_API_KEY, en-tête x-api-key)
 #   Grafana : http://localhost:3011        (admin / GRAFANA_ADMIN_PASSWORD)
 #   Base    : 127.0.0.1:5433               (PostgreSQL + pgvector, utilisateur et base « couverture »)
+#   Essais  : 127.0.0.1:5434               (serveur de test séparé, profil « essais », données en mémoire)
 # Ports choisis pour ne pas gêner SortirIA (3001, 8010) s'il tourne en même temps ;
 # 5433 pour ne pas gêner un PostgreSQL local sur 5432.
 # Les clés (MISTRAL_API_KEY, COUVERTURE_API_KEY), GRAFANA_ADMIN_PASSWORD et COUVERTURE_PG_MOT_DE_PASSE
@@ -47,6 +48,32 @@ services:
       - "127.0.0.1:5433:5432"   # local seulement : la base n'est pas joignable depuis le réseau
     volumes:
       - pgdata:/var/lib/postgresql   # PostgreSQL 18 : le volume se monte ici, plus sur .../data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U couverture -d couverture"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  # Serveur de test séparé (erreur n° 14 ; bdd/SCHEMA.md, « Les tests ») : les tests, `pg --comparer` et le tableau de
+  # bord y créent leurs bases jetables et leurs rôles d'essai, jamais sur le serveur de la vraie base. Lancé à part :
+  #   docker compose --profile essais up -d base_essais
+  # Même image que `base` ; données en mémoire (tmpfs) : chaque démarrage donne un serveur neuf, rien n'est gardé.
+  # La marque `cluster_name` est vérifiée par le code à chaque connexion (pg.MARQUE_ESSAIS).
+  base_essais:
+    image: pgvector/pgvector:0.8.7-pg18-trixie
+    container_name: couverture_base_essais
+    profiles: ["essais"]
+    command: ["postgres", "-c", "cluster_name=couverture-essais"]
+    environment:
+      POSTGRES_USER: couverture
+      POSTGRES_DB: couverture
+      # `:-` et non `:?` : une variable manquante ne doit pas bloquer les autres services ; sans elle, l'image refuse
+      # de démarrer ce serveur (« superuser password is not specified »).
+      POSTGRES_PASSWORD: ${COUVERTURE_PG_ESSAIS_MOT_DE_PASSE:-}
+    ports:
+      - "127.0.0.1:5434:5432"   # local seulement
+    tmpfs:
+      - /var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U couverture -d couverture"]
       interval: 10s

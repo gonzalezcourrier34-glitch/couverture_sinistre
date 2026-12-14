@@ -7,8 +7,10 @@ migrations ; à jour, elle est donc conforme à SCHEMA.md (par le test ci-dessus
 
 - La vraie base n'est que **lue**, comme `lecteur` (`pg.ouvrir_lecteur` : session en lecture seule dès l'ouverture,
   aucun droit d'écriture, contrôlés avant toute lecture).
-- La base jetable (`couverture_comparaison_<aléatoire>`) est créée sur le même serveur, puis effacée, même en cas
-  d'échec.
+- La base jetable (`couverture_comparaison_<aléatoire>`) est créée sur le **serveur de test séparé**
+  (`pg.parametres_essais`, ses deux garde-fous ; erreur n° 14), jamais sur celui de la vraie base, puis effacée,
+  même en cas d'échec. Les deux serveurs viennent de la même image : la version de PostgreSQL est comparée, celle de
+  pgvector aussi (avec les extensions).
 - On compare la **structure**, jamais les données : extensions, tables et colonnes, contraintes, index, vues,
   fonctions et déclencheurs, types. Les objets créés par une extension (pgvector) ne sont pas comparés un par un :
   l'extension et sa version suffisent.
@@ -32,6 +34,7 @@ PREFIXE_JETABLE = "couverture_comparaison_"
 # Ce qu'on relève de la structure : nom de la sorte d'objet → requête qui rend (clé, définition).
 _PAS_D_EXTENSION = "NOT EXISTS (SELECT 1 FROM pg_depend d WHERE d.objid = {oid} AND d.deptype = 'e')"
 REQUETES = {
+    "version du serveur": "SELECT 'PostgreSQL', current_setting('server_version_num')",
     "extension": "SELECT extname, extversion FROM pg_extension",
     "colonne": """
         SELECT table_name || '.' || column_name,
@@ -99,7 +102,7 @@ def ecarts(vraie: dict[str, dict[str, str]], attendue: dict[str, dict[str, str]]
 
 
 def _structure_jetable(p: pg.Parametres, appliquees: list[mg.Migration]) -> dict[str, dict[str, str]]:
-    """Crée une base jetable sur le même serveur, y applique `appliquees`, relève sa structure, puis l'efface."""
+    """Crée une base jetable sur le serveur de test, y applique `appliquees`, relève sa structure, puis l'efface."""
     nom = PREFIXE_JETABLE + secrets.token_hex(4)
     if nom == p.base:
         raise pg.ErreurPG(f"refus : la base jetable porterait le nom de la vraie base ({nom})")
@@ -124,11 +127,12 @@ def _structure_jetable(p: pg.Parametres, appliquees: list[mg.Migration]) -> dict
 def comparer(lecture: pg.Parametres, ecriture: pg.Parametres, dossier: str | Path = mg.DOSSIER) -> Comparaison:
     """Compare la structure de la base à celle d'une base jetable qui a reçu les mêmes migrations. La base est lue
     avec `lecture` (`lecteur`, décision 39), par `pg.ouvrir_lecteur` et ses contrôles ; la base jetable est créée et
-    effacée avec `ecriture` (`couverture`). N'écrit rien dans la base lue. Si le dossier et la table de suivi ne
-    concordent pas (migration appliquée modifiée…), ne compare rien et rend les problèmes."""
-    if (lecture.hote, lecture.port, lecture.base) != (ecriture.hote, ecriture.port, ecriture.base):
-        raise pg.ErreurPG("refus : les paramètres de lecture et d'écriture ne visent pas le même serveur et la même "
-                          "base")
+    effacée avec `ecriture`, l'administrateur du serveur de test (`pg.parametres_essais`). N'écrit rien dans la base
+    lue. Si le dossier et la table de suivi ne concordent pas (migration appliquée modifiée…), ne compare rien et rend
+    les problèmes."""
+    if not isinstance(ecriture, pg.ParametresEssais):
+        raise pg.ErreurPG("refus : la base jetable de la comparaison se crée sur le serveur de test "
+                          "(pg.parametres_essais), jamais sur le serveur de la vraie base (erreur n° 14)")
     fichiers = mg.lister(dossier)
     with pg.ouvrir_lecteur(lecture) as cx:
         etat = mg.comparer(fichiers, mg.lire_appliquees(cx))

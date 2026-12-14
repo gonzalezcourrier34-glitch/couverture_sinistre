@@ -1,16 +1,15 @@
 """Vraie connexion comme `lecteur` (bdd/SCHEMA.md, décision 39), sur une base jetable `couverture_test_…`.
 
 Les tests de `test_bdd_011.py` passent à `lecteur` par `SET ROLE`, qui n'applique pas la lecture seule du rôle : ils
-ne prouvent que les droits. Celui-ci se connecte avec le mot de passe de `lecteur` (`.env` ou environnement ; la CI le
-donne à son serveur jetable) et prouve les deux barrières, chacune seule. Sans ce mot de passe, il est sauté, ou
-échoue avec `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` ; jamais de repli sur `couverture`. La vraie base n'est jamais
-ouverte : seulement la base jetable de `base_test`.
+ne prouvent que les droits. Celui-ci se connecte comme `lecteur`, sur le serveur de test séparé, avec le mot de passe
+de test (`lecteur_essais`, conftest ; jamais celui du vrai `lecteur`) et prouve les deux barrières, chacune seule. Sans
+ce mot de passe, il est sauté, ou échoue avec `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` ; jamais de repli sur
+`couverture`. Le serveur de la vraie base n'est jamais ouvert : seulement la base jetable de `base_test`.
 
 Les contrôles de `pg.ouvrir_lecteur` sont prouvés sur des rôles jetables `essai_lecteur_…` (un défaut chacun), créés
 puis effacés par `couverture` : le vrai `lecteur` n'est jamais modifié."""
 
 import dataclasses
-import os
 import re
 import secrets
 import traceback
@@ -18,28 +17,21 @@ import traceback
 import psycopg
 import pytest
 
-from conftest import sauter_ou_echouer
 from couverture import migrations as mg
 from couverture import pg
-from couverture.config import lire_env
 from test_bdd_001 import document
 from test_bdd_schema import MIGRATIONS
 
 
 @pytest.fixture
-def lecteur(base_test):
+def lecteur(base_test, lecteur_essais):
     """Une base jetable migrée, avec un document fictif écrit par `couverture` ; rend une vraie connexion de
-    `lecteur` à cette base."""
-    env = {**lire_env(".env"), **os.environ}
-    try:
-        p = pg.parametres_lecteur(env)
-    except pg.ErreurPG as e:
-        sauter_ou_echouer(str(e), env)
+    `lecteur` à cette base (serveur de test, `lecteur_essais`)."""
     with pg.ouvrir(base_test) as c:
         mg.migrer(c, MIGRATIONS, rapporter=lambda _: None)
         c.autocommit = True
         document(c)
-    with pg.ouvrir(dataclasses.replace(p, base=base_test.base)) as lx:
+    with pg.ouvrir(lecteur_essais) as lx:
         lx.autocommit = True
         yield lx
 
@@ -69,10 +61,10 @@ def test_ecrire_est_refuse_par_chacune_des_deux_barrieres(lecteur):
 
 # --- les contrôles de pg.ouvrir_lecteur (vérifications n° 5 à 7 ; critères I1 à I15) ---------------------------------
 
-def test_le_vrai_lecteur_passe_les_cinq_controles(lecteur, base_test):
+def test_le_vrai_lecteur_passe_les_cinq_controles(lecteur, lecteur_essais):
     """I1 : `lecteur` tel que l'ont fait 011 et Stéphane : `ouvrir_lecteur` l'accepte et rend une session en lecture
     seule."""
-    p = dataclasses.replace(pg.parametres_lecteur({**lire_env(".env"), **os.environ}), base=base_test.base)
+    p = lecteur_essais
     with pg.ouvrir_lecteur(p) as cx:
         assert cx.execute("SELECT session_user, current_setting('transaction_read_only')").fetchone() == \
             ("lecteur", "on")
@@ -90,11 +82,11 @@ OBJETS_TEMPORAIRES = [
 
 
 @pytest.mark.parametrize("validee", [True, False], ids=["validés", "transaction ouverte"])
-def test_objets_temporaires_d_une_autre_session_de_lecteur_ne_font_pas_refuser(lecteur, base_test, validee):
+def test_objets_temporaires_d_une_autre_session_de_lecteur_ne_font_pas_refuser(lecteur, lecteur_essais, validee):
     """I2 : une autre session de `lecteur` lève sa lecture seule (décision 39) et crée des objets temporaires, dont il
     est propriétaire ; une nouvelle connexion par `ouvrir_lecteur` est acceptée. Témoin : ces objets existent bien,
     possédés par `lecteur` (sans les exceptions, les contrôles 3 et 4 refuseraient)."""
-    p = dataclasses.replace(pg.parametres_lecteur({**lire_env(".env"), **os.environ}), base=base_test.base)
+    p = lecteur_essais
     lecteur.execute("SET default_transaction_read_only = off")
     if not validee:
         lecteur.autocommit = False
@@ -281,8 +273,11 @@ def _refuse(role_d_essai, monkeypatch, cas):
 ])
 def test_chaque_controle_refuse_seul(role_d_essai, monkeypatch, cas, raison, controle):
     """I5 à I10 : un seul défaut à la fois ; le refus nomme le contrôle, le droit (mot de PostgreSQL) et l'objet, mot
-    pour mot, et la connexion est fermée sans autre requête."""
+    pour mot, et la connexion est fermée sans autre requête. Sur le serveur de test, la première commande est sa
+    marque (garde-fou de `pg.ParametresEssais`, erreur n° 14), lue avant les contrôles."""
     p, message, requetes, ouvertes = _refuse(role_d_essai, monkeypatch, cas)
+    assert isinstance(p, pg.ParametresEssais) and requetes[0] == "SHOW cluster_name"
+    requetes = requetes[1:]
     raison = raison.format(base=p.base)
     assert message == (f"refus de lire comme « {p.utilisateur} » : {raison} ; une lecture de la vraie base passe "
                        "par un utilisateur qui ne peut que lire (décision 39).")
