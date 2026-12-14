@@ -112,9 +112,9 @@ def test_couverture_refuse_a_la_porte_de_la_lecture(base_test, tmp_path):
     migrer_jusqu_a(base_test, 999, tmp_path)
     with pytest.raises(pg.ErreurPG) as e:
         schema_base.comparer(base_test, base_test, MIGRATIONS)
-    assert str(e.value) == (f"refus de lire comme « {base_test.utilisateur} » : la session n'est pas en lecture seule "
-                            "dès l'ouverture (default_transaction_read_only = off) ; une lecture de la vraie base passe "
-                            "par un utilisateur qui ne peut que lire (décision 39).")
+    assert str(e.value) == (f"refus de lire comme « {base_test.utilisateur} » : ses réglages ne sont pas ceux de la "
+                            "migration 011 : absent : default_transaction_read_only=on (toutes les bases) ; une lecture "
+                            "de la vraie base passe par un utilisateur qui ne peut que lire (décision 39).")
     assert bases_jetables_restantes(base_test) == []
 
 

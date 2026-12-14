@@ -49,7 +49,7 @@ les compte.
 | 10 déc. 2026 | Migration 010 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 3) |
 | 11 déc. 2026 | Migration 011 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 4) |
 | 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérifications n° 5 à 8 faites ; la correction de N1 (n° 8 : chemin de recherche fixé, fonctions qualifiées) n'a pas de vérification indépendante : Stéphane a décidé que les témoins I16 à I18 et la CI suffisent | vérifié (n° 5 à 8) ; correction de N1 exemptée par Stéphane : reproduite par les témoins I16 à I18 (refusée avec le nouveau code, acceptée avec l'ancien), et vérifiée par la CI |
-| 11 déc. 2026 | Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5) | migration | en préparation ; vérification à faire avant `--migrer` | à vérifier |
+| 11 déc. 2026 | Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5) | migration | écrite le 14 déc. 2026, avec le contrôle des réglages (`pg.py`) et les droits des cinq fonctions dans `pg --comparer` (critères M1 à M6, `tests/test_bdd_012.py`) ; vérification n° 10 à faire avant `--migrer`. Portée : création d'un grand objet après 000 à 012 (fonctions SQL et fastpath) ; `pg_logical_emit_message` ; écriture dans un grand objet existant (`lo_put`, `lowrite`, `lo_truncate`) ; valeur de `lo_compat_privileges` relevée sur le serveur jetable du vérificateur ; contrôle des réglages ; toute autre voie d'écriture sans administrateur | à vérifier |
 | 14 déc. 2026 | Erreur n° 14 corrigée : serveur de test séparé (`base_essais`, port 5434, marque `couverture-essais`) ; tests, `pg --comparer` et tableau de bord n'y créent plus rien sur le serveur de la vraie base ; deux garde-fous (critères S1 à S6) | erreur corrigée, règle d'architecture | Stéphane a demandé une vérification légère, limitée à S2 (adresse de la vraie base refusée avant toute connexion) et S3 (serveur sans la marque refusé juste après) | vérifié (n° 9) ; corrections V1 à V10 exemptées par Stéphane : chacune a son témoin (échec avec le code de `dd40b7f`) ; erreur fermée après la CI #237 verte (commit `7368163`) |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
@@ -567,6 +567,18 @@ connues ; pas de vérification n° 9, les témoins et la CI suffisent ; l'erreur
 (critères I16 à I18 écrits avant le code, validés par Stéphane) : commit `30b2f0c`. Les témoins des pièges échouent avec
 le `pg.py` de `cd4de1f` (le contrôle accepte) et passent avec la correction ; `couverture pg` comme `lecteur` sur la
 vraie base : « Connexion OK » ; 1273 tests.
+
+**Note du 14 déc. 2026 (migration 012)** : le cas « chemin de recherche du rôle » du témoin I18 a changé. Avec le
+contrôle des réglages de la 012 (sixième contrôle, passé en premier), un rôle qui a un réglage `search_path` est refusé
+à la porte, en nommant ce réglage ; il n'est donc plus accepté. Le test
+`test_piege_du_role_refuse_par_les_reglages_sans_se_declencher` prouve maintenant (1) ce refus, par le contrôle des
+réglages, qui nomme `search_path`, et (2) que le piège ne s'est pas déclenché : les contrôles ont tourné sous le chemin
+fixé par le code, et une fausse `unnest` dans `public` n'a pas caché les réglages (témoin : dans une session ordinaire
+du rôle, la même requête sans `pg_catalog.` ne voit aucun réglage). Il échoue si le chemin n'est plus fixé par le code
+(le chemin relevé est celui du piège), et si de plus `unnest` n'est plus qualifiée (le refus dit « absent :
+default_transaction_read_only=on », sans `search_path`) ; la seule perte de la qualification, sous le chemin fixé, est
+vue par `test_fonctions_du_controle_qualifiees`. Le cas « chemin de recherche de la base » est inchangé : le rôle est
+accepté, sous le chemin fixé par le code. Voir la migration 012 (`bdd/SCHEMA.md`, « Les utilisateurs de la base »).
 
 ## N° 9 : erreur n° 14, serveur de test séparé, garde-fous S2 et S3 (14 déc. 2026)
 

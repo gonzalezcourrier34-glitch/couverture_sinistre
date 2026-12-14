@@ -1,14 +1,14 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-14 18:49, code `af2668a + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-14 20:33, code `304ceb7 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
-Relevé du 2026-12-14T17:52, code `70929c1 + modifications`.
+Relevé du 2026-12-14T20:33, code `304ceb7 + modifications`.
 
 | Réussis | Échoués | Sautés | Durée | Couverture des lignes |
 |---|---|---|---|---|
-| 1332 | 0 | 0 | 15 min 32 s | 87.9 % |
+| 1416 | 0 | 0 | 16 min 30 s | 87.9 % |
 
 Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.5 %, `config` 100.0 %, `consignes` 68.4 %, `contrat` 91.1 %, `document` 99.3 %, `llm` 86.0 %, `mesure` 91.9 %, `migrations` 100.0 %, `models` 100.0 %, `pg` 100.0 %, `progression` 51.0 %, `redaction` 91.8 %, `schema_base` 98.6 %, `tableau` 93.1 %, `texte` 100.0 %.
 
@@ -19,7 +19,7 @@ Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.5 %, `config` 1
 | Versions des consignes | ok |  |
 | Versions des règles de lecture | ok |  |
 | Architecture (imports) | ok |  |
-| Base PostgreSQL conforme à ses migrations | ok | migrations jusqu'à 011, aucune en attente |
+| Base PostgreSQL conforme à ses migrations | ok | migrations jusqu'à 011, 1 en attente |
 
 ## Mesures
 
@@ -42,7 +42,7 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 | Rubrique | Ouvertes | dont haute | dont moyenne | dont basse | Corrigées |
 |---|---|---|---|---|---|
-| Refonte | 24 | 2 | 0 | 22 | 3 |
+| Refonte | 27 | 2 | 0 | 25 | 3 |
 | Mesure | 3 | 2 | 1 | 0 | 0 |
 | v4 | 7 | 5 | 1 | 1 | 0 |
 

@@ -62,6 +62,22 @@ REQUETES = {
                                    FROM pg_enum e WHERE e.enumtypid = t.oid), '')
         FROM pg_type t JOIN pg_namespace n ON n.oid = t.typnamespace
         WHERE n.nspname = 'public' AND t.typtype IN ('e', 'd') AND {_PAS_D_EXTENSION.format(oid='t.oid')}""",
+    # Les droits d'exécution des fonctions du catalogue que ferme la migration 012, et d'elles seules (les autres droits
+    # ne sont pas encore comparés). Le propriétaire est nommé « propriétaire » : ce n'est pas le même rôle sur les deux
+    # serveurs.
+    "droit d'exécution": f"""
+        SELECT p.oid::regprocedure::text,
+               coalesce((SELECT string_agg(qui, ', ' ORDER BY qui)
+                         FROM (SELECT CASE WHEN a.grantee = 0 THEN 'PUBLIC'
+                                           WHEN a.grantee = p.proowner THEN 'propriétaire'
+                                           ELSE a.grantee::regrole::text END AS qui
+                               FROM aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a
+                               WHERE a.privilege_type = 'EXECUTE') x), 'personne')
+        FROM pg_proc p
+        WHERE p.oid::regprocedure::text IN ({", ".join(f"'{f}'" for f in (
+            "lo_create(oid)", "lo_creat(integer)", "lo_from_bytea(oid,bytea)",
+            "pg_logical_emit_message(boolean,text,text,boolean)",
+            "pg_logical_emit_message(boolean,text,bytea,boolean)"))})""",
 }
 
 

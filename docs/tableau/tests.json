@@ -1,11 +1,11 @@
 {
-  "date": "2026-12-14T17:52",
-  "code": "70929c1 + modifications",
+  "date": "2026-12-14T20:33",
+  "code": "304ceb7 + modifications",
   "tests": {
-    "reussis": 1332,
+    "reussis": 1416,
     "echoues": 0,
     "sautes": 0,
-    "duree_s": 932
+    "duree_s": 990
   },
   "couverture": {
     "total": 87.9,

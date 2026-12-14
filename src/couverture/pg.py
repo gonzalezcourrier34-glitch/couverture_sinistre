@@ -349,7 +349,27 @@ _ROLES_PARENTS = f"""
     SELECT coalesce(pg_catalog.string_agg(r.rolname, ', ' ORDER BY r.rolname), '')
     FROM pg_auth_members m JOIN pg_roles r ON r.oid = m.roleid
     WHERE m.member = {_MOI}"""
+# Contrôle des réglages (migration 012) : les réglages du rôle, pour toutes les bases et pour chaque base, celles du
+# serveur comprises (la table est commune), sont exactement ceux de la 011. Tout rôle peut changer ses propres réglages
+# sans aucun droit (vérification n° 5, constat C) : seul ce contrôle le voit. Il passe avant celui de la lecture seule,
+# pour nommer le réglage qui la lève.
+REGLAGE_DE_LA_011 = "default_transaction_read_only=on"
+_REGLAGES = f"""
+    WITH miens AS (SELECT s.setdatabase, reglage
+                   FROM pg_db_role_setting s, pg_catalog.unnest(s.setconfig) AS reglage
+                   WHERE s.setrole = {_MOI})
+    SELECT coalesce(pg_catalog.string_agg(x, ', ' ORDER BY x), '')
+    FROM (SELECT m.reglage || CASE WHEN m.setdatabase = 0 THEN ' (toutes les bases)'
+                                   ELSE ' (base ' || coalesce(d.datname, m.setdatabase::text) || ')' END AS x
+          FROM miens m LEFT JOIN pg_database d ON d.oid = m.setdatabase
+          WHERE m.setdatabase <> 0 OR m.reglage <> '{REGLAGE_DE_LA_011}'
+          UNION ALL
+          SELECT 'absent : {REGLAGE_DE_LA_011} (toutes les bases)'
+          FROM (SELECT pg_catalog.count(*) AS n FROM miens
+                WHERE setdatabase = 0 AND reglage = '{REGLAGE_DE_LA_011}') c
+          WHERE c.n = 0) y"""
 CONTROLES_LECTEUR = (
+    (_REGLAGES, "", "ses réglages ne sont pas ceux de la migration 011 : {}"),
     ("SHOW default_transaction_read_only", "on",
      "la session n'est pas en lecture seule dès l'ouverture (default_transaction_read_only = {})"),
     (_ATTRIBUTS, "", "il a un attribut de rôle non permis : {}"),
@@ -360,7 +380,7 @@ CONTROLES_LECTEUR = (
 
 
 def ouvrir_lecteur(p: Parametres, delai: int = 5) -> psycopg.Connection:
-    """Connexion de lecture de la vraie base (décision 39), après les cinq contrôles de `CONTROLES_LECTEUR`, faits
+    """Connexion de lecture de la vraie base (décision 39), après les six contrôles de `CONTROLES_LECTEUR`, faits
     avant toute autre commande, sous le chemin de recherche `CHEMIN_DU_CONTROLE` donné dans la demande de connexion :
     sinon, ferme la connexion sans autre requête et lève ErreurPG en nommant le contrôle. Si tous passent, la session
     est en plus mise en lecture seule par elle-même, et reçoit le chemin `CHEMIN_DE_LECTURE`. Rend une connexion en

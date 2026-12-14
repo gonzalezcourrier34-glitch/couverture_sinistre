@@ -128,66 +128,66 @@ PIEGES = {"chemin de recherche du rôle": "ALTER ROLE {nom} SET search_path = " 
 # Un défaut à la fois : nom → (préparation, droits donnés au rôle `{nom}` sur la base `{base}`, refus attendu,
 # rang du contrôle qui refuse, témoin : écritures que ce défaut permet vraiment, ou None).
 DEFAUTS = {
-    **{f"attribut {a}": ([], [f"ALTER ROLE {{nom}} {a}"], f"il a un attribut de rôle non permis : {a}", 1, None)
+    **{f"attribut {a}": ([], [f"ALTER ROLE {{nom}} {a}"], f"il a un attribut de rôle non permis : {a}", 2, None)
        for a in ("SUPERUSER", "CREATEDB", "CREATEROLE", "REPLICATION", "BYPASSRLS")},
     **{f"{d} sur une table": ([], [f"GRANT {d} ON document TO {{nom}}"],
-                              f"il a un droit non permis : {d} sur la table public.document", 2, None)
+                              f"il a un droit non permis : {d} sur la table public.document", 3, None)
        for d in ("INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN")},
     "TRIGGER sur une table, à PUBLIC": ([], ["GRANT TRIGGER ON document TO PUBLIC"],
-                                        "il a un droit non permis : TRIGGER sur la table public.document", 2,
+                                        "il a un droit non permis : TRIGGER sur la table public.document", 3,
                                         TEMP_TRIGGER + ["CREATE TRIGGER essai BEFORE INSERT ON document FOR EACH ROW "
                                                         "EXECUTE FUNCTION pg_temp.essai()"]),
     "INSERT hors de public": ([], [f"GRANT INSERT ON {H}.t TO {{nom}}"],
-                              f"il a un droit non permis : INSERT sur la table {H}.t", 2,
+                              f"il a un droit non permis : INSERT sur la table {H}.t", 3,
                               [f"INSERT INTO {H}.t VALUES (1)"]),
     "TRIGGER hors de public": ([], [f"GRANT TRIGGER ON {H}.t TO {{nom}}"],
-                               f"il a un droit non permis : TRIGGER sur la table {H}.t", 2,
+                               f"il a un droit non permis : TRIGGER sur la table {H}.t", 3,
                                TEMP_TRIGGER + [f"CREATE TRIGGER essai BEFORE INSERT ON {H}.t FOR EACH ROW "
                                                "EXECUTE FUNCTION pg_temp.essai()"]),
     **{f"{d} sur une vue": (VUE, [f"GRANT {d} ON {H}.v TO {{nom}}"], f"il a un droit non permis : {d} sur la vue {H}.v",
-                            2, None) for d in ("INSERT", "TRIGGER", "MAINTAIN")},
+                            3, None) for d in ("INSERT", "TRIGGER", "MAINTAIN")},
     **{f"{d} sur une vue matérialisée": (VUE_MAT, [f"GRANT {d} ON {H}.m TO {{nom}}"],
-                                         f"il a un droit non permis : {d} sur la vue matérialisée {H}.m", 2, None)
+                                         f"il a un droit non permis : {d} sur la vue matérialisée {H}.m", 3, None)
        for d in ("TRIGGER", "MAINTAIN")},
     "MAINTAIN sur une vue matérialisée, témoin": (VUE_MAT, [f"GRANT MAINTAIN ON {H}.m TO {{nom}}"],
                                                   f"il a un droit non permis : MAINTAIN sur la vue matérialisée {H}.m",
-                                                  2, [f"REFRESH MATERIALIZED VIEW {H}.m WITH NO DATA"]),
+                                                  3, [f"REFRESH MATERIALIZED VIEW {H}.m WITH NO DATA"]),
     **{f"{d} sur une colonne": ([], [f"GRANT {d} (nom) ON migration_appliquee TO {{nom}}"],
-                                f"il a un droit non permis : {d} sur la colonne public.migration_appliquee.nom", 2,
+                                f"il a un droit non permis : {d} sur la colonne public.migration_appliquee.nom", 3,
                                 ["UPDATE migration_appliquee SET nom = nom WHERE numero = 0"] if d == "UPDATE" else None)
        for d in ("INSERT", "UPDATE", "REFERENCES")},
     **{f"{d} sur une séquence": ([], [f"GRANT {d} ON SEQUENCE {SEQUENCE} TO {{nom}}"],
-                                 f"il a un droit non permis : {d} sur la séquence {SEQUENCE}", 2,
+                                 f"il a un droit non permis : {d} sur la séquence {SEQUENCE}", 3,
                                  [f"SELECT nextval('{SEQUENCE}')" if d == "USAGE" else f"SELECT setval('{SEQUENCE}', 1000)"])
        for d in ("USAGE", "UPDATE")},
     "CREATE sur un schéma": ([], [f"GRANT CREATE ON SCHEMA {H} TO {{nom}}"],
-                             f"il a un droit non permis : CREATE sur le schéma {H}", 2,
+                             f"il a un droit non permis : CREATE sur le schéma {H}", 3,
                              [f"CREATE TABLE {H}.nouvelle (x int)"]),
     "CREATE sur la base": ([], ["GRANT CREATE ON DATABASE \"{base}\" TO {nom}"],
-                           "il a un droit non permis : CREATE sur la base {base}", 2, ["CREATE SCHEMA essai_nouveau"]),
+                           "il a un droit non permis : CREATE sur la base {base}", 3, ["CREATE SCHEMA essai_nouveau"]),
     "CREATE sur un espace de stockage": ([], ["GRANT CREATE ON TABLESPACE pg_default TO {nom}"],
-                                         "il a un droit non permis : CREATE sur l'espace de stockage pg_default", 2,
+                                         "il a un droit non permis : CREATE sur l'espace de stockage pg_default", 3,
                                          None),
     "USAGE sur une enveloppe de données étrangères": (
         FDW, ["GRANT USAGE ON FOREIGN DATA WRAPPER essai_fdw TO {nom}"],
-        "il a un droit non permis : USAGE sur l'enveloppe de données étrangères essai_fdw", 2, None),
+        "il a un droit non permis : USAGE sur l'enveloppe de données étrangères essai_fdw", 3, None),
     "USAGE sur un serveur étranger": (SERVEUR, ["GRANT USAGE ON FOREIGN SERVER essai_srv TO {nom}"],
-                                      "il a un droit non permis : USAGE sur le serveur étranger essai_srv", 2, None),
+                                      "il a un droit non permis : USAGE sur le serveur étranger essai_srv", 3, None),
     "SET sur un paramètre": ([], ["GRANT SET ON PARAMETER session_replication_role TO {nom}"],
-                             "il a un droit non permis : SET sur le paramètre session_replication_role", 2, None),
+                             "il a un droit non permis : SET sur le paramètre session_replication_role", 3, None),
     "SELECT sur un grand objet": (GRAND_OBJET, ["GRANT SELECT ON LARGE OBJECT 424242 TO {nom}"],
-                                  "il a un droit non permis : SELECT sur le grand objet 424242", 2, None),
+                                  "il a un droit non permis : SELECT sur le grand objet 424242", 3, None),
     "fonction SECURITY DEFINER": (DEFINER, [],
                                   f"il a un droit non permis : EXECUTE (SECURITY DEFINER) sur la fonction {H}.ecrit()",
-                                  2, [f"SELECT {H}.ecrit()"]),
+                                  3, [f"SELECT {H}.ecrit()"]),
     "propriétaire d'une fonction": (FONCTION, [f"ALTER FUNCTION {H}.f() OWNER TO {{nom}}"],
-                                    f"il est propriétaire de : la fonction {H}.f()", 3, None),
+                                    f"il est propriétaire de : la fonction {H}.f()", 4, None),
     "propriétaire d'un type": (TYPE, [f"ALTER TYPE {H}.couleur OWNER TO {{nom}}"],
-                               f"il est propriétaire de : le type {H}.couleur", 3, None),
-    "membre d'un rôle": ([], ["GRANT pg_read_all_data TO {nom}"], "il est membre d'un rôle : pg_read_all_data", 4,
+                               f"il est propriétaire de : le type {H}.couleur", 4, None),
+    "membre d'un rôle": ([], ["GRANT pg_read_all_data TO {nom}"], "il est membre d'un rôle : pg_read_all_data", 5,
                          None),
     **{piege: (FAUSSE_ACLEXPLODE, [reglage, f"GRANT INSERT ON {H}.t TO {{nom}}"],
-               f"il a un droit non permis : INSERT sur la table {H}.t", 2, [f"INSERT INTO {H}.t VALUES (1)"])
+               f"il a un droit non permis : INSERT sur la table {H}.t", 3, [f"INSERT INTO {H}.t VALUES (1)"])
        for piege, reglage in PIEGES.items()},
 }
 
@@ -266,10 +266,19 @@ def _refuse(role_d_essai, monkeypatch, cas):
     return p, str(e.value), requetes, ouvertes
 
 
+REFUS_DES_REGLAGES = "ses réglages ne sont pas ceux de la migration 011 : "
+# Le contrôle des réglages (rang 0, migration 012) passe avant les autres : un réglage du rôle est refusé là, en le
+# nommant, même s'il lève aussi la lecture seule ou s'il change le chemin de recherche.
+REFUSES_PAR_LES_REGLAGES = {
+    "lecture seule levée": REFUS_DES_REGLAGES + "absent : default_transaction_read_only=on (toutes les bases)",
+    "chemin de recherche du rôle": REFUS_DES_REGLAGES + f"search_path={CHEMIN_PIEGE} (toutes les bases)",
+}
+
+
 @pytest.mark.parametrize("cas, raison, controle", [
-    ("lecture seule levée", "la session n'est pas en lecture seule dès l'ouverture (default_transaction_read_only = off)",
-     0),
-    *[(cas, raison, controle) for cas, (_, _, raison, controle, _) in DEFAUTS.items()],
+    *[(cas, raison, 0) for cas, raison in REFUSES_PAR_LES_REGLAGES.items()],
+    *[(cas, raison, controle) for cas, (_, _, raison, controle, _) in DEFAUTS.items()
+      if cas not in REFUSES_PAR_LES_REGLAGES],
 ])
 def test_chaque_controle_refuse_seul(role_d_essai, monkeypatch, cas, raison, controle):
     """I5 à I10 : un seul défaut à la fois ; le refus nomme le contrôle, le droit (mot de PostgreSQL) et l'objet, mot
@@ -286,6 +295,24 @@ def test_chaque_controle_refuse_seul(role_d_essai, monkeypatch, cas, raison, con
     rang = [r for r, _, _ in pg.CONTROLES_LECTEUR].index(requetes[-1])
     assert requetes == [r for r, _, _ in pg.CONTROLES_LECTEUR][:rang + 1]
     assert rang == controle
+
+
+def test_controle_de_la_lecture_seule_refuse_seul(role_d_essai, monkeypatch):
+    """I5 : le contrôle de la lecture seule (rang 1) refuse seul une session qui n'est pas en lecture seule, quand les
+    réglages du rôle sont ceux de la 011. Un réglage du rôle est vu avant par le contrôle des réglages ; ici, la lecture
+    seule est levée par la demande de connexion elle-même (seconde barrière du code)."""
+    vrai_connect = pg.psycopg.connect
+
+    def connect(**kw):
+        kw["options"] = kw.get("options", "") + " -c default_transaction_read_only=off"
+        return vrai_connect(**kw)
+    monkeypatch.setattr(pg.psycopg, "connect", connect)
+    p = role_d_essai()
+    with pytest.raises(pg.ErreurPG) as e:
+        pg.ouvrir_lecteur(p)
+    assert str(e.value) == (f"refus de lire comme « {p.utilisateur} » : la session n'est pas en lecture seule dès "
+                            "l'ouverture (default_transaction_read_only = off) ; une lecture de la vraie base passe "
+                            "par un utilisateur qui ne peut que lire (décision 39).")
 
 
 @pytest.mark.parametrize("cas", [cas for cas, d in DEFAUTS.items() if d[4]])
@@ -320,12 +347,12 @@ def test_propriete_refusee_et_nommee(role_d_essai, base_test, objet, sql, attend
     with pytest.raises(pg.ErreurPG, match="^refus de lire comme"):
         pg.ouvrir_lecteur(p)
     with pg.ouvrir(p) as cx:
-        assert cx.execute(pg.CONTROLES_LECTEUR[3][0]).fetchone()[0] == attendu
+        assert cx.execute(pg.CONTROLES_LECTEUR[4][0]).fetchone()[0] == attendu
 
 
 def test_controle_sans_liste_de_droits_d_ecriture():
     """I12 : le contrôle ne nomme aucun droit d'écriture : il ne nomme que les droits permis."""
-    requete = pg.DROITS_VUS + pg.CONTROLES_LECTEUR[2][0]
+    requete = pg.DROITS_VUS + pg.CONTROLES_LECTEUR[3][0]
     for droit in ("INSERT", "UPDATE", "DELETE", "TRUNCATE", "REFERENCES", "TRIGGER", "MAINTAIN", "CREATE", "SET",
                   "ALTER SYSTEM"):
         assert f"'{droit}'" not in requete
@@ -349,17 +376,8 @@ def test_temoin_le_piege_cache_les_droits(role_d_essai, piege):
         assert cx.execute(DROITS_DE_DOCUMENT.format(f="pg_catalog.")).fetchone()[0] > 0
 
 
-@pytest.mark.parametrize("piege", [None, *PIEGES])
-def test_chemin_de_recherche_fixe_par_le_code(role_d_essai, base_test, monkeypatch, piege):
-    """I18 : quel que soit le réglage du rôle ou de la base, les contrôles tournent sous `CHEMIN_DU_CONTROLE`, et la
-    session rendue a le chemin `CHEMIN_DE_LECTURE`. Les pièges sans droit en trop : le rôle est accepté."""
-    p = role_d_essai()
-    if piege:
-        with pg.ouvrir(base_test) as c:
-            c.autocommit = True
-            for sql in FAUSSE_ACLEXPLODE:
-                c.execute(sql)
-            c.execute(PIEGES[piege].format(nom=p.utilisateur, base=p.base))
+def _chemins_avant_les_controles(monkeypatch) -> list[str]:
+    """Remplace `psycopg.connect` : note le chemin de recherche de chaque session ouverte, avant le premier contrôle."""
     chemins = []
     vrai_connect = pg.psycopg.connect
 
@@ -369,10 +387,58 @@ def test_chemin_de_recherche_fixe_par_le_code(role_d_essai, base_test, monkeypat
         cx.rollback()   # referme la transaction du SHOW, pour qu'`ouvrir_lecteur` passe en autocommit
         return cx
     monkeypatch.setattr(pg.psycopg, "connect", connect)
+    return chemins
+
+
+# Un piège pour le contrôle des réglages : une fausse `unnest` dans `public`, qui ne rend rien. Résolue par le chemin du
+# piège, elle cacherait tous les réglages du rôle.
+FAUSSE_UNNEST = ("CREATE FUNCTION public.unnest(text[]) RETURNS SETOF text LANGUAGE sql "
+                 "AS 'SELECT NULL::text WHERE false'")
+
+
+@pytest.mark.parametrize("piege", [None, "chemin de recherche de la base"])
+def test_chemin_de_recherche_fixe_par_le_code(role_d_essai, base_test, monkeypatch, piege):
+    """I18 : quel que soit le réglage de la base, les contrôles tournent sous `CHEMIN_DU_CONTROLE`, et la session rendue
+    a le chemin `CHEMIN_DE_LECTURE`. Le piège sans droit en trop : le rôle est accepté. (Le piège du rôle est refusé par
+    le contrôle des réglages depuis la 012 : `test_piege_du_role_refuse_par_les_reglages_sans_se_declencher`.)"""
+    p = role_d_essai()
+    if piege:
+        with pg.ouvrir(base_test) as c:
+            c.autocommit = True
+            for sql in FAUSSE_ACLEXPLODE:
+                c.execute(sql)
+            c.execute(PIEGES[piege].format(nom=p.utilisateur, base=p.base))
+    chemins = _chemins_avant_les_controles(monkeypatch)
     with pg.ouvrir_lecteur(p) as cx:
         assert chemins == [pg.CHEMIN_DU_CONTROLE]
         assert cx.execute("SHOW search_path").fetchone()[0] == pg.CHEMIN_DE_LECTURE
         assert cx.execute("SELECT count(*) FROM document").fetchone()[0] == 0
+
+
+def test_piege_du_role_refuse_par_les_reglages_sans_se_declencher(role_d_essai, base_test, monkeypatch):
+    """I18 depuis la 012 : le rôle a le réglage `search_path` du piège, et `public` a une fausse `aclexplode` et une
+    fausse `unnest`. (1) La connexion de lecture est refusée par le contrôle des réglages, qui nomme `search_path`.
+    (2) Le piège ne s'est pas déclenché : les contrôles ont tourné sous `CHEMIN_DU_CONTROLE`, et la fausse `unnest`
+    n'a pas caché les réglages (sinon le refus dirait « absent : default_transaction_read_only=on », sans `search_path`).
+    Témoin : dans une session ordinaire du rôle, la même requête écrite sans `pg_catalog.` ne voit aucun réglage."""
+    p = role_d_essai()
+    with pg.ouvrir(base_test) as c:
+        c.autocommit = True
+        for sql in [*FAUSSE_ACLEXPLODE, FAUSSE_UNNEST]:
+            c.execute(sql)
+        c.execute(PIEGES["chemin de recherche du rôle"].format(nom=p.utilisateur, base=p.base))
+    with pg.ouvrir(p) as cx:   # témoin : le piège marche dans une session ordinaire
+        assert cx.execute("SHOW search_path").fetchone()[0] == CHEMIN_PIEGE
+        sans_qualification = pg.CONTROLES_LECTEUR[0][0].replace("pg_catalog.unnest(", "unnest(")
+        assert cx.execute(sans_qualification).fetchone()[0] == (
+            "absent : default_transaction_read_only=on (toutes les bases)")
+    chemins = _chemins_avant_les_controles(monkeypatch)
+    with pytest.raises(pg.ErreurPG) as e:
+        pg.ouvrir_lecteur(p)
+    assert str(e.value) == (f"refus de lire comme « {p.utilisateur} » : {REFUS_DES_REGLAGES}"
+                            f"search_path={CHEMIN_PIEGE} (toutes les bases) ; une lecture de la vraie base passe par "
+                            "un utilisateur qui ne peut que lire (décision 39).")
+    assert chemins == [pg.CHEMIN_DU_CONTROLE]
 
 
 def test_fonctions_du_controle_qualifiees():
