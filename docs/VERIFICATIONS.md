@@ -50,7 +50,7 @@ les compte.
 | 11 déc. 2026 | Migration 011 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 4) |
 | 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérifications n° 5 à 8 faites ; la correction de N1 (n° 8 : chemin de recherche fixé, fonctions qualifiées) n'a pas de vérification indépendante : Stéphane a décidé que les témoins I16 à I18 et la CI suffisent | vérifié (n° 5 à 8) ; correction de N1 exemptée par Stéphane : reproduite par les témoins I16 à I18 (refusée avec le nouveau code, acceptée avec l'ancien), et vérifiée par la CI |
 | 11 déc. 2026 | Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5) | migration | en préparation ; vérification à faire avant `--migrer` | à vérifier |
-| 14 déc. 2026 | Erreur n° 14 corrigée : serveur de test séparé (`base_essais`, port 5434, marque `couverture-essais`) ; tests, `pg --comparer` et tableau de bord n'y créent plus rien sur le serveur de la vraie base ; deux garde-fous (critères S1 à S6) | erreur corrigée, règle d'architecture | Stéphane a demandé une vérification légère, limitée à S2 (adresse de la vraie base refusée avant toute connexion) et S3 (serveur sans la marque refusé juste après) | vérifié (n° 9) ; corrections V1 à V10 exemptées par Stéphane : chacune a son témoin (échec avec le code de `dd40b7f`) ; fermeture de l'erreur après la CI verte (S6) |
+| 14 déc. 2026 | Erreur n° 14 corrigée : serveur de test séparé (`base_essais`, port 5434, marque `couverture-essais`) ; tests, `pg --comparer` et tableau de bord n'y créent plus rien sur le serveur de la vraie base ; deux garde-fous (critères S1 à S6) | erreur corrigée, règle d'architecture | Stéphane a demandé une vérification légère, limitée à S2 (adresse de la vraie base refusée avant toute connexion) et S3 (serveur sans la marque refusé juste après) | vérifié (n° 9) ; corrections V1 à V10 exemptées par Stéphane : chacune a son témoin (échec avec le code de `dd40b7f`) ; erreur fermée après la CI #237 verte (commit `7368163`) |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
 
@@ -637,8 +637,14 @@ les 24 cas de V1 à V10 échouent et leurs témoins passent ; avec la correction
 recréé avec l'administrateur `essais` : suite complète 1380 tests réussis (dont les 52 de l'essai non versionné
 `tests/test_lecteur_voies.py`), `tableau --tests` 1328 réussis, 0 échoué, 0 sauté ; `pg --comparer` « Conforme »
 (migrations 000 à 011, base de référence créée par `essais` sur le 5434). Relevé S4 du serveur de la vraie base, comme
-`lecteur`, après chaque passage : identique au départ ; aucun rôle `essai_lecteur_` ni `essais`. L'erreur n° 14 se
-ferme après la CI verte.
+`lecteur`, après chaque passage : identique au départ ; aucun rôle `essai_lecteur_` ni `essais`. Corrections
+commitées dans `1c09bdc`.
+
+**CI (S6)** : la CI de Stéphane (`.github/`, commit `7368163`) lance le serveur de test marqué `couverture-essais`,
+administrateur `essais`, port 5434, et garde le serveur du 5433 pour `--migrer`. Passage **#237 vert** : l'étape
+`couverture pg --comparer` répond « Conforme » (S5 prouvé à chaque push) ; pytest : « 1327 passed, 1 skipped, 1 warning in 293.66s (0:04:53) » (le test sauté : PDF de l'Assureur A absent, non versionné ; Python 3.12.16). Les passages
+#235 et #236, avec l'ancienne CI sans serveur marqué, ont échoué comme attendu (les tests de base refusent un serveur
+sans la marque). **L'erreur n° 14 est fermée** par Stéphane (14 déc. 2026).
 
 ## Écarts aux règles de travail
 
