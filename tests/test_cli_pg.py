@@ -128,10 +128,10 @@ def test_comparer_lit_comme_lecteur_et_cree_sur_le_serveur_de_test(env, monkeypa
         raise psycopg.OperationalError("arrêt du test")
     monkeypatch.setattr(schema_base, "comparer", comparer)
     assert lancer("--comparer") == 1
-    assert recu == [("lecteur", LU, "couverture", ESSAIS)]
+    assert recu == [("lecteur", LU, "essais", ESSAIS)]
     sortie = capsys.readouterr().out
     assert "Base       : lecteur@127.0.0.1:5433/couverture" in sortie
-    assert "Jetable    : couverture@127.0.0.1:5434 (base couverture_comparaison_…, créée puis effacée)" in sortie
+    assert "Jetable    : essais@127.0.0.1:5434 (base couverture_comparaison_…, créée puis effacée)" in sortie
     assert ESSAIS not in sortie
 
 
@@ -170,7 +170,7 @@ def test_tableau_lit_comme_lecteur(env, monkeypatch, garde_fous_sans_architectur
         raise psycopg.OperationalError("arrêt du test")
     monkeypatch.setattr(schema_base, "comparer", comparer)
     base = tb.garde_fous()[-1]
-    assert recu == [("lecteur", "couverture")]
+    assert recu == [("lecteur", "essais")]
     assert (base.etat, base.detail) == ("non vérifié", "base injoignable (OperationalError)")
 
 

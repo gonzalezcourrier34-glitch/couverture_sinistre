@@ -1,6 +1,7 @@
 """Les tests de base ne sont jamais sautés quand `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` (conftest.py) : ils échouent."""
 
 import os
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -43,12 +44,11 @@ def lancer(dossier: Path, obligatoire: bool) -> str:
 
 def test_serveur_injoignable_de_bout_en_bout(tmp_path):
     """La vraie fixture `base_test` (chargée depuis conftest.py du projet) : sautée sans la variable, en erreur avec."""
-    (tmp_path / "conftest.py").write_text(
-        "import importlib.util\n"
-        f"spec = importlib.util.spec_from_file_location('conftest_projet', {str(CONFTEST)!r})\n"
-        "projet = importlib.util.module_from_spec(spec)\n"
-        "spec.loader.exec_module(projet)\n"
-        "base_test = projet.base_test\n", encoding="utf-8")
-    (tmp_path / "test_essai.py").write_text("def test_base(base_test):\n    pass\n", encoding="utf-8")
-    assert "1 skipped" in lancer(tmp_path, obligatoire=False)
-    assert "1 error" in lancer(tmp_path, obligatoire=True)
+    # Une copie de conftest.py dans un dossier sans `.env` : il lit le `.env` de sa racine (vérification n° 9,
+    # annexe 1), qui doit être vide ici, comme le poste d'un autre.
+    dossier = tmp_path / "tests"
+    dossier.mkdir()
+    shutil.copyfile(CONFTEST, dossier / "conftest.py")
+    (dossier / "test_essai.py").write_text("def test_base(base_test):\n    pass\n", encoding="utf-8")
+    assert "1 skipped" in lancer(dossier, obligatoire=False)
+    assert "1 error" in lancer(dossier, obligatoire=True)

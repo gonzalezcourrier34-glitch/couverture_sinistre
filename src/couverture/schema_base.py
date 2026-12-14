@@ -101,8 +101,17 @@ def ecarts(vraie: dict[str, dict[str, str]], attendue: dict[str, dict[str, str]]
     return resultat
 
 
+def _exiger_serveur_de_test(p: pg.Parametres) -> None:
+    if not isinstance(p, pg.ParametresEssais):
+        raise pg.ErreurPG("refus : la base jetable de la comparaison se crée sur le serveur de test "
+                          "(pg.parametres_essais), jamais sur le serveur de la vraie base (erreur n° 14)")
+
+
 def _structure_jetable(p: pg.Parametres, appliquees: list[mg.Migration]) -> dict[str, dict[str, str]]:
-    """Crée une base jetable sur le serveur de test, y applique `appliquees`, relève sa structure, puis l'efface."""
+    """Crée une base jetable sur le serveur de test, y applique `appliquees`, relève sa structure, puis l'efface. Le
+    refus des paramètres ordinaires est ici, là où la base est créée (vérification n° 9, constat E), et pas seulement
+    chez l'appelant."""
+    _exiger_serveur_de_test(p)
     nom = PREFIXE_JETABLE + secrets.token_hex(4)
     if nom == p.base:
         raise pg.ErreurPG(f"refus : la base jetable porterait le nom de la vraie base ({nom})")
@@ -130,9 +139,7 @@ def comparer(lecture: pg.Parametres, ecriture: pg.Parametres, dossier: str | Pat
     effacée avec `ecriture`, l'administrateur du serveur de test (`pg.parametres_essais`). N'écrit rien dans la base
     lue. Si le dossier et la table de suivi ne concordent pas (migration appliquée modifiée…), ne compare rien et rend
     les problèmes."""
-    if not isinstance(ecriture, pg.ParametresEssais):
-        raise pg.ErreurPG("refus : la base jetable de la comparaison se crée sur le serveur de test "
-                          "(pg.parametres_essais), jamais sur le serveur de la vraie base (erreur n° 14)")
+    _exiger_serveur_de_test(ecriture)   # avant même de lire la vraie base
     fichiers = mg.lister(dossier)
     with pg.ouvrir_lecteur(lecture) as cx:
         etat = mg.comparer(fichiers, mg.lire_appliquees(cx))

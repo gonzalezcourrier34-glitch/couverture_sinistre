@@ -1,11 +1,10 @@
 """Connexion PostgreSQL + pgvector (src/couverture/pg.py).
 
-Les premiers tests n'ont besoin d'aucune base. Le dernier ouvre la vraie base (`docker compose up -d base`) **comme
-`lecteur`** (décision 39 : toute lecture de la vraie base), avec `connecter_lecteur()` seulement (ses contrôles
-compris), sans rien y créer : il est
-sauté si le mot de passe de `lecteur` manque, si la base ne répond pas ou si pgvector n'y est pas activé (migration
-000, `couverture pg --migrer`), comme les tests Prolog sans swipl ; avec `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1`, il
-échoue au lieu d'être sauté (`conftest.sauter_ou_echouer`).
+Les premiers tests n'ont besoin d'aucune base. Le dernier ne touche plus la vraie base (erreur n° 14) : il lit une
+base jetable migrée du **serveur de test séparé** (`docker compose --profile essais up -d base_essais`), **comme
+`lecteur`**, avec `connecter_lecteur()` seulement (ses contrôles compris) et le mot de passe de test de `lecteur`
+(fixture `lecteur_essais`). Il est sauté si le serveur de test ne répond pas ou si un de ses mots de passe manque ;
+avec `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1`, il échoue au lieu d'être sauté (`conftest.sauter_ou_echouer`).
 """
 
 

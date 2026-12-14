@@ -97,8 +97,15 @@ def parametres_lecteur(env: dict[str, str] | None = None) -> Parametres:
 # base (`COUVERTURE_PG_HOTE`, `COUVERTURE_PG_PORT`) ne servent qu'à savoir quelle adresse refuser. Deux garde-fous,
 # sans repli, à chaque connexion ouverte avec des `ParametresEssais` (y compris après `dataclasses.replace`) :
 # l'adresse de la vraie base est refusée avant toute connexion ; un serveur sans la marque `MARQUE_ESSAIS` est refusé
-# juste après, avant toute autre commande.
+# juste après : sa lecture est la première commande SQL envoyée par le code.
+#
+# Après la vérification n° 9 (critères V1 à V10), avant toute connexion de test, sont aussi refusés : une liste d'hôtes
+# ou un dossier de socket (V4) ; toute variable d'environnement `PG…`, que libpq lirait pour ce que le code ne donne pas
+# (V7) ; un mot de passe vide, que libpq irait chercher dans un fichier pgpass (V10). Et les identifiants de test ne
+# peuvent pas ouvrir de session sur la vraie base : l'administrateur `essais` n'y existe pas, et son mot de passe ne
+# peut pas être celui de `couverture` (V5, V6). C'est ce qui rend acceptables les limites de l'erreur n° 34.
 MARQUE_ESSAIS = "couverture-essais"   # `cluster_name` du serveur de test, donné à son démarrage (docker-compose.yml)
+UTILISATEUR_ESSAIS = "essais"         # l'administrateur du serveur de test, absent de la vraie base (docker-compose.yml)
 _HOTES_LOCAUX = {"127.0.0.1", "localhost", "::1"}
 
 
@@ -126,9 +133,24 @@ def _meme_adresse(a: tuple[str, int], b: tuple[str, int]) -> bool:
 
 
 def _garde_adresse(p: ParametresEssais) -> None:
+    if "," in p.hote or p.hote.strip().startswith("/"):
+        raise ErreurPG(f"refus : hôte du serveur de test non permis ({p.hote}) : ni liste d'hôtes (virgule), ni dossier "
+                       "de socket (« / ») ; une seule adresse, comparée à celle de la vraie base (erreur n° 14).")
     if _meme_adresse((p.hote, p.port), p.adresse_interdite):
         raise ErreurPG(f"refus : le serveur de test aurait l'adresse de la vraie base ({p.hote}:{p.port}) ; régler "
                        "COUVERTURE_PG_ESSAIS_HOTE et COUVERTURE_PG_ESSAIS_PORT (erreur n° 14).")
+
+
+def _garde_avant_connexion(p: ParametresEssais) -> None:
+    """Tout ce qui se contrôle avant d'ouvrir une connexion de test : l'environnement, l'adresse, le mot de passe."""
+    variables = sorted(nom for nom in os.environ if nom.upper().startswith("PG"))
+    if variables:
+        raise ErreurPG(f"refus : variable d'environnement de libpq présente ({', '.join(variables)}) ; une connexion "
+                       "de test n'en accepte aucune : libpq la lirait pour ce que le code ne donne pas (erreur n° 14).")
+    _garde_adresse(p)
+    if not p.mot_de_passe:
+        raise ErreurPG(f"refus : mot de passe vide pour « {p.utilisateur} » sur le serveur de test ; libpq irait en "
+                       "chercher un ailleurs (fichier pgpass) (erreur n° 14).")
 
 
 def _garde_marque(cx: psycopg.Connection, p: ParametresEssais) -> None:
@@ -148,8 +170,9 @@ def _garde_marque(cx: psycopg.Connection, p: ParametresEssais) -> None:
 
 def parametres_essais(env: dict[str, str] | None = None) -> ParametresEssais:
     """Réglages de l'administrateur du serveur de test (`COUVERTURE_PG_ESSAIS_*`), pour sa base `postgres`. Lève
-    ErreurPG si son mot de passe manque (jamais de repli sur la vraie base) ou si son adresse est celle de la vraie
-    base."""
+    ErreurPG si son mot de passe manque (jamais de repli sur la vraie base), si son adresse est celle de la vraie base
+    ou n'est pas une adresse unique, si son utilisateur est celui de la vraie base ou `lecteur`, ou si son mot de passe
+    est celui de `couverture` : une connexion de test mal dirigée ne peut pas s'authentifier sur la vraie base."""
     env = os.environ if env is None else env
     mot_de_passe = env.get("COUVERTURE_PG_ESSAIS_MOT_DE_PASSE", "")
     if not mot_de_passe:
@@ -158,12 +181,20 @@ def parametres_essais(env: dict[str, str] | None = None) -> ParametresEssais:
     p = ParametresEssais(
         hote=env.get("COUVERTURE_PG_ESSAIS_HOTE") or "127.0.0.1",
         port=_port(env, "COUVERTURE_PG_ESSAIS_PORT", "5434"),
-        utilisateur=env.get("COUVERTURE_PG_ESSAIS_UTILISATEUR") or "couverture",
+        utilisateur=env.get("COUVERTURE_PG_ESSAIS_UTILISATEUR") or UTILISATEUR_ESSAIS,
         base="postgres",
         mot_de_passe=mot_de_passe,
         adresse_interdite=(env.get("COUVERTURE_PG_HOTE") or "127.0.0.1", _port(env, "COUVERTURE_PG_PORT", "5433")),
     )
     _garde_adresse(p)
+    vrais = {env.get("COUVERTURE_PG_UTILISATEUR") or "couverture", LECTEUR}
+    if p.utilisateur in vrais:
+        raise ErreurPG(f"refus : l'utilisateur du serveur de test « {p.utilisateur} » est un utilisateur de la vraie "
+                       f"base ; régler COUVERTURE_PG_ESSAIS_UTILISATEUR (par défaut « {UTILISATEUR_ESSAIS} ») "
+                       "(erreur n° 14).")
+    if mot_de_passe == env.get("COUVERTURE_PG_MOT_DE_PASSE"):
+        raise ErreurPG("refus : le mot de passe du serveur de test est celui de `couverture` ; en choisir un autre "
+                       "(COUVERTURE_PG_ESSAIS_MOT_DE_PASSE ; erreur n° 14).")
     return p
 
 
@@ -180,10 +211,10 @@ def ouvrir(p: Parametres, delai: int = 5, options: str | None = None) -> psycopg
     refus d'authentification devient AuthentificationRefusee (sa vraie raison, au lieu de « la base tourne-t-elle ? »),
     levée hors du bloc `except` : l'erreur de psycopg, qui porte le mot de passe (`pgconn`), ne lui est pas attachée
     (ni `__cause__` ni `__context__` ; vérification n° 6, trou 3). Avec des `ParametresEssais`, les deux garde-fous
-    du serveur de test : l'adresse avant la connexion, la marque juste après."""
+    du serveur de test : avant la connexion, l'environnement, l'adresse et le mot de passe ; juste après, la marque."""
     essais = isinstance(p, ParametresEssais)
     if essais:
-        _garde_adresse(p)
+        _garde_avant_connexion(p)
     en_plus = {} if options is None else {"options": options}
     try:
         cx = psycopg.connect(host=p.hote, port=p.port, user=p.utilisateur, dbname=p.base, password=p.mot_de_passe,

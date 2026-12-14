@@ -43,10 +43,13 @@ def verifier_nom_base_test(nom: str) -> None:
 
 
 def env_des_tests() -> dict[str, str]:
+    """Le `.env` de la racine du projet, quel que soit le dossier courant (vérification n° 9, annexe 1), puis
+    l'environnement du processus, qui l'emporte."""
     import os
+    from pathlib import Path
 
     from couverture.config import lire_env
-    return {**lire_env(".env"), **os.environ}
+    return {**lire_env(Path(__file__).resolve().parents[1] / ".env"), **os.environ}
 
 
 def serveur_essais(env: dict[str, str]):
@@ -105,6 +108,19 @@ def base_test():
 LECTEUR_ESSAIS = "COUVERTURE_PG_ESSAIS_LECTEUR_MOT_DE_PASSE"
 
 
+def mot_de_passe_lecteur_de_test(env: dict[str, str]) -> str:
+    """Le mot de passe de `lecteur` sur le serveur de test : absent ou vide, le test est sauté (échoue avec
+    `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1`) ; égal à celui du vrai `lecteur`, il échoue toujours. Jamais affiché."""
+    from couverture import pg
+
+    mot_de_passe = env.get(LECTEUR_ESSAIS, "")
+    if not mot_de_passe:
+        sauter_ou_echouer(f"{LECTEUR_ESSAIS} manque : le renseigner dans le fichier .env", env)
+    if mot_de_passe == env.get(pg.VARIABLES_MOT_DE_PASSE[pg.LECTEUR]):
+        pytest.fail(f"{LECTEUR_ESSAIS} est le mot de passe du vrai `lecteur` : en choisir un autre", pytrace=False)
+    return mot_de_passe
+
+
 @pytest.fixture(scope="session")
 def mot_de_passe_lecteur_essais():
     """Sur le serveur de test seulement (`pg.ParametresEssais` : ses deux garde-fous passés), `lecteur` tel que le
@@ -124,11 +140,7 @@ def mot_de_passe_lecteur_essais():
 
     env = env_des_tests()
     p = serveur_essais(env)
-    mot_de_passe = env.get(LECTEUR_ESSAIS, "")
-    if not mot_de_passe:
-        sauter_ou_echouer(f"{LECTEUR_ESSAIS} manque : le renseigner dans le fichier .env", env)
-    if mot_de_passe == env.get(pg.VARIABLES_MOT_DE_PASSE[pg.LECTEUR]):
-        pytest.fail(f"{LECTEUR_ESSAIS} est le mot de passe du vrai `lecteur` : en choisir un autre", pytrace=False)
+    mot_de_passe = mot_de_passe_lecteur_de_test(env)
     nom = PREFIXE_BASE_TEST + secrets.token_hex(4)
     verifier_nom_base_test(nom)
     try:
