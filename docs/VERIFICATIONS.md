@@ -643,8 +643,9 @@ commitées dans `1c09bdc`.
 **CI (S6)** : la CI de Stéphane (`.github/`, commit `7368163`) lance le serveur de test marqué `couverture-essais`,
 administrateur `essais`, port 5434, et garde le serveur du 5433 pour `--migrer`. Passage **#237 vert** : l'étape
 `couverture pg --comparer` répond « Conforme » (S5 prouvé à chaque push) ; pytest : « 1327 passed, 1 skipped, 1 warning in 293.66s (0:04:53) » (le test sauté : PDF de l'Assureur A absent, non versionné ; Python 3.12.16). Les passages
-#235 et #236, avec l'ancienne CI sans serveur marqué, ont échoué comme attendu (les tests de base refusent un serveur
-sans la marque). **L'erreur n° 14 est fermée** par Stéphane (14 déc. 2026).
+#235 et #236, avec l'ancienne CI sans serveur marqué, ont échoué comme attendu. Passage #236 (commit `1c09bdc`, journal de 15:45 UTC), avec l'ancienne CI sans serveur de test : « 731 passed, 1 skipped, 1 warning, 596 errors in 242.03s (0:04:02) » ; cause : « COUVERTURE_PG_ESSAIS_MOT_DE_PASSE manque : le serveur de test séparé n'est pas réglé (fichier .env ; erreur n° 14). ; COUVERTURE_TESTS_BASE_OBLIGATOIRE=1 : les tests de base ne sont jamais sautés ».
+Passage du commit `70929c1` (16:14 UTC, fermeture de l'erreur n° 14) : vert, `pg --comparer` « Conforme », pytest « 1327 passed, 1 skipped, 1 warning in 283.67s (0:04:43) » (saut : `tests/test_pipeline.py:152`, PDF de l'Assureur A absent).
+**L'erreur n° 14 est fermée** par Stéphane (14 déc. 2026).
 
 ## Écarts aux règles de travail
 

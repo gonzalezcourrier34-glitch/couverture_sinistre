@@ -7,7 +7,7 @@ Tout le projet (code, identifiants, docs, messages de commit) est en **français
 ## Commandes
 
 ```bash
-uv sync --extra dev                       # installation (Python 3.12) ; .env depuis .env.example (MISTRAL_API_KEY…)
+uv sync --extra dev                       # installation (Python 3.12, fixé par .python-version : la suite échoue avec une autre version) ; .env depuis .env.example (MISTRAL_API_KEY…)
 uv run pytest -q                          # tests : sans clé ni réseau ; ceux de base sur le serveur de test, jamais sur la vraie base
 docker compose --profile essais up -d base_essais   # serveur de test séparé (port 5434, données en mémoire) : lancé par Stéphane
 uv run pytest tests/test_jugement.py -q -k <motif>   # un seul fichier / un seul test
