@@ -7,9 +7,15 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
+      # « Vraie base » jetable de la CI (service sur le 5433) : sert à --migrer et à pg --comparer
       COUVERTURE_PG_MOT_DE_PASSE: jetable-ci
-      COUVERTURE_TESTS_BASE_OBLIGATOIRE: "1"
       COUVERTURE_PG_LECTEUR_MOT_DE_PASSE: jetable-ci-lecteur
+      COUVERTURE_TESTS_BASE_OBLIGATOIRE: "1"
+      # Serveur de test jetable (5434) : adresse, utilisateur et mots de passe distincts de la « vraie base » (V5, V6)
+      COUVERTURE_PG_ESSAIS_HOTE: 127.0.0.1
+      COUVERTURE_PG_ESSAIS_PORT: "5434"
+      COUVERTURE_PG_ESSAIS_MOT_DE_PASSE: jetable-ci-essais
+      COUVERTURE_PG_ESSAIS_LECTEUR_MOT_DE_PASSE: jetable-ci-essais-lecteur
     steps:
       - uses: actions/checkout@v7
       # SWI-Prolog : sans lui, les tests qui comparent le moteur Prolog à l'oracle Python sont sautés.
@@ -19,15 +25,35 @@ jobs:
           python-version: "3.12"
       - run: uv sync --extra dev --locked
       - run: uvx ruff@0.16.9 check
+      - name: Serveur de test jetable (marque couverture-essais, utilisateur essais, port 5434)
+        run: >
+          docker run -d --name base_essais
+          -e POSTGRES_USER=essais -e POSTGRES_DB=essais
+          -e POSTGRES_PASSWORD=jetable-ci-essais
+          -p 127.0.0.1:5434:5432
+          --health-cmd "pg_isready -U essais -d essais"
+          --health-interval 5s --health-timeout 5s --health-retries 12
+          pgvector/pgvector:0.8.7-pg18-trixie
+          postgres -c cluster_name=couverture-essais
+      - name: Attendre que le serveur de test soit prêt
+        run: |
+          for i in $(seq 1 30); do
+            if [ "$(docker inspect -f '{{.State.Health.Status}}' base_essais)" = "healthy" ]; then exit 0; fi
+            sleep 2
+          done
+          docker logs base_essais
+          exit 1
       - name: Migrer la base jetable de la CI (jamais la vraie base)
-        run: uv run couverture pg --migrer  
+        run: uv run couverture pg --migrer
       - name: Droit de connexion pour lecteur (serveur jetable de la CI seulement)
         env:
           PGPASSWORD: jetable-ci
         run: >
           psql -h 127.0.0.1 -p 5433 -U couverture -d couverture -v ON_ERROR_STOP=1
-          -c "ALTER ROLE lecteur LOGIN PASSWORD 'jetable-ci-lecteur'"            
+          -c "ALTER ROLE lecteur LOGIN PASSWORD 'jetable-ci-lecteur'"
       - run: uv run couverture versions
+      - name: Comparer la base migrée à une base jetable du serveur de test (S5)
+        run: uv run couverture pg --comparer
       - run: uv run pytest -q -rs
     services:
       base:
@@ -37,7 +63,7 @@ jobs:
           POSTGRES_DB: couverture
           POSTGRES_PASSWORD: jetable-ci              # base détruite après chaque passage : pas un secret
         ports:
-          - 5433:5432                                # le port par défaut du projet : aucun réglage de port à ajouter
+          - 5433:5432
         options: >-
           --health-cmd "pg_isready -U couverture -d couverture"
           --health-interval 5s --health-timeout 5s --health-retries 12
