@@ -213,29 +213,25 @@ PERMIS = {
 
 
 @pytest.fixture
-def role_d_essai(base_test):
+def role_d_essai(base_test, roles_jetables):
     """Fabrique de rôles jetables `essai_lecteur_<hex>` qui peuvent se connecter à la base jetable migrée, chacun
     avec un mot de passe tiré au hasard (jamais celui de `lecteur`), et les droits de `lecteur` (SELECT sur `public`).
     `cas` (clé de DEFAUTS ou de PERMIS) fait d'abord sa préparation, comme `couverture`, puis donne ses droits au rôle.
-    Tout est effacé à la fin, même en cas d'échec (`DROP OWNED` retire aussi les droits sur les objets du serveur). La
-    base jetable a aussi un schéma hors de `public`, avec une table `t`, créés par `couverture`."""
+    Les rôles viennent de `roles_jetables` (conftest), qui les efface à la fin, même en cas d'échec. La base jetable a
+    aussi un schéma hors de `public`, avec une table `t`, créés par `couverture`."""
     with pg.ouvrir(base_test) as c:
         mg.migrer(c, MIGRATIONS, rapporter=lambda _: None)
         c.autocommit = True
         c.execute(f"CREATE SCHEMA {H}")
         c.execute(f"CREATE TABLE {H}.t (x int)")
-    crees = []
 
     def creer(cas: str | None = None) -> pg.Parametres:
-        nom = "essai_lecteur_" + secrets.token_hex(4)
-        mot_de_passe = secrets.token_urlsafe(16)
         preparation, droits = DEFAUTS[cas][:2] if cas in DEFAUTS else PERMIS.get(cas, ([], []))
         with pg.ouvrir(base_test) as c:
             c.autocommit = True
             for sql in preparation:
                 c.execute(sql)
-            c.execute(f"CREATE ROLE {nom} LOGIN NOINHERIT PASSWORD '{mot_de_passe}'")
-            crees.append(nom)
+            nom, mot_de_passe = roles_jetables()
             if cas != "lecture seule levée":
                 c.execute(f"ALTER ROLE {nom} SET default_transaction_read_only = on")
             c.execute(f"GRANT SELECT ON ALL TABLES IN SCHEMA public TO {nom}")
@@ -244,14 +240,7 @@ def role_d_essai(base_test):
                 c.execute(sql.format(nom=nom, base=base_test.base))
         return dataclasses.replace(base_test, utilisateur=nom, mot_de_passe=mot_de_passe)
 
-    try:
-        yield creer
-    finally:
-        with pg.ouvrir(base_test) as c:
-            c.autocommit = True
-            for nom in crees:
-                c.execute(f"DROP OWNED BY {nom}")
-                c.execute(f"DROP ROLE {nom}")
+    return creer
 
 
 def test_role_sans_defaut_accepte(role_d_essai):
@@ -446,47 +435,38 @@ DEFAUT_DES_OBJETS = [
 
 
 @pytest.mark.parametrize("objet, sql, catalogue, ou, attendu", DEFAUT_DES_OBJETS, ids=[o[0] for o in DEFAUT_DES_OBJETS])
-def test_droits_par_defaut_d_un_objet_jamais_modifie(base_test, objet, sql, catalogue, ou, attendu):
+def test_droits_par_defaut_d_un_objet_jamais_modifie(base_test, roles_jetables, objet, sql, catalogue, ou, attendu):
     """I15 : pour chaque type d'objet du tableau des droits permis, un objet dont les droits sont vides dans le
     catalogue est évalué avec ses droits par défaut (`acldefault`) : ceux de PUBLIC, et tous ceux du propriétaire."""
-    nom, mot_de_passe = "essai_lecteur_" + secrets.token_hex(4), secrets.token_urlsafe(16)
+    nom, mot_de_passe = roles_jetables()
     with pg.ouvrir(base_test) as c:
         c.autocommit = True
-        c.execute(f"CREATE ROLE {nom} LOGIN NOINHERIT PASSWORD '{mot_de_passe}'")
-    try:
-        with pg.ouvrir(base_test) as c:
-            c.autocommit = True
-            c.execute("CREATE SCHEMA essai_c")
-            c.execute(f"GRANT USAGE ON SCHEMA essai_c TO {nom}")
-            for morceau in (sql or "").format(nom=nom).split(";"):
-                if morceau.strip():
-                    c.execute(morceau)
-            objet_oid, sous_objet = c.execute(ou).fetchone() or (None, 0)
-            if objet_oid is not None and catalogue != "pg_parameter_acl":
-                colonne = {"pg_database": "datacl", "pg_namespace": "nspacl", "pg_class": "relacl",
-                           "pg_proc": "proacl", "pg_type": "typacl", "pg_language": "lanacl",
-                           "pg_foreign_data_wrapper": "fdwacl", "pg_foreign_server": "srvacl",
-                           "pg_tablespace": "spcacl", "pg_largeobject": "lomacl"}[catalogue]
-                table = "pg_largeobject_metadata" if catalogue == "pg_largeobject" else catalogue
-                if sous_objet:
-                    vide = c.execute("SELECT attacl IS NULL FROM pg_attribute WHERE attrelid = %s AND attnum = %s",
-                                     (objet_oid, sous_objet)).fetchone()[0]
-                else:
-                    vide = c.execute(f"SELECT {colonne} IS NULL FROM {table} WHERE oid = %s",
-                                     (objet_oid,)).fetchone()[0]
-                assert vide, f"les droits de l'objet d'essai ({objet}) ne sont pas vides : le test ne prouverait rien"
-        role = dataclasses.replace(base_test, utilisateur=nom, mot_de_passe=mot_de_passe)
-        with pg.ouvrir(role) as cx:
-            vus = set() if objet_oid is None else set(cx.execute(
-                f"WITH {pg.DROITS_VUS} SELECT droit, permis FROM droits "
-                "WHERE catalogue = %s::regclass AND objet = %s AND sous_objet = %s",
-                (catalogue, objet_oid, sous_objet)).fetchall())
-        assert vus == attendu
-    finally:
-        with pg.ouvrir(base_test) as c:
-            c.autocommit = True
-            c.execute(f"DROP OWNED BY {nom}")
-            c.execute(f"DROP ROLE {nom}")
+        c.execute("CREATE SCHEMA essai_c")
+        c.execute(f"GRANT USAGE ON SCHEMA essai_c TO {nom}")
+        for morceau in (sql or "").format(nom=nom).split(";"):
+            if morceau.strip():
+                c.execute(morceau)
+        objet_oid, sous_objet = c.execute(ou).fetchone() or (None, 0)
+        if objet_oid is not None and catalogue != "pg_parameter_acl":
+            colonne = {"pg_database": "datacl", "pg_namespace": "nspacl", "pg_class": "relacl",
+                       "pg_proc": "proacl", "pg_type": "typacl", "pg_language": "lanacl",
+                       "pg_foreign_data_wrapper": "fdwacl", "pg_foreign_server": "srvacl",
+                       "pg_tablespace": "spcacl", "pg_largeobject": "lomacl"}[catalogue]
+            table = "pg_largeobject_metadata" if catalogue == "pg_largeobject" else catalogue
+            if sous_objet:
+                vide = c.execute("SELECT attacl IS NULL FROM pg_attribute WHERE attrelid = %s AND attnum = %s",
+                                 (objet_oid, sous_objet)).fetchone()[0]
+            else:
+                vide = c.execute(f"SELECT {colonne} IS NULL FROM {table} WHERE oid = %s",
+                                 (objet_oid,)).fetchone()[0]
+            assert vide, f"les droits de l'objet d'essai ({objet}) ne sont pas vides : le test ne prouverait rien"
+    role = dataclasses.replace(base_test, utilisateur=nom, mot_de_passe=mot_de_passe)
+    with pg.ouvrir(role) as cx:
+        vus = set() if objet_oid is None else set(cx.execute(
+            f"WITH {pg.DROITS_VUS} SELECT droit, permis FROM droits "
+            "WHERE catalogue = %s::regclass AND objet = %s AND sous_objet = %s",
+            (catalogue, objet_oid, sous_objet)).fetchall())
+    assert vus == attendu
 
 
 def _refus(ouvrir, p: pg.Parametres) -> pg.AuthentificationRefusee:

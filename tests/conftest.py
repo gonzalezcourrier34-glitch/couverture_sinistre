@@ -82,6 +82,58 @@ def base_test():
         admin.close()
 
 
+PREFIXE_ROLE_ESSAI = "essai_lecteur_"
+
+
+@pytest.fixture
+def roles_jetables(base_test):
+    """Fabrique de rôles jetables `essai_lecteur_<hex>` (LOGIN NOINHERIT, mot de passe tiré au hasard) ; rend
+    `creer() -> (nom, mot_de_passe)`. Un rôle vaut pour tout le serveur, celui de la vraie base (erreur n° 14) : chaque
+    rôle créé est effacé à la fin, même si le test échoue, et même si un autre effacement échoue.
+
+    Les deux connexions de nettoyage (la base jetable ; `postgres`, pour les droits sur les objets du serveur) sont
+    ouvertes **avant** le test : un test qui remplace `psycopg.connect`, ou qui laisse une connexion dans une
+    transaction, ne peut pas les toucher (cause des trois rôles restés le 12 déc. 2026). Un rôle qui n'a pas pu être
+    effacé fait échouer le test, avec son nom."""
+    import dataclasses
+    import secrets
+
+    import psycopg
+
+    from couverture import pg
+
+    connexions = []
+    try:
+        for base in (base_test.base, "postgres"):
+            cx = pg.ouvrir(dataclasses.replace(base_test, base=base))
+            connexions.append(cx)
+            cx.autocommit = True
+            cx.execute("SET lock_timeout = '10s'")   # une transaction oubliée par le test ne bloque pas le nettoyage
+        dans_la_base, serveur = connexions
+        crees = []
+
+        def creer() -> tuple[str, str]:
+            nom, mot_de_passe = PREFIXE_ROLE_ESSAI + secrets.token_hex(4), secrets.token_urlsafe(16)
+            serveur.execute(f"CREATE ROLE {nom} LOGIN NOINHERIT PASSWORD '{mot_de_passe}'")
+            crees.append(nom)
+            return nom, mot_de_passe
+
+        yield creer
+        restes = []
+        for nom in crees:
+            try:
+                dans_la_base.execute(f"DROP OWNED BY {nom}")
+                serveur.execute(f"DROP OWNED BY {nom}")   # droits sur les objets du serveur (espaces, paramètres)
+                serveur.execute(f"DROP ROLE {nom}")
+            except psycopg.Error as e:
+                restes.append(f"{nom} ({type(e).__name__} : {str(e).splitlines()[0]})")
+        if restes:
+            pytest.fail("rôles d'essai restés sur le serveur : " + ", ".join(restes), pytrace=False)
+    finally:
+        for cx in connexions:
+            cx.close()
+
+
 @pytest.fixture
 def base_migree(base_test):
     """Une base jetable où toutes les migrations de bdd/migrations/ sont appliquées. Rend une connexion dont tout le
