@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-15 16:38, code `e495a6a + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-15 17:07, code `3738cba + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -19,7 +19,7 @@ Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.4 %, `config` 1
 | Versions des consignes | ok |  |
 | Versions des règles de lecture | ok |  |
 | Architecture (imports) | ok |  |
-| Base PostgreSQL conforme à ses migrations | non vérifié | refus de lire comme « lecteur » : il peut se connecter à une autre base : postgres, template1 ; une lecture de la vraie base passe par un utilisateur qui ne peut que lire (décision 39). |
+| Base PostgreSQL conforme à ses migrations | ok | migrations jusqu'à 011, 1 en attente |
 
 ## Mesures
 
@@ -48,7 +48,7 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 9 close(s), 1 en cours, 0 ouverte(s). Résultats importants sans vérification : **4 à vérifier**, 0 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 9 close(s), 1 en cours, 1 ouverte(s). Résultats importants sans vérification : **4 à vérifier**, 0 exempté(s).
 
 - Migrations 006 à 008 appliquées à la vraie base
 - Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5)

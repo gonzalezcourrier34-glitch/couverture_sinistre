@@ -36,6 +36,7 @@ chiffres sont là pour la compenser.
 | 8 | 12 déc. 2026 | Correction de l'erreur n° 13 après la n° 7 : contrôle inversé (commit `cd4de1f`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf | cinq voies d'écriture non refusées, toutes après une préparation par un administrateur (N1 : chemin de recherche ; N2 : table étrangère, même en lecture seule ; N3, N4 : schémas temporaires ; N5 : déclencheur sur événement) ; un refus à tort (R1) ; droits non vus sans écriture (T3, T4a) ; tous les autres cas refusés ou acceptés à juste titre | voir n° 8 | close |
 | 9 | 14 déc. 2026 | Correction de l'erreur n° 14 : serveur de test séparé, garde-fous S2 et S3 (commit `dd40b7f`) | session Claude Code séparée, lancée par Stéphane hors du projet, sans aucun serveur (connexions simulées) | S3 tient dans tous les essais ; S2 contourné (autres noms de la machine, `PGHOSTADDR`, paramètres modifiés exprès), arrêté ensuite par S3 ou par aucun code existant ; création de la base jetable sans contrôle à l'endroit de l'écriture | corrections V1 à V10 (témoins, sans vérification n° 10) ; C, D et les autres noms de la machine en limite connue (erreur n° 34) | close |
 | 10 | 14 déc. 2026 | Migration 012 (`lecteur` sans écriture) et contrôle des réglages (commit `e495a6a`), avant `--migrer` | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | dans la base de la 012 : aucune création de grand objet (SQL et fastpath), aucune écriture dans un grand objet existant, `pg_logical_emit_message` refusé, plus de 40 autres voies refusées, aucun refus à tort ; rien de changé pour tout le serveur ; deux écarts : depuis `postgres` et `template1`, `lecteur` écrit au journal des transactions (même en lecture seule) et crée un grand objet (4a) ; trois réglages empêchent le contrôle au lieu d'être nommés (3) | voir n° 10 | en cours : corrections écrites, à finir avant `--migrer` |
+| 11 | 15 déc. 2026 | Corrections de la n° 10 (commit `07c5edc`) : script de serveur 001, septième contrôle, réglages imposés, erreurs du contrôle en refus nommés ; vérification légère limitée à C2, C3, R1 et R2, avant `--migrer` de la 012 | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | à venir | — | ouverte |
 
 ## Sans vérification
 
@@ -767,6 +768,41 @@ défaut, `CONNECT` et `TEMPORARY` pour `PUBLIC`) à `{couverture=CTc/couverture}
 `{=c/couverture,couverture=CTc/couverture}` à `{couverture=CTc/couverture}`. Rien d'autre ne change (rôles, réglages,
 autres bases, droits). Ce relevé devient la nouvelle référence de S4 (empreinte `8b2d98891ae8f76e` ; l'ancienne,
 `2996b2018a7a7970`, est gardée) ; le relevé avec le code de `e495a6a` n'a plus lieu d'être.
+
+## N° 11 : corrections de la n° 10, vérification légère (15 déc. 2026)
+
+**Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n11`,
+hors du projet, sans accès à cette conversation ni à la vraie base. Serveur PostgreSQL jetable lancé à neuf par
+Stéphane, `127.0.0.1:5440`, utilisateur `couverture` (superutilisateur), mot de passe `jetable-verif-n11`.
+
+**Consigne** (`consigne_n11.md` `22e4d5ef90e410ae`, rangée à côté du dossier, validée par Stéphane telle quelle le
+15 déc. 2026) : vérification légère, limitée à quatre critères, avant le `--migrer` de la 012 sur la vraie base. Le
+vérificateur relève ce qui vaut pour tout le serveur, applique les migrations 000 à 012, donne à `lecteur` le droit de
+connexion et un mot de passe, lance lui-même le script de serveur 001, puis refait le relevé. Portée :
+- **C2** : après le script, `lecteur` (ou un rôle fait comme lui) ne se connecte à aucune autre base que la sienne ; le
+  script ne change rien d'autre ; il se relance sans effet ;
+- **C3** : le septième contrôle refuse, en nommant chaque base, toute voie qui permet de se connecter à une autre base ;
+  aucun refus à tort (`datallowconn` faux, base du rôle, `lecteur` sain) ;
+- **R1** : un réglage du rôle qui pouvait empêcher le contrôle (délais, bibliothèques, encodage, chemin, ou autre) est
+  refusé et nommé mot pour mot ; ici, par exception à la décision 40, les réglages posés par un administrateur sont
+  dans la portée ;
+- **R2** : toute erreur à l'ouverture ou pendant un contrôle devient un refus qui donne la raison de PostgreSQL, sans
+  deviner ; aucun mot de passe (message, trace, `__cause__`, `__context__`) ; un mot de passe refusé garde son
+  message ; `couverture pg`, `pg --etat` et `pg --migrer` ne devinent plus de cause.
+
+Limites à ne pas creuser : celles de la n° 10, plus les voies d'écriture de `lecteur` dans sa propre base (vérifiées
+par la n° 10 ou acceptées, erreur n° 40). Interdictions : celles de la n° 10, mot pour mot.
+
+**Fichiers envoyés** : le dépôt au commit `07c5edc` (celui de la CI verte des corrections ; le code est le même dans
+`e986023`), extrait par `git archive` (114 fichiers : `src/couverture/`, `pyproject.toml`, `uv.lock`,
+`.python-version`, `.env.example`, `bdd/SCHEMA.md`, `bdd/migrations/` 000 à 012, `bdd/serveur/001_lecteur_confine.sql` ;
+dont `pg.py` `dcd3106a3d2d388d`, `cli/pg.py` `598d3dc9bb3d9f70`, `schema_base.py` `2781bad4a1945feb`,
+`001_lecteur_confine.sql` `ec369d89b96be539`, `012_lecteur_sans_ecriture.sql` `821e369e5929b3e7`, `SCHEMA.md`
+`95ceda753500c452`). Liste tirée de `git ls-tree`, filtrée de `.github/`, des `.env*` (sauf `.env.example`), de
+`deploiement/enligne.env` et des `*.prive.*` avant l'extraction. Non envoyés : les tests, `docs/`, `.github/`, tout
+`.env`. Empreintes dans `verification-n11.empreintes.txt` (`72ad92a6ab015429`), rangé à côté du dossier.
+
+**Résultats** : à venir.
 
 ## Écarts aux règles de travail
 
