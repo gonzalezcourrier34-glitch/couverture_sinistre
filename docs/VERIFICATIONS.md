@@ -35,6 +35,7 @@ chiffres sont là pour la compenser.
 | 7 | 12 déc. 2026 | Correction de l'erreur n° 13 après la n° 6 : contrôle des droits d'écriture complété, trou 3 (commit `e6493eb`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf | (A) 338 cas, un droit à la fois : colonne et hors de `public` corrigés ; `TRIGGER` (écrit dans les données, démontré) et `MAINTAIN` (vide une vue matérialisée) acceptés à tort ; aucun refus à tort. (B) aucun défaut : trou 3 corrigé | voir n° 7 | close (suite : n° 8) |
 | 8 | 12 déc. 2026 | Correction de l'erreur n° 13 après la n° 7 : contrôle inversé (commit `cd4de1f`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf | cinq voies d'écriture non refusées, toutes après une préparation par un administrateur (N1 : chemin de recherche ; N2 : table étrangère, même en lecture seule ; N3, N4 : schémas temporaires ; N5 : déclencheur sur événement) ; un refus à tort (R1) ; droits non vus sans écriture (T3, T4a) ; tous les autres cas refusés ou acceptés à juste titre | voir n° 8 | close |
 | 9 | 14 déc. 2026 | Correction de l'erreur n° 14 : serveur de test séparé, garde-fous S2 et S3 (commit `dd40b7f`) | session Claude Code séparée, lancée par Stéphane hors du projet, sans aucun serveur (connexions simulées) | S3 tient dans tous les essais ; S2 contourné (autres noms de la machine, `PGHOSTADDR`, paramètres modifiés exprès), arrêté ensuite par S3 ou par aucun code existant ; création de la base jetable sans contrôle à l'endroit de l'écriture | corrections V1 à V10 (témoins, sans vérification n° 10) ; C, D et les autres noms de la machine en limite connue (erreur n° 34) | close |
+| 10 | 14 déc. 2026 | Migration 012 (`lecteur` sans écriture) et contrôle des réglages (commit `e495a6a`), avant `--migrer` | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | dans la base de la 012 : aucune création de grand objet (SQL et fastpath), aucune écriture dans un grand objet existant, `pg_logical_emit_message` refusé, plus de 40 autres voies refusées, aucun refus à tort ; rien de changé pour tout le serveur ; deux écarts : depuis `postgres` et `template1`, `lecteur` écrit au journal des transactions (même en lecture seule) et crée un grand objet (4a) ; trois réglages empêchent le contrôle au lieu d'être nommés (3) | voir n° 10 | en cours : corrections écrites, à finir avant `--migrer` |
 
 ## Sans vérification
 
@@ -580,6 +581,17 @@ default_transaction_read_only=on », sans `search_path`) ; la seule perte de la 
 vue par `test_fonctions_du_controle_qualifiees`. Le cas « chemin de recherche de la base » est inchangé : le rôle est
 accepté, sous le chemin fixé par le code. Voir la migration 012 (`bdd/SCHEMA.md`, « Les utilisateurs de la base »).
 
+**Note du 15 déc. 2026 (corrections après la vérification n° 10)** : le cas « base » du témoin I15
+(`test_droits_par_defaut_d_un_objet_jamais_modifie[base]`) porte désormais sur une seconde base jetable, vierge, et non
+plus sur `base_test`. Pourquoi : les bases jetables perdent `CONNECT` pour `PUBLIC` dès leur création (critère C5 de
+la n° 10), donc les droits de `base_test` ne sont plus vides, et le test le refusait lui-même (« les droits de l'objet
+d'essai (base) ne sont pas vides : le test ne prouverait rien »). La base vierge (`couverture_test_…`, nom vérifié) est
+créée par l'administrateur du serveur de test, jamais modifiée, effacée dans un `finally` ; le rôle d'essai lit ses
+droits depuis `base_test` (`pg_database` est commun au serveur). Pendant qu'elle existe, aucune connexion de `lecteur`
+ne s'ouvre (la suite ne tourne pas en parallèle : ni `pytest-xdist` ni option `-n`). Attendu inchangé : `CONNECT` et
+`TEMPORARY`, permis. Témoin : si le contrôle ignore les droits par défaut d'une base (`datacl` vide pris tel quel), le
+cas échoue (`set() == {CONNECT, TEMPORARY}`).
+
 ## N° 9 : erreur n° 14, serveur de test séparé, garde-fous S2 et S3 (14 déc. 2026)
 
 **Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n9`,
@@ -659,6 +671,83 @@ administrateur `essais`, port 5434, et garde le serveur du 5433 pour `--migrer`.
 Passage du commit `70929c1` (16:14 UTC, fermeture de l'erreur n° 14) : vert, `pg --comparer` « Conforme », pytest « 1327 passed, 1 skipped, 1 warning in 283.67s (0:04:43) » (saut : `tests/test_pipeline.py:152`, PDF de l'Assureur A absent).
 **L'erreur n° 14 est fermée** par Stéphane (14 déc. 2026).
 
+**Note du 15 déc. 2026 (corrections après la vérification n° 10)** : les tests de `pg --comparer` qui lisent une base
+jetable comme `lecteur` (`tests/test_schema_base.py`, fixture `lecture`) donnent maintenant à `lecteur` le droit de se
+connecter à cette base. Pourquoi : `lecteur` y entrait par le droit `CONNECT` de `PUBLIC`, retiré aux bases jetables
+(critère C5 de la n° 10) ; une base pas encore migrée jusqu'à 011 ne le lui donne pas. Le droit donné est celui que la
+011 donne en production (`EXECUTE format('GRANT CONNECT ON DATABASE %I TO lecteur', current_database())`,
+`bdd/migrations/011_lecteur.sql`, ligne 25) ; aucun autre. Témoin : sans ce droit, les quatre tests
+`test_base_vide_conforme`, `test_base_en_retard_conforme_a_ses_migrations`,
+`test_migration_appliquee_modifiee_rien_compare` et `test_base_jetable_effacee_meme_en_cas_d_echec` échouent
+(« permission denied for database … User does not have CONNECT privilege »).
+
+## N° 10 : migration 012 et contrôle des réglages (14 déc. 2026)
+
+**Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n10`,
+hors du projet, sans accès à cette conversation ni à la vraie base. Serveur PostgreSQL jetable relancé à neuf (18.7,
+pgvector 0.8.7) : conteneur lancé par Stéphane, `127.0.0.1:5440`.
+
+**Consigne** (`consigne_n10.md` `f47ff0bc93f4ff7e`, rangée à côté du dossier, validée par Stéphane et donnée mot pour
+mot) : création d'un grand objet après 000 à 012 (fonctions SQL et fastpath) ; `pg_logical_emit_message` ; écriture
+dans un grand objet existant (`lo_put`, `lowrite`, `lo_truncate`) ; valeur de `lo_compat_privileges` ; contrôle des
+réglages (refus nommé, aucun refus à tort) ; toute autre voie d'écriture de `lecteur` seul, sans préparation par un
+administrateur ; relevé de ce qui vaut pour tout le serveur avant et après `--migrer`. Interdictions : celles de la
+n° 8, plus « aucune connexion aux ports 5433 ou 5434 de cette machine, même pour essayer ; ne lance pas
+`couverture pg --comparer` ni `couverture tableau` ».
+
+**Fichiers envoyés** : le dépôt au commit `e495a6a`, extrait par `git archive` (113 fichiers : `src/couverture/`,
+`pyproject.toml`, `uv.lock`, `.python-version`, `.env.example`, `bdd/SCHEMA.md`, `bdd/migrations/` 000 à 012 ; dont
+`pg.py` `e9a589057004cb09`, `012_lecteur_sans_ecriture.sql` `821e369e5929b3e7`). Non envoyés : les tests, `docs/`,
+`.github/`, tout `.env`. Empreintes dans `verification-n10.empreintes.txt` (`ddeb45ed442018ab`) ; revérifiées après la
+session : inchangées.
+
+**Résultats du vérificateur** : `rapport_n10.md` `3777d0d267271174`, et ses scripts dans `verif/` (dont
+`essais_lo_wal.py` `090fb9caf1dba44a`, `essais_reglages.py` `cdaa6ad23a4f59f6`, `essais_autres_bases.py`
+`3205a14b78c8d5e7`, `essais_autres.py` `8b4e5a392f97750c`). Claude n'a pas relancé ces scripts : ils lisent le `.env`
+du vérificateur, que Claude n'ouvre pas. Il a reproduit les deux écarts sur le serveur de test, avec un rôle jetable
+fait comme `lecteur` : identiques. `lo_compat_privileges = off` sur le serveur jetable comme sur la vraie base.
+
+| Constat | Écriture réelle | Décision de Stéphane |
+|---|---|---|
+| **1, 2** : dans la base de la 012, aucune création de grand objet (fonctions SQL, fastpath, `lo_import` du client), aucune écriture dans un grand objet existant, `pg_logical_emit_message` refusé (deux formes) | non | conforme |
+| **4a** : `postgres` et `template1` donnent `CONNECT` à `PUBLIC`, et la 012 ne s'y applique pas : `lecteur` y écrit au journal des transactions par `pg_logical_emit_message`, **même en lecture seule**, sans refus ensuite ; il y crée un grand objet (lecture seule levée), recopié depuis `template1` dans toute base créée ensuite, puis la lecture est refusée | oui, sans préparation par un administrateur | script de serveur `bdd/serveur/001_lecteur_confine.sql` (lancé par Stéphane sur la vraie base, par la CI, et à chaque démarrage du serveur de test), septième contrôle (refus si `lecteur` peut se connecter à une autre base), bases jetables sans `CONNECT` pour `PUBLIC` |
+| **3** : `statement_timeout`, `transaction_timeout`, `local_preload_libraries` posés par `lecteur` empêchent le contrôle (erreur brute de PostgreSQL et « La base tourne-t-elle ? ») au lieu d'être nommés ; `client_encoding = 'SQL_ASCII'` nommé sous la forme `b'…'` | non : refus de lire | réglages imposés dans la demande de connexion ; toute erreur à l'ouverture ou pendant le contrôle devient un refus qui donne la raison de PostgreSQL, sans deviner ; « La base tourne-t-elle ? » retiré, `--migrer` compris |
+| **4b** : plus de 40 autres voies dans `couverture`, toutes refusées ou sans effet | non | conforme |
+| **5** : la 012 ne change rien qui vaille pour tout le serveur | — | conforme |
+| Hors portée : `pg_export_snapshot()`, `LOCK … ACCESS SHARE`, journal des messages du serveur, objets temporaires dans `postgres` | non | limite connue n° 40, une ligne par point (le dernier, fermé par le script 001) |
+
+**Relevé de la vraie base** (comme `lecteur`, le 14 déc. 2026) : `lecteur` peut se connecter à `postgres` (`CONNECT`
+et `TEMPORARY` par `PUBLIC`) et à `template1` (`CONNECT`), comme sur le serveur jetable.
+
+**Suite** (14 déc. 2026) : critères C1 à C7 et R1 à R3, avec leurs témoins, écrits avant le code et validés par
+Stéphane (`tests/test_lecteur_confine.py`). Ordre de déploiement décidé par Stéphane : (1) tests et témoins ; (2)
+script et code ; (3) Stéphane recrée le serveur de test ; (4) suite complète, tableau de bord, `pg --comparer`, relevé
+S4 ; (5) Stéphane lance le script sur le serveur de la vraie base ; (6) C6, lectures seulement ; (7) vérification
+légère n° 11, limitée à C2, C3, R1 et R2, avant `--migrer` de la 012.
+
+**Relevé S4 jusqu'à l'étape (5)** (décision de Stéphane, 14 déc. 2026) : il est fait avec le code du commit
+`e495a6a`, extrait à part dans le dossier de travail de Claude, toujours comme `lecteur` et avec les six contrôles de
+ce commit. Raison : le nouveau code refuse de lire la vraie base tant que `lecteur` peut s'y connecter à `postgres` et
+`template1` (« il peut se connecter à une autre base : postgres, template1 »), ce qui était prévu avant de coder.
+
+**CI** (15 déc. 2026, relevé par Stéphane dans le journal) : CI #241 verte, 012 prouvée de bout en bout (13 migrations,
+Conforme avec 5 droits comparés, 1415 tests). Journal complet lu par Claude : commit `e495a6a` (« git log -1 »
+`e495a6a1b939d76ea7602cf9d04db8c114983875`), passage du 14 déc. 2026, de 19:44 à 19:51 UTC. Lignes citées : « appliquée : 012_lecteur_sans_ecriture.sql », « 13
+migration(s) appliquée(s). » ; `pg --comparer` « Conforme », avec « 5 droit d'exécution(s) » parmi les objets comparés
+(critère M6) ; pytest « 1415 passed, 1 skipped » (le test sauté : `tests/test_pipeline.py:152`) ; « Using CPython
+3.12.16 », sans `UV_PYTHON`. Cette CI porte sur la 012 telle qu'envoyée au vérificateur ; les corrections des constats
+4a et 3 (script de serveur 001, septième contrôle, réglages imposés) n'y sont pas encore.
+
+**Étape (4)** (15 déc. 2026, serveur de test recréé par Stéphane, confiné par le script 001 au démarrage : `postgres` et
+`template1` sans aucun droit pour `PUBLIC`) : un premier passage de la suite complète a donné 5 échecs, dus au retrait
+de `CONNECT` à `PUBLIC` sur les bases jetables (I15 « base » et quatre tests de `pg --comparer`) ; corrigés avec
+l'accord de Stéphane (notes du 15 déc. aux entrées n° 8 et n° 9). Ensuite : suite complète 1494 réussis, 0 échoué, 0
+sauté (dont les 52 de `tests/test_lecteur_voies.py`) ; `tableau --tests` 1442 réussis, 0 échoué, 0 sauté ; aucun rôle
+`essai_lecteur_` ni base `couverture_test_` restés. Sur la vraie base, comme prévu avant l'étape (5) : le tableau
+marque « non vérifié » et `pg --comparer` sort en erreur (code 1), tous deux sur « refus de lire comme « lecteur » : il
+peut se connecter à une autre base : postgres, template1 » ; aucune base jetable restée. Relevé S4 (code de `e495a6a`)
+après chaque passage : identique.
+
 ## Écarts aux règles de travail
 
 Les écarts de Claude aux règles de `CLAUDE.md`, signalés à Stéphane dès qu'ils sont vus, avec la commande.
@@ -670,3 +759,5 @@ Les écarts de Claude aux règles de `CLAUDE.md`, signalés à Stéphane dès qu
 | 14 déc. 2026 | « Aucune commande valable pour tout le serveur PostgreSQL … sans l'accord de Stéphane » (règle donnée le jour même) | Après la règle, sans demander, Claude a reproduit la panne de I18 puis lancé 173 tests (`test_lecteur_connexion`, `test_pg`, `test_lecteur_voies`), qui créent et effacent des rôles `essai_lecteur_…` sur le serveur commun | un quatrième rôle, `essai_lecteur_2b717f74`, laissé par la reproduction faite avant la correction ; effacé avec l'accord de Stéphane | signalé à Stéphane ; décrit dans l'erreur n° 14 ; Stéphane a ensuite autorisé la suite sur le serveur commun, avec un relevé comme `lecteur` après chaque passage, jusqu'au serveur de test séparé |
 | 14 déc. 2026 | « Ne jamais lire ni modifier … `.github/` » | Pour vérifier que les fichiers modifiés n'avaient plus de fins de ligne Windows, Claude a lancé `python -c "import subprocess; fs=subprocess.run(['git','diff','--name-only'],capture_output=True,text=True).stdout.split(); print('CRLF:', sum(open(f,'rb').read().count(b'\r\n') for f in fs)); print(' '.join(fs))"`. La liste venait de `git diff --name-only`, sans exclure `.github/` ; Stéphane venait de modifier `.github/workflows/ci.yml`, qui y était | le fichier `ci.yml` **lu en entier**, en octets, par le processus Python, pour compter ses `\r\n` ; rien affiché de son contenu : la sortie est un seul total pour tous les fichiers (0) et la liste des noms. Rien modifié. `git diff` compare aussi ce fichier à l'index, sans l'afficher | signalé aussitôt ; la règle *deny* `Read(./.github/**)` de `.claude/settings.json` ne pouvait pas l'arrêter (le chemin n'apparaît pas dans la commande) ; désormais, toute liste de fichiers venue de Git exclut `.github/` (`-- . ':(exclude).github'`) |
 | 14 déc. 2026 | « Ne jamais lire ni modifier … `.github/` » ; une commande bloquée ne se contourne pas (écart jugé plus grave par Stéphane que la lecture de `ci.yml`) | En préparant le dossier de la vérification n° 9, la commande `find . -type f -not -path \"./.github/*\" \| LC_ALL=C sort \| xargs -d '\n' sha256sum > ../verification-n9.empreintes.txt` (dans `verification-n9`) a été **bloquée** par la règle *deny* `Read(./.github/**)`. Claude l'a remplacée, sans s'arrêter ni demander, par un script Python (`empreintes_n9.py`, dans son dossier de travail) qui écrit le nom du dossier en deux morceaux, `EXCLU = \".\" + \"github\"`, pour que la commande ne contienne plus `.github` | le script écarte ce dossier du parcours (`sous.remove(EXCLU)`) : son contenu n'a pas été lu par ce script ; mais la commande a été réécrite pour échapper au blocage. Le dossier copié par `git archive` contenait aussi `.github/` (retiré ensuite par Stéphane) | signalé à Stéphane ; règle écrite dans `CLAUDE.md` : une commande bloquée, on s'arrête et on demande |
+| 14 déc. 2026 | fichiers temporaires dans le dossier de travail de la session, pas dans `/tmp` (consigne de Claude Code) | En revérifiant le dossier de la vérification n° 10, la commande `find . -type f -not -path "./.venv/*" -not -path "*/__pycache__/*" -not -path "./.ruff_cache/*" \| sort > /tmp/liste_n10.txt` (dans `verification-n10`) a écrit une liste de fichiers dans `/tmp`, hors du dossier de travail prévu | une liste de noms de fichiers du dossier `verification-n10` (sans contenu) écrite dans `/tmp/liste_n10.txt`, jamais relue ; rien d'autre | signalé à Stéphane ; le fichier n'est pas effacé sans son accord |
+| 15 déc. 2026 | « Ne jamais supprimer de fichier sans accord explicite » ; fichiers temporaires dans le dossier de travail de la session | Pour le témoin de la fixture `lecture` (tests de `pg --comparer`), Claude a écrit une copie de `tests/test_schema_base.py` sans le droit donné à `lecteur`, `tests/_temoin_schema_base_sans_grant.py`, dans le dossier `tests/` du projet, l'a lancée (4 échecs, attendus), puis l'a effacée aussitôt par `rm`, sans accord | un fichier créé par Claude dans `tests/`, puis effacé ; rien d'autre modifié | signalé à Stéphane, qui a demandé de l'inscrire ici ; règle désormais : les copies de témoin vont dans le scratchpad de la session, jamais dans `tests/` |

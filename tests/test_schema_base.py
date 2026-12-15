@@ -17,8 +17,13 @@ MIGRATIONS = Path(__file__).resolve().parents[1] / "bdd" / "migrations"
 
 
 @pytest.fixture
-def lecture(lecteur_essais):
-    """Les paramètres de `lecteur` pour la base jetable `base_test` (serveur de test)."""
+def lecture(base_test, lecteur_essais):
+    """Les paramètres de `lecteur` pour la base jetable `base_test` (serveur de test).
+
+    `lecteur` reçoit le droit de se connecter à cette base, celui que la 011 lui donne sur sa base (`GRANT CONNECT ON
+    DATABASE … TO lecteur`, `bdd/migrations/011_lecteur.sql`) : `PUBLIC` ne l'a plus (critère C5 de la vérification
+    n° 10), et une base pas encore migrée jusqu'à 011 ne le donne pas encore. Aucun autre droit n'est donné ici."""
+    executer(base_test, f'GRANT CONNECT ON DATABASE "{base_test.base}" TO lecteur')
     return lecteur_essais
 
 

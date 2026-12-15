@@ -52,9 +52,7 @@ def executer(a, base: Base, donnees: Path) -> int:
         print(str(e), file=sys.stderr)
         return 1
     except psycopg.Error as e:
-        print(f"Erreur PostgreSQL : {str(e).strip()}", file=sys.stderr)
-        if isinstance(e, psycopg.OperationalError):   # une authentification refusée est une ErreurPG, plus haut
-            print("La base tourne-t-elle ? (docker compose up -d base)", file=sys.stderr)
+        print(f"Erreur PostgreSQL : {str(e).strip()}", file=sys.stderr)   # sa raison, sans en deviner la cause
         return 1
 
 

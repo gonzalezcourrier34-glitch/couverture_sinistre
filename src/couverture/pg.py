@@ -230,7 +230,7 @@ def ouvrir(p: Parametres, delai: int = 5, options: str | None = None) -> psycopg
     return cx
 
 
-# Les cinq contrôles de `ouvrir_lecteur` (bdd/SCHEMA.md, « Contrôle à chaque connexion de lecture »), dans l'ordre :
+# Les sept contrôles de `ouvrir_lecteur` (bdd/SCHEMA.md, « Contrôle à chaque connexion de lecture »), dans l'ordre :
 # (requête, réponse attendue, refus si la réponse diffère).
 #
 # Contrôles 3 et 4 : on dit ce que `lecteur` peut avoir, et tout le reste est refusé (vérification n° 7). Le contrôle 3
@@ -246,7 +246,13 @@ def ouvrir(p: Parametres, delai: int = 5, options: str | None = None) -> psycopg
 # Aucun réglage du rôle ou de la base ne change ce que lisent les contrôles (décision 40 ; vérification n° 8, constat
 # N1) : la connexion est ouverte avec le chemin de recherche `CHEMIN_DU_CONTROLE`, et chaque fonction est qualifiée
 # (`pg_catalog.`). Sinon, un réglage `search_path` et une fausse `aclexplode` suffiraient à cacher tout droit.
+# Les réglages qui empêcheraient le contrôle de se faire (délais, bibliothèque à charger, encodage ; vérification
+# n° 10, constat 3) sont eux aussi imposés dans la demande de connexion, qui l'emporte sur ceux du rôle : le contrôle
+# des réglages peut alors les voir et les nommer.
 CHEMIN_DU_CONTROLE = "pg_catalog,pg_temp"   # sans espace : la valeur passe telle quelle dans `options`
+OPTIONS_DU_CONTROLE = " ".join(f"-c {nom}={valeur}" for nom, valeur in (
+    ("search_path", CHEMIN_DU_CONTROLE), ("statement_timeout", "0"), ("transaction_timeout", "0"),
+    ("idle_in_transaction_session_timeout", "0"), ("client_encoding", "UTF8"), ("local_preload_libraries", "")))
 CHEMIN_DE_LECTURE = "public"   # celui de la session après les contrôles, fixé lui aussi par le code
 _MOI = "(SELECT oid FROM pg_roles WHERE rolname = session_user)"
 _HORS_EXCEPTIONS = "{n}.nspname NOT IN ('pg_catalog', 'information_schema') AND {n}.nspname !~ '^pg_(toast_)?temp_'"
@@ -368,6 +374,14 @@ _REGLAGES = f"""
           FROM (SELECT pg_catalog.count(*) AS n FROM miens
                 WHERE setdatabase = 0 AND reglage = '{REGLAGE_DE_LA_011}') c
           WHERE c.n = 0) y"""
+# Septième contrôle (vérification n° 10, constat 4a ; script de serveur 001) : le rôle ne peut se connecter à aucune
+# autre base que la sienne, où ses droits ne sont pas contrôlés et où la migration 012 ne s'applique pas. Une base où
+# les connexions sont interdites (`template0`) ne compte pas.
+_AUTRES_BASES = f"""
+    SELECT coalesce(pg_catalog.string_agg(d.datname, ', ' ORDER BY d.datname), '')
+    FROM pg_database d
+    WHERE d.datallowconn AND d.datname <> pg_catalog.current_database()
+      AND pg_catalog.has_database_privilege({_MOI}, d.oid, 'CONNECT')"""
 CONTROLES_LECTEUR = (
     (_REGLAGES, "", "ses réglages ne sont pas ceux de la migration 011 : {}"),
     ("SHOW default_transaction_read_only", "on",
@@ -376,30 +390,45 @@ CONTROLES_LECTEUR = (
     (_DROITS_NON_PERMIS, "", "il a un droit non permis : {}"),
     (_PROPRIETES, "", "il est propriétaire de : {}"),
     (_ROLES_PARENTS, "", "il est membre d'un rôle : {}"),
+    (_AUTRES_BASES, "", "il peut se connecter à une autre base : {}"),
 )
+_FIN_DU_REFUS = " ; une lecture de la vraie base passe par un utilisateur qui ne peut que lire (décision 39)."
 
 
 def ouvrir_lecteur(p: Parametres, delai: int = 5) -> psycopg.Connection:
-    """Connexion de lecture de la vraie base (décision 39), après les six contrôles de `CONTROLES_LECTEUR`, faits
-    avant toute autre commande, sous le chemin de recherche `CHEMIN_DU_CONTROLE` donné dans la demande de connexion :
-    sinon, ferme la connexion sans autre requête et lève ErreurPG en nommant le contrôle. Si tous passent, la session
-    est en plus mise en lecture seule par elle-même, et reçoit le chemin `CHEMIN_DE_LECTURE`. Rend une connexion en
-    `autocommit` (chaque requête est sa propre transaction, en lecture seule)."""
-    cx = ouvrir(p, delai, options="-c search_path=" + CHEMIN_DU_CONTROLE)
+    """Connexion de lecture de la vraie base (décision 39), après les sept contrôles de `CONTROLES_LECTEUR`, faits
+    avant toute autre commande, avec les réglages `OPTIONS_DU_CONTROLE` donnés dans la demande de connexion : sinon,
+    ferme la connexion sans autre requête et lève ErreurPG en nommant le contrôle. Toute erreur de PostgreSQL à
+    l'ouverture ou pendant un contrôle est aussi un refus, qui donne la raison de PostgreSQL sans en deviner la cause
+    (vérification n° 10, constat 3) ; l'erreur de psycopg, qui porte le mot de passe (`pgconn`), ne lui est pas
+    attachée. Un mot de passe refusé reste AuthentificationRefusee. Si tous passent, la session est en plus mise en
+    lecture seule par elle-même, et reçoit le chemin `CHEMIN_DE_LECTURE`. Rend une connexion en `autocommit` (chaque
+    requête est sa propre transaction, en lecture seule)."""
+    refus = None
+    cx = None
     try:
+        cx = ouvrir(p, delai, options=OPTIONS_DU_CONTROLE)
         cx.autocommit = True
-        for requete, attendu, refus in CONTROLES_LECTEUR:
+        for requete, attendu, motif in CONTROLES_LECTEUR:
             ligne = cx.execute(requete).fetchone()
             valeur = ligne[0] if ligne else None
             if valeur != attendu:
-                raise ErreurPG(f"refus de lire comme « {p.utilisateur} » : {refus.format(valeur)} ; une lecture de la "
-                               "vraie base passe par un utilisateur qui ne peut que lire (décision 39).")
-        cx.execute("SET default_transaction_read_only = on")
-        cx.execute(f"SET search_path = {CHEMIN_DE_LECTURE}")
-    except Exception:
-        cx.close()
+                refus = motif.format(valeur)
+                break
+        else:
+            cx.execute("SET default_transaction_read_only = on")
+            cx.execute(f"SET search_path = {CHEMIN_DE_LECTURE}")
+    except psycopg.Error as e:
+        refus = "le contrôle n'a pas pu se faire : " + str(e).strip()
+    except BaseException:
+        if cx is not None:
+            cx.close()
         raise
-    return cx
+    if refus is None:
+        return cx
+    if cx is not None:
+        cx.close()
+    raise ErreurPG(f"refus de lire comme « {p.utilisateur} » : {refus}{_FIN_DU_REFUS}")
 
 
 def vecteur_active(cx: psycopg.Connection) -> str | None:

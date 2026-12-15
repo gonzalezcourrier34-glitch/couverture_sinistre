@@ -67,6 +67,23 @@ def serveur_essais(env: dict[str, str]):
 
 
 SERVEUR_ESSAIS_ABSENT = "serveur de test injoignable (docker compose --profile essais up -d base_essais)"
+SCRIPT_DE_CONFINEMENT = "bdd/serveur/001_lecteur_confine.sql"
+
+
+def exiger_serveur_confine(admin) -> None:
+    """Critère C4 : sur le serveur de test, `PUBLIC` ne peut se connecter ni à `postgres` ni à `template1` (script de
+    serveur 001, reçu à chaque démarrage). Sinon, échec (jamais un saut) qui nomme le script."""
+    ouvertes = [r[0] for r in admin.execute(
+        "SELECT d.datname FROM pg_database d, aclexplode(coalesce(d.datacl, acldefault('d', d.datdba))) a "
+        "WHERE d.datname IN ('postgres', 'template1') AND a.grantee = 0 AND a.privilege_type = 'CONNECT' "
+        "ORDER BY 1")]
+    if ouvertes:
+        pytest.fail(f"serveur de test non confiné : PUBLIC peut se connecter à {', '.join(ouvertes)} ; il doit recevoir "
+                    f"{SCRIPT_DE_CONFINEMENT} (docker-compose.yml, service base_essais : le recréer)", pytrace=False)
+
+
+# Critère C5 : chaque base jetable perd `CONNECT` pour `PUBLIC` dès sa création (une base neuve le donne à tous, et le
+# septième contrôle de `pg.ouvrir_lecteur` refuserait alors `lecteur`) ; `TEMPORARY` reste, comme sur la vraie base.
 
 
 @pytest.fixture
@@ -93,11 +110,13 @@ def base_test():
         sauter_ou_echouer(SERVEUR_ESSAIS_ABSENT, env)
     admin.autocommit = True
     try:
+        exiger_serveur_confine(admin)
         try:
             admin.execute(f'CREATE DATABASE "{nom}"')
         except psycopg.errors.InsufficientPrivilege:
             sauter_ou_echouer("droit de créer une base absent", env)
         try:
+            admin.execute(f'REVOKE CONNECT ON DATABASE "{nom}" FROM PUBLIC')   # critère C5, plus haut
             yield dataclasses.replace(p, base=nom)
         finally:
             admin.execute(f'DROP DATABASE IF EXISTS "{nom}" WITH (FORCE)')
@@ -149,8 +168,10 @@ def mot_de_passe_lecteur_essais():
         sauter_ou_echouer(SERVEUR_ESSAIS_ABSENT, env)
     with admin:
         admin.autocommit = True
+        exiger_serveur_confine(admin)
         admin.execute(f'CREATE DATABASE "{nom}"')
         try:
+            admin.execute(f'REVOKE CONNECT ON DATABASE "{nom}" FROM PUBLIC')   # critère C5, plus haut
             with pg.ouvrir(dataclasses.replace(p, base=nom)) as cx:
                 mg.migrer(cx, Path(__file__).resolve().parents[1] / "bdd" / "migrations", rapporter=lambda _: None)
         finally:
@@ -204,6 +225,8 @@ def roles_jetables(base_test):
             nom, mot_de_passe = PREFIXE_ROLE_ESSAI + secrets.token_hex(4), secrets.token_urlsafe(16)
             serveur.execute(f"CREATE ROLE {nom} LOGIN NOINHERIT PASSWORD '{mot_de_passe}'")
             crees.append(nom)
+            # `base_test` ne donne pas `CONNECT` à `PUBLIC` (critère C5) : le rôle le reçoit sur elle seule.
+            serveur.execute(f'GRANT CONNECT ON DATABASE "{base_test.base}" TO {nom}')
             return nom, mot_de_passe
 
         yield creer

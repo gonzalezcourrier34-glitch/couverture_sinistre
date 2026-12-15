@@ -66,7 +66,7 @@ services:
     command: ["postgres", "-c", "cluster_name=couverture-essais"]
     environment:
       POSTGRES_USER: essais        # absent de la vraie base : une connexion de test mal dirigée n'y ouvre pas de session
-      POSTGRES_DB: essais
+      POSTGRES_DB: postgres        # aucune autre base : `lecteur` ne doit pouvoir se connecter qu'à la sienne (script 001)
       # `:-` et non `:?` : une variable manquante ne doit pas bloquer les autres services ; sans elle, l'image refuse
       # de démarrer ce serveur (« superuser password is not specified »).
       POSTGRES_PASSWORD: ${COUVERTURE_PG_ESSAIS_MOT_DE_PASSE:-}
@@ -74,8 +74,10 @@ services:
       - "127.0.0.1:5434:5432"   # local seulement
     tmpfs:
       - /var/lib/postgresql
+    volumes:
+      - ./bdd/serveur:/docker-entrypoint-initdb.d:ro   # scripts de serveur (bdd/SCHEMA.md), lancés à chaque démarrage
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U essais -d essais"]
+      test: ["CMD-SHELL", "pg_isready -U essais -d postgres"]
       interval: 10s
       timeout: 5s
       retries: 5

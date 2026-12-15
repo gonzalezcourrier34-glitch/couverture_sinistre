@@ -20,16 +20,17 @@ jobs:
       - uses: actions/checkout@v7
       # SWI-Prolog : sans lui, les tests qui comparent le moteur Prolog à l'oracle Python sont sautés.
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends swi-prolog-nox
+      # La version de Python vient de .python-version, la seule source (erreur n° 35)
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --extra dev --locked
       - run: uvx ruff@0.16.9 check
-      - name: Serveur de test jetable (marque couverture-essais, utilisateur essais, port 5434)
+      - name: Serveur de test jetable (marque couverture-essais, utilisateur essais, port 5434, aucune base en plus)
         run: >
           docker run -d --name base_essais
-          -e POSTGRES_USER=essais -e POSTGRES_DB=essais
+          -e POSTGRES_USER=essais -e POSTGRES_DB=postgres
           -e POSTGRES_PASSWORD=jetable-ci-essais
           -p 127.0.0.1:5434:5432
-          --health-cmd "pg_isready -U essais -d essais"
+          --health-cmd "pg_isready -U essais -d postgres"
           --health-interval 5s --health-timeout 5s --health-retries 12
           pgvector/pgvector:0.8.7-pg18-trixie
           postgres -c cluster_name=couverture-essais
@@ -41,6 +42,10 @@ jobs:
           done
           docker logs base_essais
           exit 1
+      - name: Confiner lecteur (script de serveur, sur les deux serveurs)
+        run: |
+          PGPASSWORD="$COUVERTURE_PG_MOT_DE_PASSE" psql "host=127.0.0.1 port=5433 user=couverture dbname=postgres" -v ON_ERROR_STOP=1 -f bdd/serveur/001_lecteur_confine.sql
+          PGPASSWORD="$COUVERTURE_PG_ESSAIS_MOT_DE_PASSE" psql "host=127.0.0.1 port=5434 user=essais dbname=postgres" -v ON_ERROR_STOP=1 -f bdd/serveur/001_lecteur_confine.sql
       - name: Migrer la base jetable de la CI (jamais la vraie base)
         run: uv run couverture pg --migrer
       - name: Droit de connexion pour lecteur (serveur jetable de la CI seulement)

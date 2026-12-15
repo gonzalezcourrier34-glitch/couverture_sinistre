@@ -136,6 +136,9 @@ def _structure_jetable(p: pg.Parametres, appliquees: list[mg.Migration]) -> dict
     try:
         admin.execute(f'CREATE DATABASE "{nom}"')
         try:
+            # Une base neuve donne `CONNECT` à tous : `lecteur` pourrait s'y connecter (septième contrôle de
+            # `pg.ouvrir_lecteur`, script de serveur 001). `TEMPORARY` reste, comme sur la vraie base.
+            admin.execute(f'REVOKE CONNECT ON DATABASE "{nom}" FROM PUBLIC')
             with tempfile.TemporaryDirectory() as dossier:
                 for m in appliquees:
                     (Path(dossier) / m.chemin.name).write_bytes(m.texte.encode("utf-8"))

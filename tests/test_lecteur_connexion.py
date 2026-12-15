@@ -9,6 +9,7 @@ ce mot de passe, il est sauté, ou échoue avec `COUVERTURE_TESTS_BASE_OBLIGATOI
 Les contrôles de `pg.ouvrir_lecteur` sont prouvés sur des rôles jetables `essai_lecteur_…` (un défaut chacun), créés
 puis effacés par `couverture` : le vrai `lecteur` n'est jamais modifié."""
 
+import contextlib
 import dataclasses
 import re
 import secrets
@@ -18,6 +19,7 @@ import psycopg
 import pytest
 
 from couverture import migrations as mg
+from conftest import PREFIXE_BASE_TEST, verifier_nom_base_test
 from couverture import pg
 from test_bdd_001 import document
 from test_bdd_schema import MIGRATIONS
@@ -452,10 +454,12 @@ def test_fonctions_du_controle_qualifiees():
 
 
 # I15 : un objet dont les droits n'ont jamais été modifiés (valeur vide dans le catalogue) est évalué avec ses droits
-# par défaut. Base jetable non migrée (droits de la base jamais modifiés) ; objets créés par `couverture`, possédés par
-# le rôle d'essai ou non. Attendu : les droits (droit, permis ?) que le contrôle voit au rôle ou à PUBLIC.
+# par défaut. Objets créés par `couverture`, possédés par le rôle d'essai ou non. Attendu : les droits (droit, permis ?)
+# que le contrôle voit au rôle ou à PUBLIC. Pour la base : `base_test` a des droits écrits (CONNECT retiré à PUBLIC,
+# critère C5 de la vérification n° 10) ; le cas « base » porte donc sur une seconde base, vierge (`{vierge}`), voir
+# `_base_vierge`.
 DEFAUT_DES_OBJETS = [
-    ("base", None, "pg_database", "SELECT oid, 0 FROM pg_database WHERE datname = current_database()",
+    ("base", None, "pg_database", "SELECT oid, 0 FROM pg_database WHERE datname = '{vierge}'",
      {("CONNECT", True), ("TEMPORARY", True)}),
     ("schéma", "CREATE SCHEMA essai_d AUTHORIZATION {nom}", "pg_namespace",
      "SELECT 'essai_d'::regnamespace::oid, 0", {("USAGE", True), ("CREATE", False)}),
@@ -495,11 +499,38 @@ DEFAUT_DES_OBJETS = [
 ]
 
 
+@contextlib.contextmanager
+def _base_vierge(base_test, objet: str):
+    """Pour le cas « base » d'I15 : une seconde base jetable (`couverture_test_…`, nom vérifié) dont les droits ne sont
+    jamais modifiés, créée par l'administrateur du serveur de test et effacée à la sortie, même si le test échoue ;
+    rend son nom. Pendant qu'elle existe, `PUBLIC` peut s'y connecter : aucune connexion de `lecteur` ne s'ouvre alors
+    (seuls l'administrateur et le rôle d'essai se connectent, à `base_test` ; la suite ne tourne pas en parallèle).
+    Le rôle d'essai lit ses droits depuis `base_test` : `pg_database` est commun à tout le serveur. Pour les autres
+    objets : rien."""
+    if objet != "base":
+        yield ""
+        return
+    vierge = PREFIXE_BASE_TEST + secrets.token_hex(4)
+    verifier_nom_base_test(vierge)
+    with pg.ouvrir(base_test) as admin:
+        admin.autocommit = True
+        admin.execute(f'CREATE DATABASE "{vierge}"')
+        try:
+            yield vierge
+        finally:
+            admin.execute(f'DROP DATABASE IF EXISTS "{vierge}" WITH (FORCE)')
+
+
 @pytest.mark.parametrize("objet, sql, catalogue, ou, attendu", DEFAUT_DES_OBJETS, ids=[o[0] for o in DEFAUT_DES_OBJETS])
 def test_droits_par_defaut_d_un_objet_jamais_modifie(base_test, roles_jetables, objet, sql, catalogue, ou, attendu):
     """I15 : pour chaque type d'objet du tableau des droits permis, un objet dont les droits sont vides dans le
     catalogue est évalué avec ses droits par défaut (`acldefault`) : ceux de PUBLIC, et tous ceux du propriétaire."""
     nom, mot_de_passe = roles_jetables()
+    with _base_vierge(base_test, objet) as vierge:
+        _droits_par_defaut(base_test, nom, mot_de_passe, objet, sql, catalogue, ou.format(vierge=vierge), attendu)
+
+
+def _droits_par_defaut(base_test, nom, mot_de_passe, objet, sql, catalogue, ou, attendu):
     with pg.ouvrir(base_test) as c:
         c.autocommit = True
         c.execute("CREATE SCHEMA essai_c")
