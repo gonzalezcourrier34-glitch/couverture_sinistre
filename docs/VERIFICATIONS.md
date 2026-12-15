@@ -748,6 +748,26 @@ marque « non vérifié » et `pg --comparer` sort en erreur (code 1), tous deux
 peut se connecter à une autre base : postgres, template1 » ; aucune base jetable restée. Relevé S4 (code de `e495a6a`)
 après chaque passage : identique.
 
+**CI des corrections** (journal complet lu par Claude ; commit `07c5edc` (« git log -1 »
+`07c5edc73ef451bca192594f53fc99ff06938cbe`), passage du 15 déc. 2026, de 15:41 à 15:46 UTC) : verte. Serveur de test
+lancé avec `POSTGRES_DB=postgres` et `pg_isready -U essais -d postgres` ; étape de confinement : le script 001 lancé par
+`psql … -v ON_ERROR_STOP=1 -f bdd/serveur/001_lecteur_confine.sql` sur le 5433 (`couverture`) puis le 5434 (`essais`),
+quatre « REVOKE » ; `--migrer` : « 13 migration(s) appliquée(s). » ; `pg --comparer`, qui lit comme `lecteur` après
+les sept contrôles sur le serveur confiné du 5433 : « Conforme », « 5 droit d'exécution(s) » parmi les objets
+comparés ; pytest « 1441 passed, 1 skipped, 1 warning in 223.87s » (le test sauté : `tests/test_pipeline.py:152`),
+soit les 1442 tests du tableau de bord ; « Using CPython 3.12.16 ».
+
+**Étape (5)** (15 déc. 2026, par Stéphane) : le script 001 lancé sur le serveur de la vraie base par `docker exec`,
+comme superutilisateur : deux « REVOKE », aucune erreur ; le fichier temporaire copié pour l'occasion, effacé ensuite.
+
+**Étape (6), C6** (15 déc. 2026, Claude, lecture seule, code actuel) : `couverture pg`, comme `lecteur` après les sept
+contrôles : « Connexion OK » (PostgreSQL 18.7, pgvector 0.8.7). Relevé S4, comme `lecteur`, avec le code actuel :
+différent de la référence en deux lignes seulement, les droits de deux bases : `postgres` passe de `NULL` (droits par
+défaut, `CONNECT` et `TEMPORARY` pour `PUBLIC`) à `{couverture=CTc/couverture}` ; `template1` passe de
+`{=c/couverture,couverture=CTc/couverture}` à `{couverture=CTc/couverture}`. Rien d'autre ne change (rôles, réglages,
+autres bases, droits). Ce relevé devient la nouvelle référence de S4 (empreinte `8b2d98891ae8f76e` ; l'ancienne,
+`2996b2018a7a7970`, est gardée) ; le relevé avec le code de `e495a6a` n'a plus lieu d'être.
+
 ## Écarts aux règles de travail
 
 Les écarts de Claude aux règles de `CLAUDE.md`, signalés à Stéphane dès qu'ils sont vus, avec la commande.
