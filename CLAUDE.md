@@ -41,7 +41,7 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 - **`docs/DEMARCHE.md`** est une archive : on ne le modifie plus. Ses numéros de section (`7.NNN`, jusqu'à 7.286) restent cités dans le code, les docs et les anciens commits ; on peut les lire, sans en ajouter.
 - Une règle Prolog porte toujours la phrase du contrat qu'elle traduit, mot pour mot ; une réponse ferme doit reposer sur des faits confirmés, sinon « à préciser ».
 - Ne jamais écrire le vrai nom d'un assureur : les contrats sont anonymisés (« assureur-a… d »), d'après `data/contrats/noms.prive.json` (non versionné). Les PDF des CG ne sont pas versionnés (liens dans `data/contrats/SOURCES.md`).
-- `perso/` est personnel et hors ruff/git : ne pas y toucher.
+- `perso/` est personnel et hors ruff/git : ne pas y toucher. Exception : perso/releves/ reçoit les relevés S4 et leur LISEZ-MOI ; rien d'autre dans perso/.
 
 ## Règles de travail (Stéphane pilote)
 
