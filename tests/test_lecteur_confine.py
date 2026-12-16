@@ -196,6 +196,7 @@ def test_c4_serveur_non_confine_fait_echouer_la_suite(base_test):
             cx.execute("GRANT CONNECT ON DATABASE template1 TO PUBLIC")
         try:
             env = {k: v for k, v in os.environ.items() if k != "COUVERTURE_TESTS_BASE_OBLIGATOIRE"}
+            env["PYTHONIOENCODING"] = "utf-8"   # le second pytest écrit en UTF-8, comme on le lit (sinon cp1252 sous Windows)
             r = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider",
                                 "tests/test_bdd_012.py::test_m4_l_administrateur_cree_encore_un_objet_large"],
                                cwd=RACINE, env=env, capture_output=True, text=True, encoding="utf-8", timeout=300)

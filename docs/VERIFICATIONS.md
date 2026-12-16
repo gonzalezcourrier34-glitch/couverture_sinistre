@@ -775,6 +775,12 @@ comme `lecteur` : Connexion OK ; `pg --etat` 13 appliquées, 0 en attente ; `out
 refusées à `lecteur` (permises avant la migration), 0 grand objet ; `pg --comparer` Conforme ; relevé S4
 `perso/releves/s4_apres_012.txt` identique à `s4p_1.txt` ; tableau « migrations jusqu'à 012 ».
 
+**Note du 16 déc. 2026 (test C4)** : `test_c4_serveur_non_confine_fait_echouer_la_suite` lisait la sortie d'un second
+pytest en UTF-8 sans la lui imposer ; sous Windows, sans `PYTHONIOENCODING=utf-8`, ce pytest écrit en cp1252, le
+« é » de son message rend la sortie illisible, et le test échoue. Défaut présent depuis `07c5edc`, invisible en CI
+(Linux, UTF-8) et dans les suites lancées avec `PYTHONIOENCODING=utf-8` ; trouvé le 16 déc. 2026, lors de la suite
+complète de la 013. Corrigé : le test impose `PYTHONIOENCODING=utf-8` au second pytest.
+
 ## N° 11 : corrections de la n° 10, vérification légère (15 déc. 2026)
 
 **Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n11`,
