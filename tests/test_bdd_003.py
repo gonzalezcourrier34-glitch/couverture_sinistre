@@ -5,12 +5,14 @@ import psycopg
 import pytest
 
 from test_bdd_001 import document, lecture
-from test_bdd_002 import NON_FINIS, bloc, page
+from test_bdd_002 import NON_FINIS, bloc, du_parent, page
 
 
 def ligne(cx, bloc_id, rang=1, texte="Sont exclus les dommages résul-", x0=56.7, y0=118.2, x1=512.3, y1=129.8):
-    return cx.execute("INSERT INTO ligne (bloc_id, rang, texte, x0, y0, x1, y1) VALUES (%s, %s, %s, %s, %s, %s, %s)"
-                      " RETURNING id", (bloc_id, rang, texte, x0, y0, x1, y1)).fetchone()[0]
+    page_id, lecture_id = du_parent(cx, "bloc", bloc_id, "page_id, lecture_id")
+    return cx.execute("INSERT INTO ligne (page_id, lecture_id, bloc_id, rang, texte, x0, y0, x1, y1)"
+                      " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                      (page_id, lecture_id, bloc_id, rang, texte, x0, y0, x1, y1)).fetchone()[0]
 
 
 def segment(cx, ligne_id, debut=0, fin=9, police="Arial-BoldMT", taille=9.5, gras=True, italique=False,

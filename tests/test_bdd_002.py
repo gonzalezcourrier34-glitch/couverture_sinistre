@@ -20,15 +20,23 @@ def page(cx, lecture_id, numero=1, largeur=595.28, hauteur=841.89, rotation=None
 SELON_TYPE = object()  # source par défaut : aucune pour une image, `natif` sinon (migration 007)
 
 
+def du_parent(cx, table, id_, colonnes="lecture_id"):
+    """La lecture (ou la page et la lecture) du parent, que la fabrique écrit explicitement comme le code d'insertion
+    (migration 013). Parent absent : 0 partout, un id qu'aucune ligne n'a, pour que la clé étrangère refuse l'ajout."""
+    ligne = cx.execute(f"SELECT {colonnes} FROM {table} WHERE id = %s", (id_,)).fetchone()
+    return ligne if ligne else (0,) * len(colonnes.split(","))
+
+
 def bloc(cx, page_id, ordre=1, type_bloc="texte", zone="corps", x0=56.7, y0=102.4, x1=538.6, y1=180.0,
          outil="pymupdf", version_outil="2.2", source_texte=SELON_TYPE, reponse_outil_id=None,
          regle_aiguillage="essai"):
     if source_texte is SELON_TYPE:
         source_texte = None if type_bloc == "image" else "natif"
-    return cx.execute("INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,"
-                      " source_texte, reponse_outil_id, regle_aiguillage)"
-                      " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-                      (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte,
+    (lecture_id,) = du_parent(cx, "page", page_id)
+    return cx.execute("INSERT INTO bloc (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil,"
+                      " version_outil, source_texte, reponse_outil_id, regle_aiguillage)"
+                      " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                      (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte,
                        reponse_outil_id, regle_aiguillage)).fetchone()[0]
 
 

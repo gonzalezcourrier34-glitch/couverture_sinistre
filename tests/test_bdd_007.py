@@ -61,8 +61,9 @@ def test_outil_oublie_refuse(une_page):
     """Pas de valeur par défaut : un bloc écrit sans dire qui l'a lu est refusé, pas rempli en silence."""
     cx, p = une_page
     with pytest.raises(psycopg.errors.NotNullViolation), cx.transaction():
-        cx.execute("INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, source_texte)"
-                   " VALUES (%s, 1, 'texte', 'corps', 0, 0, 10, 10, 'natif')", (p,))
+        cx.execute("INSERT INTO bloc (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, source_texte)"
+                   " VALUES ((SELECT lecture_id FROM page WHERE id = %s), %s, 1, 'texte', 'corps', 0, 0, 10, 10,"
+                   " 'natif')", (p, p))
 
 
 def test_blocs_d_avant_la_007_completes(base_test, tmp_path):

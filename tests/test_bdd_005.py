@@ -4,7 +4,7 @@ Données fictives, base jetable `couverture_test_…`."""
 import psycopg
 import pytest
 
-from test_bdd_002 import NON_FINIS, bloc
+from test_bdd_002 import NON_FINIS, bloc, du_parent
 from test_bdd_003 import ligne
 from test_bdd_004 import Lecture
 
@@ -15,8 +15,8 @@ PHRASE = "dans les conditions prévues à l'article 4"   # l'exemple de SCHEMA.m
 
 def cellule(cx, bloc_id, rangee=1, colonne=1, texte="3 000 €\npar sinistre", x0=310.2, y0=402.0, x1=538.6,
             y1=430.5, **autres):
-    colonnes = ["bloc_id", "rangee", "colonne", "texte", "x0", "y0", "x1", "y1", *autres]
-    valeurs = [bloc_id, rangee, colonne, texte, x0, y0, x1, y1, *autres.values()]
+    colonnes = ["lecture_id", "bloc_id", "rangee", "colonne", "texte", "x0", "y0", "x1", "y1", *autres]
+    valeurs = [*du_parent(cx, "bloc", bloc_id), bloc_id, rangee, colonne, texte, x0, y0, x1, y1, *autres.values()]
     return cx.execute(f"INSERT INTO cellule ({', '.join(colonnes)}) VALUES ({', '.join(['%s'] * len(valeurs))})"
                       " RETURNING id", valeurs).fetchone()[0]
 
@@ -24,9 +24,9 @@ def cellule(cx, bloc_id, rangee=1, colonne=1, texte="3 000 €\npar sinistre", x
 def renvoi(cx, ligne_id, debut=32, fin=41, cible_texte="article 4", type_cible="section", section_cible_id=None,
            origine="numerotation"):
     return cx.execute(
-        "INSERT INTO renvoi (ligne_id, debut, fin, cible_texte, type_cible, section_cible_id, origine)"
-        " VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING id",
-        (ligne_id, debut, fin, cible_texte, type_cible, section_cible_id, origine)).fetchone()[0]
+        "INSERT INTO renvoi (lecture_id, ligne_id, debut, fin, cible_texte, type_cible, section_cible_id, origine)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+        (*du_parent(cx, "ligne", ligne_id), ligne_id, debut, fin, cible_texte, type_cible, section_cible_id, origine)).fetchone()[0]
 
 
 @pytest.fixture

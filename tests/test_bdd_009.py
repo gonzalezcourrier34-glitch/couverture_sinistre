@@ -8,7 +8,7 @@ import pytest
 from couverture import migrations as mg
 from couverture import pg
 from test_bdd_001 import document, lecture, retenir
-from test_bdd_002 import bloc, page
+from test_bdd_002 import bloc, du_parent, page
 from test_bdd_003 import segment
 from test_bdd_004 import Lecture, entree
 from test_bdd_005 import cellule, renvoi
@@ -35,8 +35,10 @@ def signal(cx, lecture_id, regle="essai", version="1", message="signal d'essai",
 
 def corriger(cx, section_id, raison="essai", decide_par="test", **element):
     (colonne, valeur), = element.items()
-    return cx.execute(f"INSERT INTO rattachement ({colonne}, section_id, raison, decide_par) VALUES (%s, %s, %s, %s)"
-                      " RETURNING id", (valeur, section_id, raison, decide_par)).fetchone()[0]
+    (lecture_id,) = du_parent(cx, colonne.removesuffix("_id"), valeur)
+    return cx.execute(f"INSERT INTO rattachement (lecture_id, {colonne}, section_id, raison, decide_par)"
+                      " VALUES (%s, %s, %s, %s, %s) RETURNING id",
+                      (lecture_id, valeur, section_id, raison, decide_par)).fetchone()[0]
 
 
 def relire(cx, controle_id, decision="juste", raison="fausse alerte", relecteur="Stéphane", correction=None):
@@ -54,9 +56,10 @@ def lect(base_migree):
 
 def test_regle_aiguillage_obligatoire(lect):
     cx, p = lect.cx, lect.page(1)
-    refuse(cx, psycopg.errors.NotNullViolation, "INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1,"
-           " outil, version_outil, source_texte) VALUES (%s, 5, 'texte', 'corps', 0, 0, 10, 10, 'pymupdf', '2.2',"
-           " 'natif')", (p,))
+    refuse(cx, (psycopg.errors.NotNullViolation, "regle_aiguillage"),
+           "INSERT INTO bloc (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,"
+           " source_texte) VALUES (%s, %s, 5, 'texte', 'corps', 0, 0, 10, 10, 'pymupdf', '2.2', 'natif')",
+           (lect.id, p))
     with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         bloc(cx, p, ordre=5, regle_aiguillage="  ")
     assert bloc(cx, p, ordre=5, regle_aiguillage="cadre-puces-texte")
@@ -281,10 +284,11 @@ def test_correction_exactement_un_element(lect):
     r = renvoi(cx, lect.lignes[1], debut=0, fin=5, cible_texte="ligne")
     e = entree(cx, lect.id, lect.lignes[2])
     refuse(cx, (psycopg.errors.CheckViolation, "rattachement_un_element"),
-           "INSERT INTO rattachement (section_id, raison, decide_par) VALUES (%s, 'x', 'y')", (s,))
+           "INSERT INTO rattachement (lecture_id, section_id, raison, decide_par) VALUES (%s, %s, 'x', 'y')",
+           (lect.id, s))
     refuse(cx, (psycopg.errors.CheckViolation, "rattachement_un_element"),
-           "INSERT INTO rattachement (entree_sommaire_id, renvoi_id, section_id, raison, decide_par)"
-           " VALUES (%s, %s, %s, 'x', 'y')", (e, r, s))
+           "INSERT INTO rattachement (lecture_id, entree_sommaire_id, renvoi_id, section_id, raison, decide_par)"
+           " VALUES (%s, %s, %s, %s, 'x', 'y')", (lect.id, e, r, s))
 
 
 def test_correction_jamais_modifiee_ni_supprimee_seule(lect):

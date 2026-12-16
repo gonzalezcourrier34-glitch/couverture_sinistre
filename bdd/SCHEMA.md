@@ -92,6 +92,7 @@ erDiagram
     bloc {
         bigint id PK
         bigint page_id FK
+        bigint lecture_id "celle de sa page"
         integer ordre "ordre de lecture"
         text type_bloc "texte, image, tableau"
         text regle_aiguillage "branche qui a décidé du type"
@@ -127,6 +128,8 @@ erDiagram
     ligne {
         bigint id PK
         bigint bloc_id FK
+        bigint page_id "celle de son bloc"
+        bigint lecture_id "celle de son bloc"
         integer rang "dans le bloc, sans trou"
         text texte "tel que lu"
         double x0
@@ -178,6 +181,7 @@ erDiagram
     cellule {
         bigint id PK
         bigint bloc_id FK
+        bigint lecture_id "celle de son bloc"
         integer rangee "à partir de 1"
         integer colonne "à partir de 1"
         integer fusion_rangees "1 par défaut"
@@ -192,6 +196,7 @@ erDiagram
     renvoi {
         bigint id PK
         bigint ligne_id FK "ligne où il commence"
+        bigint lecture_id "celle de sa ligne"
         integer debut "en caractères, à partir de 0"
         integer fin "non comprise"
         text cible_texte "telle qu'écrite"
@@ -220,6 +225,7 @@ erDiagram
         bigint entree_sommaire_id FK "exactement un des deux"
         bigint renvoi_id FK
         bigint section_id FK "vide : rattachement retiré"
+        bigint lecture_id "celle de l'élément corrigé"
         text raison
         text decide_par
         timestamptz fait_le
@@ -355,6 +361,7 @@ erDiagram
 - `largeur`, `hauteur` : obligatoires, strictement positives.
 - `rotation` : obligatoire, `0` par défaut, `CHECK (rotation IN (0, 90, 180, 270))`.
 - **Unique : (`lecture_id`, `numero`)**. Une lecture ne voit qu'une fois chaque page.
+- **Unique : (`id`, `lecture_id`)** (migration 013) : visée par les clés qui tiennent la lecture (« Une lecture ne vise qu'elle-même (migration 013) »).
 - **Contrôlé par le code d'insertion** : `numero` ne dépasse pas `document.nb_pages`, et le nombre de pages d'une lecture vaut `lecture.nb_pages_lues`.
 
 **Raison des choix.**
@@ -374,6 +381,7 @@ erDiagram
 |---|---|---|---|
 | `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
 | `page_id` | `bigint` | `12` | La page qui contient le bloc. |
+| `lecture_id` | `bigint` | `1` | La lecture du bloc : celle de sa page. |
 | `ordre` | `integer` | `3` | Rang du bloc dans l'ordre de lecture de la page, à partir de 1. |
 | `type_bloc` | `text` | `texte` | `texte`, `image` ou `tableau`. |
 | `regle_aiguillage` | `text` | `cadre-puces-texte` | La branche de la règle d'aiguillage qui a décidé du type du bloc (et donc de l'outil de la seconde passe). |
@@ -388,7 +396,10 @@ erDiagram
 **Contraintes.**
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
-- `page_id` : obligatoire, clé étrangère vers `page(id)`, `ON DELETE CASCADE`.
+- `page_id` : obligatoire, clé étrangère vers `page(id)`, `ON DELETE CASCADE`, composée avec `lecture_id` (`bloc_page_id_meme_lecture`, « Une lecture ne vise qu'elle-même (migration 013) »).
+- `lecture_id` : obligatoire ; écrite par le code d'insertion, toujours celle de la page.
+- **Ajoutée par la migration 013** : `lecture_id`.
+- **Unique : (`id`, `lecture_id`)** et **Unique : (`id`, `page_id`, `lecture_id`)** (migration 013) : visées par les clés composées des cellules, des lignes et des contrôles.
 - `ordre` : obligatoire, au moins 1.
 - `type_bloc` : obligatoire, `CHECK (type_bloc IN ('texte', 'image', 'tableau'))`.
 - `zone` : obligatoire, `CHECK (zone IN ('en_tete', 'corps', 'pied'))`.
@@ -519,6 +530,8 @@ erDiagram
 |---|---|---|---|
 | `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
 | `bloc_id` | `bigint` | `3` | Le bloc qui contient la ligne. |
+| `page_id` | `bigint` | `12` | La page de la ligne : celle de son bloc. |
+| `lecture_id` | `bigint` | `1` | La lecture de la ligne : celle de son bloc. |
 | `rang` | `integer` | `2` | Rang de la ligne dans son bloc, à partir de 1. |
 | `texte` | `text` | `Sont exclus les dommages résul-` | Le texte brut, exactement tel que lu ; pour un texte `reconnu`, sans les marques de Markdown. |
 | `x0`, `y0` | `double precision` | `56.7`, `118.2` | Coin haut gauche, en points, sur la page affichée. Exact pour un texte `natif` (voir plus bas). |
@@ -527,7 +540,10 @@ erDiagram
 **Contraintes.**
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
-- `bloc_id` : obligatoire, clé étrangère vers `bloc(id)`, `ON DELETE CASCADE`.
+- `bloc_id` : obligatoire, clé étrangère vers `bloc(id)`, `ON DELETE CASCADE`, composée avec `page_id` et `lecture_id` (`ligne_bloc_id_meme_page`, « Une lecture ne vise qu'elle-même (migration 013) »).
+- `page_id`, `lecture_id` : obligatoires ; écrites par le code d'insertion, toujours celles du bloc.
+- **Ajoutées par la migration 013** : `page_id` et `lecture_id`.
+- **Unique : (`id`, `lecture_id`)** et **Unique : (`id`, `page_id`)** (migration 013) : visées par les clés composées des renvois, des entrées du sommaire, des contrôles et de la ligne du titre d'une section.
 - `rang` : obligatoire, au moins 1.
 - **Unique : (`bloc_id`, `rang`)**.
 - `texte` : obligatoire, avec au moins un caractère visible (`CHECK (texte ~ '\S')`). Une ligne vide n'est pas enregistrée.
@@ -685,6 +701,7 @@ FROM marque m;
 |---|---|---|---|
 | `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
 | `bloc_id` | `bigint` | `27` | Le bloc `tableau` qui contient la case. |
+| `lecture_id` | `bigint` | `1` | La lecture de la case : celle de son bloc. |
 | `rangee` | `integer` | `3` | Rangée de la case dans la grille, à partir de 1. |
 | `colonne` | `integer` | `2` | Colonne de la case dans la grille, à partir de 1. |
 | `fusion_rangees` | `integer` | `1` | Nombre de rangées couvertes. |
@@ -697,7 +714,10 @@ FROM marque m;
 **Contraintes.**
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
-- `bloc_id` : obligatoire, clé étrangère vers `bloc(id)`, `ON DELETE CASCADE`.
+- `bloc_id` : obligatoire, clé étrangère vers `bloc(id)`, `ON DELETE CASCADE`, composée avec `lecture_id` (`cellule_bloc_id_meme_lecture`, « Une lecture ne vise qu'elle-même (migration 013) »).
+- `lecture_id` : obligatoire ; écrite par le code d'insertion, toujours celle du bloc.
+- **Ajoutée par la migration 013** : `lecture_id`.
+- **Unique : (`id`, `lecture_id`)** (migration 013) : visée par la clé composée des contrôles.
 - `rangee`, `colonne` : obligatoires, au moins 1.
 - **Unique : (`bloc_id`, `rangee`, `colonne`)**.
 - `fusion_rangees`, `fusion_colonnes` : obligatoires, `1` par défaut, au moins 1.
@@ -753,18 +773,17 @@ FROM marque m;
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
 - `lecture_id` : obligatoire, clé étrangère vers `lecture(id)`, `ON DELETE CASCADE`.
-- `parent_id` : facultatif, clé étrangère vers `section(id)`, `ON DELETE CASCADE` ; `CHECK (parent_id <> id)`.
+- `parent_id` : facultatif, clé étrangère vers `section(id)`, `ON DELETE CASCADE`, composée avec `lecture_id` (`section_parent_id_meme_lecture`, migration 013) ; `CHECK (parent_id <> id)`.
 - `rang` : obligatoire, au moins 1.
 - **Unique : (`lecture_id`, `parent_id`, `rang`), avec `NULLS NOT DISTINCT`**. Sans cette option, PostgreSQL laisserait deux sections de premier niveau prendre le même rang, parce que deux `parent_id` vides ne sont pas considérés comme égaux.
 - `numero` : facultatif ; s'il est rempli, avec au moins un caractère visible.
 - `titre` : obligatoire, avec au moins un caractère visible.
-- `page_id` : obligatoire, clé étrangère vers `page(id)`.
+- `page_id` : obligatoire, clé étrangère vers `page(id)`, composée avec `lecture_id` (`section_page_id_meme_lecture`, « Une lecture ne vise qu'elle-même (migration 013) »).
 - `y` : obligatoire, positif ou nul.
-- `ligne_titre_id` : facultatif, clé étrangère vers `ligne(id)`.
+- `ligne_titre_id` : facultatif, clé étrangère vers `ligne(id)`, composée avec `page_id` (`section_ligne_titre_id_meme_page`) : la ligne du titre est sur la page de la section, donc dans sa lecture.
+- **Unique : (`id`, `lecture_id`)** (migration 013) : visée par les clés composées du parent, des entrées du sommaire, des renvois, des contrôles et des rattachements.
 - `origine` : obligatoire, `CHECK (origine IN ('signets', 'balises', 'sommaire', 'numerotation', 'typographie', 'mise_en_page', 'modele', 'llm', 'manuel'))`.
 - **Contrôlé par le code d'insertion** :
-  - le parent, la page et la ligne du titre appartiennent à la même lecture que la section ;
-  - la ligne du titre, si elle est remplie, est sur la page `page_id` ;
   - `y` ne dépasse pas la hauteur de la page ;
   - le plan n'a pas de boucle (une section n'est jamais sa propre ancêtre) ;
   - les rangs de même parent se suivent sans trou, dans l'ordre (page, `y`) des titres.
@@ -799,14 +818,14 @@ Pour `page_id` et `ligne_titre_id`, aucune option de suppression (`NO ACTION`) :
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
 - `lecture_id` : obligatoire, clé étrangère vers `lecture(id)`, `ON DELETE CASCADE`.
 - `rang` : obligatoire, au moins 1 ; **unique : (`lecture_id`, `rang`)**.
+- **Unique : (`id`, `lecture_id`)** (migration 013) : visée par les clés composées des contrôles et des rattachements.
 - `numero` : facultatif ; s'il est rempli, avec au moins un caractère visible.
 - `titre` : obligatoire, avec au moins un caractère visible.
 - `page_annoncee` : facultative ; si elle est remplie, avec au moins un caractère visible.
-- `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`.
-- `section_id` : facultatif, clé étrangère vers `section(id)` (sans option de suppression depuis la migration 009, qui a retiré `ON DELETE SET NULL`) ; **unique quand il est rempli** (une contrainte `UNIQUE` ordinaire, qui laisse passer plusieurs valeurs vides, vérifiée tout de suite). La clé étrangère, elle, est vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`) : quand une lecture est supprimée, ses sections partent au premier niveau de la cascade, ses renvois au quatrième (lecture → page → bloc → ligne → renvoi) ; vérifiée tout de suite, la clé refuserait la suppression de la lecture entière.
+- `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`, composée avec `lecture_id` (`entree_sommaire_ligne_id_meme_lecture`, « Une lecture ne vise qu'elle-même (migration 013) »).
+- `section_id` : facultatif, clé étrangère vers `section(id)` (sans option de suppression depuis la migration 009, qui a retiré `ON DELETE SET NULL`), composée avec `lecture_id` depuis la migration 013 (`entree_sommaire_section_id_meme_lecture`) ; **unique quand il est rempli** (une contrainte `UNIQUE` ordinaire, qui laisse passer plusieurs valeurs vides, vérifiée tout de suite). La clé étrangère, elle, est vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`) : quand une lecture est supprimée, ses sections partent au premier niveau de la cascade, ses renvois au quatrième (lecture → page → bloc → ligne → renvoi) ; vérifiée tout de suite, la clé refuserait la suppression de la lecture entière.
 - **Refusé par la base** (décision 31, migration 009) : toute modification. `section_id` est le rattachement d'origine, trouvé par la lecture ; une correction s'ajoute dans `rattachement`, et la vue `rattachement_retenu` donne celui qui fait foi.
 - **Contrôlé par le code d'insertion** :
-  - la ligne et la section appartiennent à la même lecture que l'entrée ;
   - les rangs se suivent sans trou, dans l'ordre des lignes.
 
 **Raison des choix.**
@@ -826,6 +845,7 @@ Pour `page_id` et `ligne_titre_id`, aucune option de suppression (`NO ACTION`) :
 |---|---|---|---|
 | `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
 | `ligne_id` | `bigint` | `231` | La ligne où commence le renvoi. |
+| `lecture_id` | `bigint` | `1` | La lecture du renvoi : celle de sa ligne. |
 | `debut` | `integer` | `32` | Position du début de la cible dans `ligne.texte`, à partir de 0. |
 | `fin` | `integer` | `41` | Position juste après la fin de la cible (non comprise), sur cette ligne. |
 | `cible_texte` | `text` | `article 4` | La cible telle qu'écrite, en entier. |
@@ -847,20 +867,22 @@ Dans l'exemple, sur la ligne « dans les conditions prévues à l'article 4 », 
 **Contraintes.**
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
-- `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`, `ON DELETE CASCADE`.
+- `ligne_id` : obligatoire, clé étrangère vers `ligne(id)`, `ON DELETE CASCADE`, composée avec `lecture_id` (`renvoi_ligne_id_meme_lecture`, « Une lecture ne vise qu'elle-même (migration 013) »).
+- `lecture_id` : obligatoire ; écrite par le code d'insertion, toujours celle de la ligne.
+- **Ajoutée par la migration 013** : `lecture_id`.
+- **Unique : (`id`, `lecture_id`)** (migration 013) : visée par les clés composées des contrôles et des rattachements.
 - `debut` : obligatoire, positif ou nul ; `fin` : obligatoire, `fin > debut`.
 - **Unique : (`ligne_id`, `debut`)**.
 - `cible_texte` : obligatoire, avec au moins un caractère visible.
 - `type_cible` : obligatoire, `CHECK (type_cible IN ('section', 'annexe', 'tableau', 'page', 'externe'))`.
-- `section_cible_id` : facultatif, clé étrangère vers `section(id)` (sans option de suppression depuis la migration 009, qui a retiré `ON DELETE SET NULL`). Vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`) : quand une lecture est supprimée, ses sections partent au premier niveau de la cascade, ses renvois au quatrième (lecture → page → bloc → ligne → renvoi) ; vérifiée tout de suite, la clé refuserait la suppression de la lecture entière.
+- `section_cible_id` : facultatif, clé étrangère vers `section(id)` (sans option de suppression depuis la migration 009, qui a retiré `ON DELETE SET NULL`), composée avec `lecture_id` depuis la migration 013 (`renvoi_section_cible_id_meme_lecture`). Vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`) : quand une lecture est supprimée, ses sections partent au premier niveau de la cascade, ses renvois au quatrième (lecture → page → bloc → ligne → renvoi) ; vérifiée tout de suite, la clé refuserait la suppression de la lecture entière.
 - **Refusé par la base** (décision 31, migration 009) : toute modification. `section_cible_id` est le rattachement d'origine, trouvé par la lecture ; une correction s'ajoute dans `rattachement`, et la vue `rattachement_retenu` donne celui qui fait foi.
 - **Seuls les renvois vers une section ou une annexe peuvent viser une section du document** : `CHECK (section_cible_id IS NULL OR type_cible IN ('section', 'annexe'))`.
 - `origine` : obligatoire, `CHECK (origine IN ('lien_pdf', 'numerotation', 'llm', 'manuel'))`.
 - **Contrôlé par le code d'insertion** :
   - `fin` ne dépasse pas la longueur de `ligne.texte` ;
   - pour un renvoi sur une seule ligne, `texte[debut:fin]` vaut exactement `cible_texte` ;
-  - pour un renvoi sur deux lignes, `fin` est la fin de la première ligne, et `cible_texte` garde la cible entière ;
-  - la section visée appartient à la même lecture que la ligne.
+  - pour un renvoi sur deux lignes, `fin` est la fin de la première ligne, et `cible_texte` garde la cible entière.
 
 **Raison des choix.**
 
@@ -981,6 +1003,42 @@ Supprimer seule une ligne de texte, une case ou une section, la lecture restant,
 - **Les rattachements se corrigent par ajout**, comme les activations : corriger un renvoi mal rattaché ne demande pas de relire tout le document, et le rattachement d'origine reste. La règle « rien ne se modifie dans une lecture » n'a ainsi **aucune exception**.
 - **Le parent déjà disparu, plutôt qu'un réglage de session** : on aurait pu autoriser la suppression par un réglage (« je supprime une lecture »), mais un réglage peut être posé par erreur. Le parent disparu ne se produit que dans une vraie cascade.
 
+### Une lecture ne vise qu'elle-même (migration 013)
+
+**Règle.** Tout ce qu'une lecture enregistre ne vise que des éléments de la même lecture, et la ligne du titre d'une section est sur la page de la section. Avant la 013, rien dans la base ne l'empêchait (erreur connue n° 12) : une section, une entrée de sommaire, un renvoi, un contrôle ou un rattachement pouvait viser la page, la ligne ou la section d'une autre lecture, et le titre d'une section pouvait être lu sur une autre page que la sienne. Dans les deux cas, la traçabilité jusqu'au texte du contrat était cassée.
+
+**Comment la base la tient (décision 42).** Chaque table qui vise un élément d'une lecture porte elle-même sa lecture (`lecture_id`), et chaque lien est une clé étrangère composée (lien, `lecture_id`) vers (`id`, `lecture_id`) de la cible. Un lien vers une autre lecture ne trouve pas sa cible : il est refusé, à l'ajout comme à la modification, sans dépendre du gel de la 009. Un lien facultatif vide n'est pas vérifié (`MATCH SIMPLE`).
+
+- `lecture_id` est ajouté à `bloc`, `ligne`, `cellule`, `renvoi` et `rattachement`, et `page_id` à `ligne`. Ces colonnes sont obligatoires, **écrites par le code d'insertion** (jamais par un déclencheur), et tenues par une clé composée vers le parent : elles valent toujours celles du parent.
+- La ligne du titre d'une section est visée par (`ligne_titre_id`, `page_id`). Même page veut dire même lecture : la page de la section appartient à la lecture de la section, et la page d'une ligne à la lecture de la ligne.
+- Unicités ajoutées pour être visées : `UNIQUE (id, lecture_id)` sur `page`, `bloc`, `ligne`, `cellule`, `section`, `entree_sommaire`, `renvoi` ; `UNIQUE (id, page_id, lecture_id)` sur `bloc` ; `UNIQUE (id, page_id)` sur `ligne`.
+- Ces clés remplacent les clés simples qu'elles contiennent, avec la même action à la suppression.
+
+| Contrainte | Colonnes | Vise | Cible supprimée | Vérifiée |
+|---|---|---|---|---|
+| `bloc_page_id_meme_lecture` | (`page_id`, `lecture_id`) | `page` | `CASCADE` | tout de suite |
+| `ligne_bloc_id_meme_page` | (`bloc_id`, `page_id`, `lecture_id`) | `bloc` | `CASCADE` | tout de suite |
+| `cellule_bloc_id_meme_lecture` | (`bloc_id`, `lecture_id`) | `bloc` | `CASCADE` | tout de suite |
+| `renvoi_ligne_id_meme_lecture` | (`ligne_id`, `lecture_id`) | `ligne` | `CASCADE` | tout de suite |
+| `section_page_id_meme_lecture` | (`page_id`, `lecture_id`) | `page` | refusée | tout de suite |
+| `section_ligne_titre_id_meme_page` | (`ligne_titre_id`, `page_id`) | `ligne` | refusée | tout de suite |
+| `section_parent_id_meme_lecture` | (`parent_id`, `lecture_id`) | `section` | `CASCADE` | tout de suite |
+| `entree_sommaire_ligne_id_meme_lecture` | (`ligne_id`, `lecture_id`) | `ligne` | refusée | tout de suite |
+| `entree_sommaire_section_id_meme_lecture` | (`section_id`, `lecture_id`) | `section` | refusée | fin de transaction |
+| `renvoi_section_cible_id_meme_lecture` | (`section_cible_id`, `lecture_id`) | `section` | refusée | fin de transaction |
+| `controle_document_<cible>_meme_lecture` (7) | (`<cible>`, `lecture_id`) | `page`, `bloc`, `ligne`, `cellule`, `section`, `entree_sommaire`, `renvoi` | refusée | tout de suite |
+| `rattachement_entree_sommaire_id_meme_lecture` | (`entree_sommaire_id`, `lecture_id`) | `entree_sommaire` | `CASCADE` | tout de suite |
+| `rattachement_renvoi_id_meme_lecture` | (`renvoi_id`, `lecture_id`) | `renvoi` | `CASCADE` | tout de suite |
+| `rattachement_section_id_meme_lecture` | (`section_id`, `lecture_id`) | `section` | refusée | fin de transaction |
+
+« Refusée » veut dire `NO ACTION`. Supprimer une lecture entière marche toujours : tout part dans la même commande. « Fin de transaction » veut dire `DEFERRABLE INITIALLY DEFERRED`, comme dans la 009 : une section peut être visée avant d'être écrite, dans la même transaction.
+
+**Aucune de ces clés ne se contourne par une colonne vide** (critère L15). Dans chaque clé, toute colonne autre que le lien lui-même est obligatoire : `lecture_id` partout, `page_id` de `ligne` et de `section`. Seul le lien peut être vide, quand il est facultatif, et un lien vide ne vise rien. Le `lecture_id` d'un rattachement est toujours tenu, parce qu'un rattachement a exactement un élément (`rattachement_un_element`) et que la clé de cet élément porte la lecture.
+
+**Un refus** est une erreur de clé étrangère de PostgreSQL (code `23503`) qui nomme la contrainte, donc le lien.
+
+**Données déjà présentes.** La 013 vérifie d'abord chaque lien. Si une ligne vise une autre lecture, ou a la ligne de son titre sur une autre page, la 013 s'arrête sans rien changer, en nommant le lien. Exemples de messages : « migration 013 refusée : N ligne(s) de section.page_id visent une autre lecture (SCHEMA.md, erreur n° 12) » ; « … de section.ligne_titre_id ont la ligne du titre sur une autre page … ». Sinon, elle remplit `lecture_id` et `page_id` depuis le parent, les rend obligatoires et pose les clés. Le gel de la 009 est levé pendant ce seul remplissage, puis remis. Tout se fait dans la seule transaction où l'outil de migration applique la 013 : la 013 ne contient aucune commande de transaction. Après la 013, chaque déclencheur `<table>_figee` est de nouveau actif. Le 16 déc. 2026, la vraie base est vide.
+
 ### Table `controle_document`
 
 **Rôle.** Un signal émis par un contrôle sur un élément d'une lecture : « ce renvoi vise peut-être la mauvaise section », « l'aiguillage a hésité entre tableau et texte », « deux outils ne lisent pas la même chose dans ce bloc ». Les contrôles de la couche document ne visent que des éléments de la couche document (décision 34) ; ceux de la couche métier auront leur propre table. **Seuls les signaux sont enregistrés** : un contrôle qui passe ne laisse pas de ligne. La liste des contrôles appliqués à une lecture, avec leurs versions, est notée dans `lecture.methode` : un élément sans signal a passé tous ces contrôles.
@@ -1013,14 +1071,14 @@ Supprimer seule une ligne de texte, une case ou une section, la lecture restant,
 - `section_id` : facultatif, clé étrangère vers `section(id)`.
 - `entree_sommaire_id` : facultatif, clé étrangère vers `entree_sommaire(id)`.
 - `renvoi_id` : facultatif, clé étrangère vers `renvoi(id)`.
-- Les sept cibles n'ont pas d'option de suppression (`NO ACTION`, comme `section.page_id`).
+- Les sept cibles n'ont pas d'option de suppression (`NO ACTION`, comme `section.page_id`). Depuis la migration 013, chacune est composée avec `lecture_id` (`controle_document_<cible>_meme_lecture`, « Une lecture ne vise qu'elle-même (migration 013) ») : la cible appartient à la lecture du contrôle.
 - **Exactement une cible** : `CONSTRAINT controle_document_une_cible CHECK (num_nonnulls(page_id, bloc_id, ligne_id, cellule_id, section_id, entree_sommaire_id, renvoi_id) = 1)`.
 - `regle`, `version_regle`, `message` : obligatoires, avec au moins un caractère visible.
 - `detail` : facultatif ; s'il est rempli, `CHECK (jsonb_typeof(detail) = 'object')`.
 - `signale_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - **Index** sur `lecture_id` et sur chacune des sept cibles, selon la règle générale des clés étrangères.
 - **Refusé par la base** : toute modification ; la suppression hors cascade (voir « Une lecture ne change plus »).
-- **Contrôlé par le code d'insertion** : la cible appartient à la lecture `lecture_id` ; le contrôle (`regle`, `version_regle`) figure dans la liste de `lecture.methode`, sauf `manuel`.
+- **Contrôlé par le code d'insertion** : le contrôle (`regle`, `version_regle`) figure dans la liste de `lecture.methode`, sauf `manuel`.
 
 **Raison des choix.**
 
@@ -1041,6 +1099,7 @@ Supprimer seule une ligne de texte, une case ou une section, la lecture restant,
 | `id` | `bigint`, généré automatiquement | `1` | Clé numérique ; donne l'ordre des corrections. |
 | `entree_sommaire_id` | `bigint` | | L'entrée du sommaire corrigée. |
 | `renvoi_id` | `bigint` | `8` | Le renvoi corrigé. |
+| `lecture_id` | `bigint` | `1` | La lecture de l'élément corrigé. |
 | `section_id` | `bigint` | `31` | La section retenue désormais ; vide pour retirer le rattachement. |
 | `raison` | `text` | `renvoi 2.4 : la cible est 5.4, même chapitre` | Pourquoi. |
 | `decide_par` | `text` | `Stéphane` | Qui a décidé. |
@@ -1049,16 +1108,17 @@ Supprimer seule une ligne de texte, une case ou une section, la lecture restant,
 **Contraintes.**
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
-- `entree_sommaire_id` : facultatif, clé étrangère vers `entree_sommaire(id)`, `ON DELETE CASCADE`.
-- `renvoi_id` : facultatif, clé étrangère vers `renvoi(id)`, `ON DELETE CASCADE`.
-- **Exactement un élément** : `CHECK (num_nonnulls(entree_sommaire_id, renvoi_id) = 1)`.
-- `section_id` : facultatif, clé étrangère vers `section(id)`, vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`), comme `renvoi.section_cible_id`.
+- `entree_sommaire_id` : facultatif, clé étrangère vers `entree_sommaire(id)`, `ON DELETE CASCADE`, composée avec `lecture_id` (`rattachement_entree_sommaire_id_meme_lecture`, « Une lecture ne vise qu'elle-même (migration 013) »).
+- `renvoi_id` : facultatif, clé étrangère vers `renvoi(id)`, `ON DELETE CASCADE`, composée avec `lecture_id` (`rattachement_renvoi_id_meme_lecture`).
+- **Exactement un élément** : `CHECK (num_nonnulls(entree_sommaire_id, renvoi_id) = 1)`. La lecture du rattachement est donc toujours tenue par l'une des deux clés.
+- `lecture_id` : obligatoire ; écrite par le code d'insertion, toujours celle de l'élément corrigé.
+- **Ajoutée par la migration 013** : `lecture_id`.
+- `section_id` : facultatif, clé étrangère vers `section(id)`, vérifiée en fin de transaction (`DEFERRABLE INITIALLY DEFERRED`), comme `renvoi.section_cible_id` ; composée avec `lecture_id` depuis la migration 013 (`rattachement_section_id_meme_lecture`).
 - `raison`, `decide_par` : obligatoires, avec au moins un caractère visible.
 - `fait_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - **Index** sur chacune des trois clés étrangères.
 - **Refusé par la base** : toute modification ; la suppression hors cascade.
 - **Contrôlé par le code d'insertion** :
-  - la section appartient à la même lecture que l'élément corrigé ;
   - pour un renvoi, la section n'est remplie que si `type_cible` est `section` ou `annexe` (comme `renvoi.section_cible_id`) ;
   - une section reste annoncée par une entrée du sommaire au plus, une fois les corrections appliquées : l'unicité de `entree_sommaire.section_id` ne peut plus être vérifiée par la base sur le rattachement retenu.
 
@@ -1278,6 +1338,7 @@ Les bases jetables (tests, `--comparer`, tableau de bord) sont créées sur le s
 | `010_lecture_close.sql` | `lecture` : colonne `transaction` et son déclencheur ; déclencheurs « ajout permis seulement dans la transaction de la lecture » sur `page`, `bloc`, `ligne`, `segment`, `marque`, `cellule`, `section`, `entree_sommaire`, `renvoi` ; `document` et `reponse_outil` ajoutés aux tables qui ne changent plus (décision 38) | écrite |
 | `011_lecteur.sql` | rôle `lecteur` (sans droit de connexion), lecture seule par défaut ; `SELECT` sur toutes les tables et vues, présentes et à venir (décision 39) | écrite |
 | `012_lecteur_sans_ecriture.sql` | droit d'exécuter `lo_create`, `lo_creat`, `lo_from_bytea` et `pg_logical_emit_message` (deux formes) retiré à tous (`PUBLIC`) dans la base ; aucune table, rien qui vaille pour tout le serveur (décision 40) | écrite |
+| `013_meme_lecture.sql` | `bloc`, `ligne`, `cellule`, `renvoi`, `rattachement` : colonne `lecture_id` (et `page_id` pour `ligne`) ; unicités (`id`, `lecture_id`) et clés composées `…_meme_lecture`, `…_meme_page` : une lecture ne vise qu'elle-même, la ligne du titre d'une section est sur sa page (décision 42, erreur n° 12) | écrite |
 
 **Les scripts de serveur** (`bdd/serveur/`). Ce qui vaut pour tout le serveur ne passe pas par une migration : une migration ne vaut que dans sa base. Un script de serveur est lancé comme superutilisateur, sur chaque serveur : sur la vraie base, par Stéphane lui-même ; dans la CI, par une étape du workflow ; sur le serveur de test, à chaque démarrage (`docker-entrypoint-initdb.d` du service `base_essais`). Ce service lance tout ce que le dossier contient : le dossier ne contient donc que les scripts du tableau, et un test le vérifie. Un script n'est pas suivi par `migration_appliquee` ni comparé par `pg --comparer` : un retour en arrière est vu par le septième contrôle, qui refuse alors toute lecture. On peut le relancer sans effet.
 
@@ -1449,6 +1510,8 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
     **Pourquoi c'est suffisant.** Des vérifications indépendantes (n° 4 à 8, puis 10 et 11) ont cherché d'autres voies
     d'écriture. La dernière n'a plus trouvé que des messages imprécis, tous corrigés. Je m'arrête ici, selon ma règle
     d'arrêt.
+
+42. **Une lecture ne vise qu'elle-même, et la base le tient par ses clés** (16 déc. 2026, Stéphane, pour fermer l'erreur n° 12). Option A : `lecture_id` dans chaque table qui vise un élément d'une lecture, et `page_id` dans `ligne`, écrits par le code d'insertion ; des clés étrangères composées, plutôt qu'un déclencheur. La règle tient sans le gel de la 009, couvre aussi les modifications et se lit dans le schéma. La même mécanique tient la page de la ligne du titre d'une section, de même gravité et dans la Partie 1. Les tables étaient vides : c'était le moment le moins cher.
 
 ## Questions ouvertes
 

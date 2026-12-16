@@ -119,7 +119,7 @@ def _page(cx, lecture_id: int, page: PageLue) -> None:
         "INSERT INTO page (lecture_id, numero, largeur, hauteur, rotation) VALUES (%s, %s, %s, %s, %s) RETURNING id",
         (lecture_id, page.numero, page.largeur, page.hauteur, page.rotation)).fetchone()[0]
     for ordre, bloc in enumerate(page.blocs, start=1):
-        _bloc(cx, page_id, ordre, bloc)
+        _bloc(cx, lecture_id, page_id, ordre, bloc)
 
 
 def _ids(cur) -> list[int]:
@@ -131,19 +131,21 @@ def _ids(cur) -> list[int]:
             return ids
 
 
-def _bloc(cx, page_id: int, ordre: int, bloc: BlocLu) -> None:
+def _bloc(cx, lecture_id: int, page_id: int, ordre: int, bloc: BlocLu) -> None:
+    """Le bloc, ses lignes et ses cases. La lecture (et, pour une ligne, la page) de chacun est écrite explicitement :
+    la base vérifie qu'elle est celle du parent (migration 013, SCHEMA.md, décision 42)."""
     r = bloc.rectangle
     bloc_id = cx.execute(
-        "INSERT INTO bloc (page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte,"
-        " regle_aiguillage) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-        (page_id, ordre, bloc.type_bloc, bloc.zone, r.x0, r.y0, r.x1, r.y1, bloc.outil, bloc.version_outil,
+        "INSERT INTO bloc (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,"
+        " source_texte, regle_aiguillage) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+        (lecture_id, page_id, ordre, bloc.type_bloc, bloc.zone, r.x0, r.y0, r.x1, r.y1, bloc.outil, bloc.version_outil,
          bloc.source_texte, bloc.regle_aiguillage)).fetchone()[0]
     with cx.cursor() as cur:
         if bloc.lignes:
             cur.executemany(
-                "INSERT INTO ligne (bloc_id, rang, texte, x0, y0, x1, y1) VALUES (%s, %s, %s, %s, %s, %s, %s)"
-                " RETURNING id",
-                [(bloc_id, rang, li.texte, li.rectangle.x0, li.rectangle.y0, li.rectangle.x1, li.rectangle.y1)
+                "INSERT INTO ligne (lecture_id, page_id, bloc_id, rang, texte, x0, y0, x1, y1)"
+                " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+                [(lecture_id, page_id, bloc_id, rang, li.texte, li.rectangle.x0, li.rectangle.y0, li.rectangle.x1, li.rectangle.y1)
                  for rang, li in enumerate(bloc.lignes, start=1)], returning=True)
             segments = [(ligne_id, s.debut, s.fin, s.police, s.taille, s.gras, s.italique, s.couleur)
                         for ligne_id, li in zip(_ids(cur), bloc.lignes, strict=True) for s in li.segments]
@@ -153,9 +155,9 @@ def _bloc(cx, page_id: int, ordre: int, bloc: BlocLu) -> None:
                     " VALUES (%s, %s, %s, %s, %s, %s, %s, %s)", segments)
         if bloc.cellules:
             cur.executemany(
-                "INSERT INTO cellule (bloc_id, rangee, colonne, fusion_rangees, fusion_colonnes, entete, texte,"
-                " x0, y0, x1, y1) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
-                [(bloc_id, c.rangee, c.colonne, c.fusion_rangees, c.fusion_colonnes, c.entete, c.texte,
+                "INSERT INTO cellule (lecture_id, bloc_id, rangee, colonne, fusion_rangees, fusion_colonnes, entete,"
+                " texte, x0, y0, x1, y1) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)",
+                [(lecture_id, bloc_id, c.rangee, c.colonne, c.fusion_rangees, c.fusion_colonnes, c.entete, c.texte,
                   c.rectangle.x0, c.rectangle.y0, c.rectangle.x1, c.rectangle.y1) for c in bloc.cellules])
 
 
