@@ -1431,6 +1431,25 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
 
     Y ajouter un de ces mécanismes serait une décision, à inscrire ici.
 
+41. **`lecteur` ne peut rien écrire, et le code le vérifie à chaque connexion** (16 déc. 2026).
+
+    **Ce que je décide.** `lecteur` peut lire, jamais écrire. Ce sont d'abord les droits de la base qui l'en empêchent :
+    la migration 012 ferme les portes à l'intérieur de la base `couverture` (grands objets, journal des transactions),
+    et le script de serveur 001 l'empêche d'entrer dans les bases voisines (`postgres`, `template1`).
+
+    **Comment je le vérifie.** À chaque connexion de lecture, le code contrôle que `lecteur` est toujours dans cet état
+    (sept contrôles, décision 39). Si une porte s'est rouverte, la lecture est refusée et le message dit pourquoi.
+    La base ferme les portes ; le code vérifie qu'elles sont fermées.
+
+    **Ce que j'accepte de ne pas fermer.** Quelques limites restent (erreurs n° 38 à 40) : `lecteur` peut changer son
+    propre mot de passe, ou poser des droits par défaut sur ses objets à venir, ce qui l'empêche ensuite de lire ; il
+    peut aussi envoyer des notifications ou consommer des ressources du serveur. Aucune n'écrit dans les données. Les
+    autres demandent un geste exprès d'un administrateur (décision 40).
+
+    **Pourquoi c'est suffisant.** Des vérifications indépendantes (n° 4 à 8, puis 10 et 11) ont cherché d'autres voies
+    d'écriture. La dernière n'a plus trouvé que des messages imprécis, tous corrigés. Je m'arrête ici, selon ma règle
+    d'arrêt.
+
 ## Questions ouvertes
 
 - **Relire une seule page, sans relire tout le document** (9 déc. 2026, Stéphane : à faire, plus tard). Une lecture pourra être partielle (seulement les pages relues), et le journal `activation` se tiendra par page : (document, numéro de page, lecture). Choix déjà faits : **le plan, le sommaire et les renvois restent ceux de la lecture complète** (un contrôle signale un titre de section ou un renvoi posé sur une page remplacée) ; **une lecture partielle s'appuie sur une lecture complète précise** (colonne `lecture_de_base`), et une page ne se remplace que dans un document qui a déjà une lecture complète retenue. À spécifier dans une migration après 009.
