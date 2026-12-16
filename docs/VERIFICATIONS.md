@@ -36,7 +36,7 @@ chiffres sont là pour la compenser.
 | 8 | 12 déc. 2026 | Correction de l'erreur n° 13 après la n° 7 : contrôle inversé (commit `cd4de1f`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf | cinq voies d'écriture non refusées, toutes après une préparation par un administrateur (N1 : chemin de recherche ; N2 : table étrangère, même en lecture seule ; N3, N4 : schémas temporaires ; N5 : déclencheur sur événement) ; un refus à tort (R1) ; droits non vus sans écriture (T3, T4a) ; tous les autres cas refusés ou acceptés à juste titre | voir n° 8 | close |
 | 9 | 14 déc. 2026 | Correction de l'erreur n° 14 : serveur de test séparé, garde-fous S2 et S3 (commit `dd40b7f`) | session Claude Code séparée, lancée par Stéphane hors du projet, sans aucun serveur (connexions simulées) | S3 tient dans tous les essais ; S2 contourné (autres noms de la machine, `PGHOSTADDR`, paramètres modifiés exprès), arrêté ensuite par S3 ou par aucun code existant ; création de la base jetable sans contrôle à l'endroit de l'écriture | corrections V1 à V10 (témoins, sans vérification n° 10) ; C, D et les autres noms de la machine en limite connue (erreur n° 34) | close |
 | 10 | 14 déc. 2026 | Migration 012 (`lecteur` sans écriture) et contrôle des réglages (commit `e495a6a`), avant `--migrer` | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | dans la base de la 012 : aucune création de grand objet (SQL et fastpath), aucune écriture dans un grand objet existant, `pg_logical_emit_message` refusé, plus de 40 autres voies refusées, aucun refus à tort ; rien de changé pour tout le serveur ; deux écarts : depuis `postgres` et `template1`, `lecteur` écrit au journal des transactions (même en lecture seule) et crée un grand objet (4a) ; trois réglages empêchent le contrôle au lieu d'être nommés (3) | voir n° 10 | en cours : corrections écrites, à finir avant `--migrer` |
-| 11 | 15 déc. 2026 | Corrections de la n° 10 (commit `07c5edc`) : script de serveur 001, septième contrôle, réglages imposés, erreurs du contrôle en refus nommés ; vérification légère limitée à C2, C3, R1 et R2, avant `--migrer` de la 012 | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | à venir | — | ouverte |
+| 11 | 15 déc. 2026 | Corrections de la n° 10 (commit `07c5edc`) : script de serveur 001, septième contrôle, réglages imposés, erreurs du contrôle en refus nommés ; vérification légère limitée à C2, C3, R1 et R2, avant `--migrer` de la 012 | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | C2 et R2 conformes ; C3 conforme sauf un refus à tort mineur (base invalide) ; R1 non conforme sur deux réglages (`idle_session_timeout`, que `lecteur` pose lui-même ; `session_preload_libraries`, superutilisateur seulement) ; remarques : noms de base non cités, `CONNECTION LIMIT 0`, refus d'authentification reconnu par le texte | voir n° 11 ; pas de vérification n° 12 : chaque correction a son témoin, la CI dira le reste | en cours : corrections faites (D1 à D6, témoins) ; CI à venir |
 
 ## Sans vérification
 
@@ -802,7 +802,54 @@ dont `pg.py` `dcd3106a3d2d388d`, `cli/pg.py` `598d3dc9bb3d9f70`, `schema_base.py
 `deploiement/enligne.env` et des `*.prive.*` avant l'extraction. Non envoyés : les tests, `docs/`, `.github/`, tout
 `.env`. Empreintes dans `verification-n11.empreintes.txt` (`72ad92a6ab015429`), rangé à côté du dossier.
 
-**Résultats** : à venir.
+**Résultats du vérificateur** : `rapport_n11.md` `a7e673c135d75a64` (163 lignes) et ses scripts dans `verif/`. Les 114
+fichiers reçus sont revenus intacts (`sha256sum -c` sur `verification-n11.empreintes.txt`, 15 déc. 2026). Claude n'a
+pas ouvert le `.env` du vérificateur ; il a refait sur le serveur de test les essais dont dépendaient les décisions
+(liste des délais, SQLSTATE d'un échec de connexion) et reproduit R1-a par un témoin.
+
+| Critère | Verdict du vérificateur |
+|---|---|
+| C2 script de serveur | conforme : ne change que `CONNECT` et `TEMPORARY` de `PUBLIC` sur `postgres`, `CONNECT` sur `template1` ; relance sans erreur ni effet ; ni `lecteur` ni un rôle fait comme lui n'entrent dans `postgres` ou `template1` |
+| C3 septième contrôle | conforme, sauf un refus à tort mineur (C3-a) ; remarques C3-b, C3-c |
+| R1 réglages | non conforme sur deux réglages (R1-a, R1-b) ; tous les autres réglages essayés sont nommés mot pour mot, aucun ne fait réussir le contrôle à tort |
+| R2 erreurs | conforme : raison de PostgreSQL, aucun mot de passe (ni `__cause__` ni `__context__`), `AuthentificationRefusee` gardé, plus de « La base tourne-t-elle ? » ; remarque R2-a |
+
+| Constat | Ce qui se passe | Décision de Stéphane |
+|---|---|---|
+| **R1-a** `idle_session_timeout` | `lecteur` le pose lui-même ; à 1 ms, la session est fermée pendant le contrôle (une fois sur cinq ou plus), qui ne nomme pas le réglage | liste fermée tirée du serveur : les 12 délais qu'une session peut régler (unité de temps, contexte `user` ou `backend`, PostgreSQL 18.7), imposés à 0 ; un délai nouveau fait échouer la suite, sans ajout automatique (D1) |
+| **R1-b** `session_preload_libraries` | posé par un superutilisateur seulement ; ne peut être ni imposé (« permission denied to set parameter ») ni nommé ; la connexion échoue sans rien écrire | limite connue, écrite dans `SCHEMA.md` (D2) |
+| **C3-a** base invalide (`datconnlimit = -2`) | comptée par le septième contrôle, alors que personne ne peut s'y connecter : refus à tort | exclue, comme `datallowconn` faux (D3) |
+| **C3-b** nom de base avec `, ` | liste ambiguë | noms entre guillemets droits, comme PostgreSQL, un `"` doublé (D4) |
+| **C3-c** `CONNECTION LIMIT 0` | comptée ; le propriétaire ou un superutilisateur peut lever la limite | comportement gardé, noté dans `SCHEMA.md` (D5) |
+| **R2-a** cause devinée par le texte | une base absente dont le nom contient le texte du refus d'authentification est prise pour un mot de passe refusé | voir la note ci-dessous ; reconnaissance stricte de l'une des lignes complètes connues, avec le nom de l'utilisateur demandé (D6, option B) |
+
+**Note sur la décision n° 6** (15 déc. 2026) : la décision initiale de Stéphane, « reconnue par le code d'erreur de
+PostgreSQL (SQLSTATE 28P01, et 28000 si nécessaire), jamais par le texte du message », reposait sur une supposition
+fausse : psycopg ne transmet pas de code d'erreur pour un échec de connexion. Essai de Claude sur le serveur de test
+(psycopg 3.3.9, libpq 18.0.4) : pour un mot de passe faux, un rôle `NOLOGIN`, un rôle absent, une base absente et
+`CONNECT` absent, `e.sqlstate` et `e.diag.sqlstate` valent `None` ; la verbosité de libpq, qui mettrait le code dans
+le message, n'est pas réglable par psycopg (`PGconn` sans `set_error_verbosity`), sauf par un appel direct à libpq
+(`ctypes`), écarté comme fragile. Stéphane a choisi l'option B ; `SCHEMA.md` dit que, si le serveur parle une autre
+langue, un mot de passe refusé devient un refus ordinaire, avec la raison de PostgreSQL, sans rien affirmer de faux.
+
+**Hors portée, notés par le vérificateur** (non creusés) : les réglages posés pour tous les rôles (`ALTER ROLE ALL
+SET`) ou sur la base (`ALTER DATABASE … SET`) ne sont pas lus par le contrôle des réglages (geste d'administrateur ou
+de propriétaire, décision 40 ; les délais, eux, sont désormais imposés dans la demande de connexion) ; les variables
+locales des cadres d'une trace donnent accès au mot de passe (d'où l'interdiction de `pytest -l`) ; un verrou exclusif
+posé par un superutilisateur sur une table du catalogue bloque l'ouverture de session (décision 40).
+
+**Pas de vérification n° 12** (décision de Stéphane) : chaque correction a son témoin, la CI dira le reste.
+
+**Suite** (15 et 16 déc. 2026 ; critères D1 à D6 écrits avant le code et validés par Stéphane ; textes de `SCHEMA.md`
+validés avant d'être écrits) : `tests/test_lecteur_n11.py`, 24 tests ; avec le code de `07c5edc`, 16 échouent (D1a ;
+D1b pour les 8 délais non imposés et `idle_session_timeout` à 1 ms, qui reproduit R1-a ; D3 ; D4 ; D5, seulement par
+le format du nom ; D6, base piège et deux messages simulés) et 8 passent (comportements gardés : D2, les trois délais
+déjà imposés, mot de passe faux, `NOLOGIN`, ligne du bon utilisateur, serveur dans une autre langue). Avec la
+correction (`pg.py` : `DELAIS_IMPOSES`, `_AUTRES_BASES`, `_authentification_refusee`), les 24 passent ; trois tests
+C3 de la n° 10 adaptés aux guillemets droits. Suite complète 1518 réussis, 0 échoué, 0 sauté (dont les 52 de
+`tests/test_lecteur_voies.py`) ; `tableau --tests` 1466 réussis, 0 échoué, 0 sauté ; `pg --comparer` « Conforme »
+(migrations 000 à 011 ; 012 en attente) ; aucun rôle `essai_lecteur_` ni base jetable restés ; relevé S4
+(`outils/releve_serveur.py`) après chaque passage : identique à `perso/releves/s4p_1.txt`.
 
 ## Écarts aux règles de travail
 

@@ -159,7 +159,7 @@ def test_c3_autre_base_refusee_et_nommee(fabrique, base_test, autres_bases, monk
         with _admin(base_test) as cx:
             cx.execute(f'GRANT CONNECT ON DATABASE "{autre}" TO {p.utilisateur}')
     message, requetes, ouvertes = _requetes_puis_refus(p, monkeypatch)
-    assert message == f"refus de lire comme « {p.utilisateur} » : il peut se connecter à une autre base : {autre}{FIN}"
+    assert message == f'refus de lire comme « {p.utilisateur} » : il peut se connecter à une autre base : "{autre}"{FIN}'
     assert requetes[-1] == pg.CONTROLES_LECTEUR[-1][0]   # le dernier contrôle, et rien après
     assert len(ouvertes) == 1 and ouvertes[0].closed
 
@@ -170,7 +170,7 @@ def test_c3_chaque_autre_base_nommee(fabrique, autres_bases):
     with pytest.raises(pg.ErreurPG) as e:
         pg.ouvrir_lecteur(p)
     assert str(e.value) == (f"refus de lire comme « {p.utilisateur} » : il peut se connecter à une autre base : "
-                            f"{noms[0]}, {noms[1]}{FIN}")
+                            f'"{noms[0]}", "{noms[1]}"{FIN}')   # entre guillemets droits (vérification n° 11, D4)
 
 
 def test_c3b_base_sans_connexion_possible_acceptee(fabrique, autres_bases, lecteur_essais):

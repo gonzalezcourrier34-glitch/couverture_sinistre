@@ -26,6 +26,7 @@ constat A ; vérifications n° 6 et 7 : on dit ce qui est permis, tout le reste 
 from __future__ import annotations
 
 import os
+import re
 from dataclasses import dataclass, field
 
 import psycopg
@@ -198,11 +199,16 @@ def parametres_essais(env: dict[str, str] | None = None) -> ParametresEssais:
     return p
 
 
-def _authentification_refusee(e: psycopg.OperationalError) -> bool:
-    """Le serveur a-t-il refusé l'authentification ? libpq ne donne pas de SQLSTATE pour un échec de connexion : on
-    lit le message du serveur (28P01 mot de passe faux ; 28000 droit de connexion absent)."""
-    texte = str(e)
-    return "password authentication failed for user" in texte or "is not permitted to log in" in texte
+def _authentification_refusee(e: psycopg.OperationalError, utilisateur: str) -> bool:
+    """Le serveur a-t-il refusé l'authentification de `utilisateur` ? psycopg ne transmet pas de code d'erreur pour un
+    échec de connexion (SQLSTATE absent ; essai du 15 déc. 2026, vérification n° 11) : on reconnaît l'une des lignes
+    complètes connues du message du serveur (28P01 mot de passe faux ; 28000 rôle NOLOGIN), qui nomme l'utilisateur
+    demandé, et rien d'autre sur la ligne. Un texte pris ailleurs (le nom d'une base, par exemple) n'est pas une ligne
+    complète ; un serveur qui parle une autre langue donne un refus ordinaire, avec la raison de PostgreSQL."""
+    serveur = r"(?:connection failed: )?connection to server (?:at|on) [^\n]* failed: FATAL:  "
+    connues = (f'password authentication failed for user "{re.escape(utilisateur)}"',
+               f'role "{re.escape(utilisateur)}" is not permitted to log in')
+    return any(re.search(rf"(?m)^{serveur}{ligne}$", str(e)) for ligne in connues)
 
 
 def ouvrir(p: Parametres, delai: int = 5, options: str | None = None) -> psycopg.Connection:
@@ -220,7 +226,7 @@ def ouvrir(p: Parametres, delai: int = 5, options: str | None = None) -> psycopg
         cx = psycopg.connect(host=p.hote, port=p.port, user=p.utilisateur, dbname=p.base, password=p.mot_de_passe,
                              connect_timeout=delai, **en_plus)
     except psycopg.OperationalError as e:
-        if not _authentification_refusee(e):
+        if not _authentification_refusee(e, p.utilisateur):
             raise
         cx = None
     if cx is None:
@@ -249,10 +255,21 @@ def ouvrir(p: Parametres, delai: int = 5, options: str | None = None) -> psycopg
 # Les réglages qui empêcheraient le contrôle de se faire (délais, bibliothèque à charger, encodage ; vérification
 # n° 10, constat 3) sont eux aussi imposés dans la demande de connexion, qui l'emporte sur ceux du rôle : le contrôle
 # des réglages peut alors les voir et les nommer.
+#
+# Les délais : tous ceux qu'une session peut régler (unité de temps, contexte `user` ou `backend` dans `pg_settings`),
+# à 0 (vérification n° 11, constat R1-a). Liste fermée, tirée de PostgreSQL 18.7 et validée par Stéphane le
+# 15 déc. 2026 : un test la compare au serveur de test, et un délai nouveau fait échouer la suite. Avant d'en ajouter
+# un, vérifier que 0 veut dire « désactivé » pour lui (pour `tcp_keepalives_idle` et `tcp_keepalives_interval` : « valeur
+# du système »). Les délais réservés à un superutilisateur ne peuvent pas être imposés (la connexion serait refusée) :
+# limite connue, bdd/SCHEMA.md.
+DELAIS_IMPOSES = ("statement_timeout", "transaction_timeout", "idle_in_transaction_session_timeout",
+                  "idle_session_timeout", "lock_timeout", "tcp_user_timeout", "tcp_keepalives_idle",
+                  "tcp_keepalives_interval", "client_connection_check_interval", "vacuum_cost_delay",
+                  "wal_sender_timeout", "post_auth_delay")
 CHEMIN_DU_CONTROLE = "pg_catalog,pg_temp"   # sans espace : la valeur passe telle quelle dans `options`
 OPTIONS_DU_CONTROLE = " ".join(f"-c {nom}={valeur}" for nom, valeur in (
-    ("search_path", CHEMIN_DU_CONTROLE), ("statement_timeout", "0"), ("transaction_timeout", "0"),
-    ("idle_in_transaction_session_timeout", "0"), ("client_encoding", "UTF8"), ("local_preload_libraries", "")))
+    ("search_path", CHEMIN_DU_CONTROLE), *((delai, "0") for delai in DELAIS_IMPOSES), ("client_encoding", "UTF8"),
+    ("local_preload_libraries", "")))
 CHEMIN_DE_LECTURE = "public"   # celui de la session après les contrôles, fixé lui aussi par le code
 _MOI = "(SELECT oid FROM pg_roles WHERE rolname = session_user)"
 _HORS_EXCEPTIONS = "{n}.nspname NOT IN ('pg_catalog', 'information_schema') AND {n}.nspname !~ '^pg_(toast_)?temp_'"
@@ -376,11 +393,14 @@ _REGLAGES = f"""
           WHERE c.n = 0) y"""
 # Septième contrôle (vérification n° 10, constat 4a ; script de serveur 001) : le rôle ne peut se connecter à aucune
 # autre base que la sienne, où ses droits ne sont pas contrôlés et où la migration 012 ne s'applique pas. Une base où
-# les connexions sont interdites (`template0`) ne compte pas.
+# personne ne peut se connecter ne compte pas : connexions interdites (`template0`), ou base invalide après un `DROP
+# DATABASE` interrompu (`datconnlimit = -2`) ; une base `CONNECTION LIMIT 0` compte (vérification n° 11, constat C3-a,
+# remarque C3-c). Chaque base est citée entre guillemets droits, un `"` du nom doublé (remarque C3-b).
 _AUTRES_BASES = f"""
-    SELECT coalesce(pg_catalog.string_agg(d.datname, ', ' ORDER BY d.datname), '')
+    SELECT coalesce(pg_catalog.string_agg('"' || pg_catalog.replace(d.datname, '"', '""') || '"', ', '
+                                          ORDER BY d.datname), '')
     FROM pg_database d
-    WHERE d.datallowconn AND d.datname <> pg_catalog.current_database()
+    WHERE d.datallowconn AND d.datconnlimit <> -2 AND d.datname <> pg_catalog.current_database()
       AND pg_catalog.has_database_privilege({_MOI}, d.oid, 'CONNECT')"""
 CONTROLES_LECTEUR = (
     (_REGLAGES, "", "ses réglages ne sont pas ceux de la migration 011 : {}"),
