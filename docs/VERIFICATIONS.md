@@ -36,7 +36,8 @@ chiffres sont là pour la compenser.
 | 8 | 12 déc. 2026 | Correction de l'erreur n° 13 après la n° 7 : contrôle inversé (commit `cd4de1f`) | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf | cinq voies d'écriture non refusées, toutes après une préparation par un administrateur (N1 : chemin de recherche ; N2 : table étrangère, même en lecture seule ; N3, N4 : schémas temporaires ; N5 : déclencheur sur événement) ; un refus à tort (R1) ; droits non vus sans écriture (T3, T4a) ; tous les autres cas refusés ou acceptés à juste titre | voir n° 8 | close |
 | 9 | 14 déc. 2026 | Correction de l'erreur n° 14 : serveur de test séparé, garde-fous S2 et S3 (commit `dd40b7f`) | session Claude Code séparée, lancée par Stéphane hors du projet, sans aucun serveur (connexions simulées) | S3 tient dans tous les essais ; S2 contourné (autres noms de la machine, `PGHOSTADDR`, paramètres modifiés exprès), arrêté ensuite par S3 ou par aucun code existant ; création de la base jetable sans contrôle à l'endroit de l'écriture | corrections V1 à V10 (témoins, sans vérification n° 10) ; C, D et les autres noms de la machine en limite connue (erreur n° 34) | close |
 | 10 | 14 déc. 2026 | Migration 012 (`lecteur` sans écriture) et contrôle des réglages (commit `e495a6a`), avant `--migrer` | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | dans la base de la 012 : aucune création de grand objet (SQL et fastpath), aucune écriture dans un grand objet existant, `pg_logical_emit_message` refusé, plus de 40 autres voies refusées, aucun refus à tort ; rien de changé pour tout le serveur ; deux écarts : depuis `postgres` et `template1`, `lecteur` écrit au journal des transactions (même en lecture seule) et crée un grand objet (4a) ; trois réglages empêchent le contrôle au lieu d'être nommés (3) | voir n° 10 | close |
-| 11 | 15 déc. 2026 | Corrections de la n° 10 (commit `07c5edc`) : script de serveur 001, septième contrôle, réglages imposés, erreurs du contrôle en refus nommés ; vérification légère limitée à C2, C3, R1 et R2, avant `--migrer` de la 012 | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | C2 et R2 conformes ; C3 conforme sauf un refus à tort mineur (base invalide) ; R1 non conforme sur deux réglages (`idle_session_timeout`, que `lecteur` pose lui-même ; `session_preload_libraries`, superutilisateur seulement) ; remarques : noms de base non cités, `CONNECTION LIMIT 0`, refus d'authentification reconnu par le texte | voir n° 11 ; pas de vérification n° 12 : chaque correction a son témoin, la CI dira le reste | close |
+| 11 | 15 déc. 2026 | Corrections de la n° 10 (commit `07c5edc`) : script de serveur 001, septième contrôle, réglages imposés, erreurs du contrôle en refus nommés ; vérification légère limitée à C2, C3, R1 et R2, avant `--migrer` de la 012 | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | C2 et R2 conformes ; C3 conforme sauf un refus à tort mineur (base invalide) ; R1 non conforme sur deux réglages (`idle_session_timeout`, que `lecteur` pose lui-même ; `session_preload_libraries`, superutilisateur seulement) ; remarques : noms de base non cités, `CONNECTION LIMIT 0`, refus d'authentification reconnu par le texte | voir n° 11 ; pas de vérification n° 12 pour ces corrections (la n° 12 porte sur la migration 013) : chaque correction a son témoin, la CI dira le reste | close |
+| 12 | 16 déc. 2026 | Migration 013 (une lecture ne vise qu'elle-même ; ligne du titre sur la page de sa section), qui ferme l'erreur n° 12 (commit `367a35f`), avant `--migrer` ; vérification légère | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | en attente du rapport | — | en cours |
 
 ## Sans vérification
 
@@ -53,6 +54,7 @@ les compte.
 | 11 déc. 2026 | Erreur n° 13 corrigée : toute lecture de la vraie base passe par `lecteur` | erreur corrigée | vérifications n° 5 à 8 faites ; la correction de N1 (n° 8 : chemin de recherche fixé, fonctions qualifiées) n'a pas de vérification indépendante : Stéphane a décidé que les témoins I16 à I18 et la CI suffisent | vérifié (n° 5 à 8) ; correction de N1 exemptée par Stéphane : reproduite par les témoins I16 à I18 (refusée avec le nouveau code, acceptée avec l'ancien), et vérifiée par la CI |
 | 11 déc. 2026 | Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5) | migration | écrite le 14 déc. 2026, avec le contrôle des réglages (`pg.py`) et les droits des cinq fonctions dans `pg --comparer` (critères M1 à M6, `tests/test_bdd_012.py`) ; vérification n° 10 à faire avant `--migrer`. Portée : création d'un grand objet après 000 à 012 (fonctions SQL et fastpath) ; `pg_logical_emit_message` ; écriture dans un grand objet existant (`lo_put`, `lowrite`, `lo_truncate`) ; valeur de `lo_compat_privileges` relevée sur le serveur jetable du vérificateur ; contrôle des réglages ; toute autre voie d'écriture sans administrateur ; vérifiée par les n° 10 et 11, corrections de la n° 11 dans `7d0a5f9` (CI verte) ; appliquée à la vraie base le 16 déc. 2026 à 09:10 UTC (10 h 10 à Paris) par Stéphane (sauvegarde `avant_012.dump` faite avant), contrôlée ensuite comme `lecteur` : Connexion OK, 13 migrations, `lecteur` sans droit sur les cinq fonctions, 0 grand objet, Conforme, S4 inchangé | vérifié (n° 10, n° 11) |
 | 14 déc. 2026 | Erreur n° 14 corrigée : serveur de test séparé (`base_essais`, port 5434, marque `couverture-essais`) ; tests, `pg --comparer` et tableau de bord n'y créent plus rien sur le serveur de la vraie base ; deux garde-fous (critères S1 à S6) | erreur corrigée, règle d'architecture | Stéphane a demandé une vérification légère, limitée à S2 (adresse de la vraie base refusée avant toute connexion) et S3 (serveur sans la marque refusé juste après) | vérifié (n° 9) ; corrections V1 à V10 exemptées par Stéphane : chacune a son témoin (échec avec le code de `dd40b7f`) ; erreur fermée après la CI #237 verte (commit `7368163`) |
+| 16 déc. 2026 | Migration 013 et erreur n° 12 corrigée : une lecture ne vise qu'elle-même, la ligne du titre d'une section est sur sa page (décision 42 ; 20 clés composées ; critères L1 à L15, `tests/test_bdd_013.py`) | migration, erreur corrigée | écrite le 16 déc. 2026 (commit `367a35f`), avant toute ingestion de la Partie 2 ; vérification n° 12 à faire avant `--migrer` ; l'erreur n° 12 ne passe à « corrigée » qu'après elle | à vérifier |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
 
@@ -850,7 +852,8 @@ de propriétaire, décision 40 ; les délais, eux, sont désormais imposés dans
 locales des cadres d'une trace donnent accès au mot de passe (d'où l'interdiction de `pytest -l`) ; un verrou exclusif
 posé par un superutilisateur sur une table du catalogue bloque l'ouverture de session (décision 40).
 
-**Pas de vérification n° 12** (décision de Stéphane) : chaque correction a son témoin, la CI dira le reste.
+**Pas de vérification n° 12 pour ces corrections** (décision de Stéphane ; la n° 12 porte sur la migration 013) : chaque
+correction a son témoin, la CI dira le reste.
 
 **Suite** (15 et 16 déc. 2026 ; critères D1 à D6 écrits avant le code et validés par Stéphane ; textes de `SCHEMA.md`
 validés avant d'être écrits) : `tests/test_lecteur_n11.py`, 24 tests ; avec le code de `07c5edc`, 16 échouent (D1a ;
@@ -864,6 +867,37 @@ C3 de la n° 10 adaptés aux guillemets droits. Suite complète 1518 réussis, 0
 (`outils/releve_serveur.py`) après chaque passage : identique à `perso/releves/s4p_1.txt`.
 
 16 déc. : CI de `7d0a5f9` verte (1465 réussis, 1 sauté ; 012 appliquée et Conforme sur le serveur de la CI).
+
+## N° 12 : migration 013, erreur n° 12, vérification légère (16 déc. 2026)
+
+**Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n12`,
+hors du projet, sans accès à cette conversation ni à la vraie base. Serveur PostgreSQL jetable lancé à neuf par
+Stéphane, `127.0.0.1:5440`, utilisateur `couverture` (superutilisateur), mot de passe `jetable-verif-n12`.
+
+**Consigne** (`consigne_n12.md` `6c5b1a55dda3dcef`, rangée à côté du dossier, validée par Stéphane telle quelle le
+16 déc. 2026) : vérification légère, avant le `--migrer` de la 013 sur la vraie base. Portée :
+- **la question** : un lien peut-il viser un élément d'une autre lecture, ou la ligne du titre d'une section une autre
+  page que celle de la section, par n'importe quel chemin (ajout ; modification, y compris gel de la 009 levé ; colonne
+  vide ; ordre d'insertion, clés vérifiées en fin de transaction ; suppression) ? Le code d'insertion écrit-il la
+  lecture et la page du parent ?
+- **le refus de la 013** sur une base arrêtée à la 012 où une ligne viole déjà la règle, pour chaque lien : arrêt qui
+  nomme le lien, rien de changé ; sur des données justes, complément correct ;
+- **le gel de la 009 remis** : chaque `<table>_figee` actif après la 013 ; aucune commande de transaction dans le
+  fichier ; un échec en cours de migration ne laisse aucun gel levé.
+
+Limites à ne pas creuser : la décision 40 (sauf la levée du gel), les autres règles laissées au code d'insertion, les
+droits et la connexion de `lecteur` (n° 10 et 11), les accents. Interdictions : celles de la n° 11, mot pour mot.
+
+**Fichiers envoyés** : le dépôt au commit `367a35f`, extrait par `git archive` (115 fichiers : les 114 de la n° 11
+plus `bdd/migrations/013_meme_lecture.sql` ; `src/couverture/`, `pyproject.toml`, `uv.lock`, `.python-version`,
+`.env.example`, `bdd/SCHEMA.md`, `bdd/migrations/` 000 à 013, `bdd/serveur/001_lecteur_confine.sql` ; dont
+`013_meme_lecture.sql` `ceb71b1db54e1166`, `SCHEMA.md` `5d2c4429154055b1`, `document/enregistrement.py`
+`8bacfe48f0cd7ef3`, `migrations.py` `7ed8923a45e73a78`). Liste tirée de `git ls-tree`, filtrée de `.github/`, des
+`.env*` (sauf `.env.example`), de `deploiement/enligne.env` et des `*.prive.*` avant l'extraction ; fichiers extraits
+comparés à la liste, rien de plus. Non envoyés : les tests (dont `tests/test_bdd_013.py`), `docs/`, `.github/`, tout
+`.env`. Empreintes dans `verification-n12.empreintes.txt` (`e1539443b7225218`), rangé à côté du dossier.
+
+**Résultats du vérificateur** : à venir.
 
 ## Écarts aux règles de travail
 

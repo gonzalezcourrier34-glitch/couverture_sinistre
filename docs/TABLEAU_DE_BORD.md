@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-16 12:15, code `4e34f31 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-16 13:36, code `367a35f + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -48,8 +48,9 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 11 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **3 à vérifier**, 0 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 11 close(s), 1 en cours, 0 ouverte(s). Résultats importants sans vérification : **4 à vérifier**, 0 exempté(s).
 
 - Migrations 006 à 008 appliquées à la vraie base
+- Migration 013 et erreur n° 12 corrigée : une lecture ne vise qu'elle-même, la ligne du titre d'une section est sur sa page (décision 42 ; 20 clés composées ; critères L1 à L15, `tests/test_bdd_013.py`)
 - `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4)
 - Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1)
