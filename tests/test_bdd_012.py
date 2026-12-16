@@ -12,8 +12,10 @@ Critères écrits avant le code (validés par Stéphane le 14 déc. 2026) :
   posé par lui-même, fait refuser la connexion de lecture, en le nommant, même s'il vaut pour une autre base ;
 - M6 : `pg --comparer` compare les droits d'exécution de ces cinq fonctions.
 
-Les autres voies essayées le 12 déc. 2026 (`tests/test_lecteur_voies.py`) sont gardées comme constats : refusées, ou
-permises et rangées dans les limites connues (mot de passe, droits par défaut, `NOTIFY`…).
+Les autres voies essayées le 12 déc. 2026 sont gardées ici comme constats (`test_constat…`), sur une base migrée en
+entier : refusées, ou permises et rangées dans les limites connues (mot de passe, droits par défaut, `NOTIFY`…). Ces
+tests reprennent les 52 essais de `tests/test_lecteur_voies.py`, effacé le 16 déc. 2026 (correspondance dans
+`docs/VERIFICATIONS.md`, entrée n° 10).
 
 Tout se passe sur le serveur de test (`base_test`, rôles jetables `essai_lecteur_…`) : le vrai `lecteur` et la vraie
 base ne sont jamais touchés."""

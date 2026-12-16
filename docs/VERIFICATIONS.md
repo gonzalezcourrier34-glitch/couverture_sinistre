@@ -47,7 +47,8 @@ les compte.
 
 | Date | Résultat important | Catégorie | Pourquoi | État |
 |---|---|---|---|---|
-| 10 déc. 2026 | Migrations 006 à 008 appliquées à la vraie base | migration | appliquées avant la règle | à vérifier |
+| 10 déc. 2026 | Migrations 006 et 007 appliquées à la vraie base (`document` : `producteur`, `createur`, `chiffre` ; `bloc` : `outil`, `version_outil`, `source_texte`, avec complément des blocs existants) | migration | appliquées avant la règle | exempté par Stéphane (16 déc. 2026) : colonnes simples, couvertes par leurs tests (9 et 20) à chaque suite et en CI, appliquées depuis zéro par les vérifications n° 10 à 12 ; base vide, le complément de la 007 ne peut pas jouer |
+| 10 déc. 2026 | Migration 008 appliquée à la vraie base (`reponse_outil`, « ne jamais payer deux fois », doublons, `marque`, vue `mise_en_forme`, `bloc.reponse_outil_id`) | migration | appliquée avant la règle ; aucun code n'écrit encore `reponse_outil` | à vérifier ; **échéance (décision de Stéphane, 16 déc. 2026) : vérification légère au début de la Partie 2, avec l'erreur n° 41, avant que du code écrive dans `reponse_outil`** |
 | 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
 | 10 déc. 2026 | Migration 010 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 3) |
 | 11 déc. 2026 | Migration 011 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 4) |
@@ -782,6 +783,32 @@ pytest en UTF-8 sans la lui imposer ; sous Windows, sans `PYTHONIOENCODING=utf-8
 « é » de son message rend la sortie illisible, et le test échoue. Défaut présent depuis `07c5edc`, invisible en CI
 (Linux, UTF-8) et dans les suites lancées avec `PYTHONIOENCODING=utf-8` ; trouvé le 16 déc. 2026, lors de la suite
 complète de la 013. Corrigé : le test impose `PYTHONIOENCODING=utf-8` au second pytest.
+
+**Note du 16 déc. 2026 (`tests/test_lecteur_voies.py` effacé)** : ses 52 essais, jamais versionnés, décrivaient les
+voies d'écriture de `lecteur` sur une base arrêtée à la 011 ; les mentions « dont les 52 de
+`tests/test_lecteur_voies.py` » ci-dessus et aux entrées n° 9 et 11 datent d'avant. Tous sont repris dans
+`tests/test_bdd_012.py` : 6 dans le même état (base à 011, critère M1), 46 sur une base migrée en entier, avec le même
+résultat attendu, la 012 ne changeant rien à ces voies (pour les objets larges en lecture seule, refusés dans les deux
+états). Correspondance relevée par Claude (modes : lecture seule, lecture seule levée) ; effacé par Claude avec
+l'accord de Stéphane.
+
+| Essais de `test_lecteur_voies.py` | Nb | Repris par (`test_bdd_012.py`) | Même état de base |
+|---|---|---|---|
+| `test_objet_large_par_sql` (`lo_create`, `lo_creat`, `lo_from_bytea`), levée | 3 | `test_m1_objet_large_par_sql_avant_012[…]` | oui (011) |
+| les mêmes, lecture seule | 3 | `test_constat_objet_large_refuse_en_lecture_seule[…]` | non (refusé dans les deux états) |
+| `test_objet_large_par_sql[lo_import]`, ×2 | 2 | `test_constat[lo_import (fichier du serveur)-…]` | non |
+| `test_objet_large_par_fastpath`, levée | 1 | `test_m1_objet_large_par_fastpath_avant_012` | oui |
+| `test_objet_large_par_fastpath`, lecture seule | 1 | `test_constat_objet_large_refuse_en_lecture_seule[fastpath]` | non (refusé dans les deux états) |
+| `test_reglage_de_soi`, 4 commandes ×2 | 8 | `test_constat[réglage de soi : lecture seule, cette base, chemin de recherche, tout effacé-…]` (et M5) | non |
+| `test_mot_de_passe_de_soi`, ×2 | 2 | `test_constat_mot_de_passe_de_soi[…]` | non |
+| droits par défaut, ×2 | 2 | `test_constat_droits_par_defaut_de_soi[…]` | non |
+| commentaire sur soi, commentaire sur la base, réglage de la base, ×2 | 6 | `test_constat[…]` (mêmes noms) | non |
+| `ANALYZE`, `VACUUM`, ×2 | 4 | `test_constat_maintenance_sans_effet[…]` | non |
+| verrou de ligne, verrou de table, ×2 | 4 | `test_constat[verrou …]` | non |
+| `pg_logical_emit_message`, ×2 | 2 | `test_m1_journal_avant_012[pg_logical_emit_message (texte)-…]` (et M2 après) | oui |
+| statistiques, `NOTIFY`, `pg_current_xact_id`, `CHECKPOINT`, schéma `public`, extension de confiance, ×2 | 12 | `test_constat[…]` (mêmes noms) | non |
+| emplacement de réplication, ×2 | 2 | `test_constat[emplacement de réplication-…]` | non |
+| **Total** | **52** | tous repris | 6 oui, 46 non |
 
 ## N° 11 : corrections de la n° 10, vérification légère (15 déc. 2026)
 
