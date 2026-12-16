@@ -446,15 +446,15 @@ def test_l12_modification_vers_une_autre_lecture_refusee_sans_le_gel(ab, nom):
 
 # --- L13 : le gel de la 009 est remis, dans la même transaction --------------------------------------------------------
 
-GELS = ("lecture", "page", "bloc", "ligne", "segment", "marque", "cellule", "section", "entree_sommaire", "renvoi",
-        "controle_document", "rattachement", "activation", "relecture")
-
-
 def _gel_actif(cx):
-    """Chaque déclencheur `<table>_figee` est activé, et une modification d'une lecture est refusée."""
-    etats = dict(cx.execute("SELECT tgname, tgenabled FROM pg_trigger WHERE tgname = ANY(%s)",
-                            ([f"{t}_figee" for t in GELS],)).fetchall())
-    assert etats == {f"{t}_figee": "O" for t in GELS}
+    """Chaque déclencheur dont le nom finit par `_figee` est activé (liste tirée de la base, pas écrite ici : un gel
+    ajouté plus tard est compté), dont ceux que la 013 lève ; une modification d'une lecture est refusée."""
+    etats = dict(cx.execute(r"SELECT tgname, tgenabled FROM pg_trigger WHERE NOT tgisinternal"
+                            r" AND tgname LIKE '%\_figee'").fetchall())
+    (m,) = [m for m in mg.lister(MIGRATIONS) if m.numero == 13]
+    leves = set(re.findall(r"DISABLE TRIGGER (\w+)", m.texte))
+    assert leves and leves <= etats.keys()
+    assert {n: e for n, e in etats.items() if e != "O"} == {}
     for table, colonne in (("bloc", "ordre"), ("ligne", "rang"), ("renvoi", "fin"), ("rattachement", "raison")):
         with pytest.raises(psycopg.errors.RaiseException, match="ne change plus"), cx.transaction():
             cx.execute(f"UPDATE {table} SET {colonne} = {colonne}")

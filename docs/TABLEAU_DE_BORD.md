@@ -1,14 +1,14 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-16 13:36, code `367a35f + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-16 14:39, code `295770c + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
-Relevé du 2026-12-16T12:15, code `4e34f31 + modifications`.
+Relevé du 2026-12-16T14:39, code `295770c + modifications`.
 
 | Réussis | Échoués | Sautés | Durée | Couverture des lignes |
 |---|---|---|---|---|
-| 1542 | 0 | 0 | 18 min 25 s | 87.9 % |
+| 1542 | 0 | 0 | 18 min 16 s | 87.9 % |
 
 Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.4 %, `config` 100.0 %, `consignes` 68.4 %, `contrat` 91.1 %, `document` 99.3 %, `llm` 86.0 %, `mesure` 91.9 %, `migrations` 100.0 %, `models` 100.0 %, `pg` 99.4 %, `progression` 51.0 %, `redaction` 91.8 %, `schema_base` 98.7 %, `tableau` 93.1 %, `texte` 100.0 %.
 
@@ -19,7 +19,7 @@ Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.4 %, `config` 1
 | Versions des consignes | ok |  |
 | Versions des règles de lecture | ok |  |
 | Architecture (imports) | ok |  |
-| Base PostgreSQL conforme à ses migrations | ok | migrations jusqu'à 012, 1 en attente |
+| Base PostgreSQL conforme à ses migrations | ok | migrations jusqu'à 013, aucune en attente |
 
 ## Mesures
 
@@ -42,15 +42,14 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 | Rubrique | Ouvertes | dont haute | dont moyenne | dont basse | Corrigées |
 |---|---|---|---|---|---|
-| Refonte | 27 | 2 | 0 | 25 | 3 |
+| Refonte | 29 | 1 | 1 | 27 | 4 |
 | Mesure | 3 | 2 | 1 | 0 | 0 |
 | v4 | 7 | 5 | 1 | 1 | 0 |
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 11 close(s), 1 en cours, 0 ouverte(s). Résultats importants sans vérification : **4 à vérifier**, 0 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 12 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **3 à vérifier**, 0 exempté(s).
 
 - Migrations 006 à 008 appliquées à la vraie base
-- Migration 013 et erreur n° 12 corrigée : une lecture ne vise qu'elle-même, la ligne du titre d'une section est sur sa page (décision 42 ; 20 clés composées ; critères L1 à L15, `tests/test_bdd_013.py`)
 - `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4)
 - Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1)
