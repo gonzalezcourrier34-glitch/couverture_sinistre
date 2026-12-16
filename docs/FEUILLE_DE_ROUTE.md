@@ -126,6 +126,26 @@ Les étapes 2 et 3 sont prioritaires et écrites par moi : tout le reste en dép
 | 12 | La couche document dans PostgreSQL, reliée à la couche métier | À faire |
 | 13 | Écrire chaque étape dans REFONTE.md et le carnet, avec chiffres et limites | En continu |
 
+### Partie 2 : le plan retenu (16 déc. 2026)
+
+Plan en neuf phases (0 à 8), retenu par Stéphane le 16 déc. 2026 avec trois retouches. Il couvre les étapes 4 à 10.
+Deux jeux de pages : un **jeu de mise au point** (les 21 pages de la v3, déjà vues), sur lequel tout se règle ; un
+**jeu de test**, scellé avant tout réglage, qui ne sert qu'à la mesure finale.
+
+| Phase | Contenu |
+|---|---|
+| **0. Prérequis** | Vérification légère de la migration 008 avec l'erreur n° 41 ; un critère et un témoin « jamais deux appels payés pour la même réussite », vérifié par le code avant l'appel (la base garde la trace, elle n'empêche pas de payer) ; version de uv fixée (erreur n° 36) ; erreur n° 37 triée ; le coût de chaque appel gardé dès le premier (erreur n° 9) ; décisions de Stéphane : base jetable ou vraie base pour les mesures, budget, nouveaux PDF et droit de les utiliser, définition de « jamais vu » ; critères de sortie écrits par Stéphane |
+| **1. Les deux jeux** | Définition écrite de « jamais vu » (non annoté, jamais utilisé pour régler un outil d'extraction) ; jeu de test : réserve C si elle remplit la définition, nouvelles conditions générales, au moins un scanné, tirage au sort avec une graine notée. **Inventaire léger, après le tirage et avant le scellé** : à l'œil, sans lancer aucun outil, le type de chaque page (natif, malformé, scanné) et le nombre de tableaux et de cases ; si le compte est insuffisant, le jeu est complété tout de suite. Puis scellé : fichiers rangés à part, empreintes et comptage notés. Jeu de mise au point : les 21 pages de la v3, avec une **copie corrigée de leur vérité, à faire** : les 31 fautes de saisie et la fusion F-13 omise (erreur n° 11), comparées au texte natif et tranchées sur l'image ; la vérité verrouillée de la v3 reste telle quelle |
+| **2. Présélection sur le papier** | Contraintes d'abord : licence (usage commercial), carte graphique de 6 Go, coût par page ; bancs publics ensuite, en sachant qu'un outil a pu les voir à l'entraînement ; versions et licences vérifiées, sources à l'appui ; ligne de base : PyMuPDF, et Tesseract (à installer et régler) |
+| **3. Banc d'essai, décidé avant tout outil** | Grain du fait : la ligne pour la prose, la cellule pour les tableaux, traités séparément ; règle d'alignement entre deux lectures du même endroit (chevauchement des boîtes, avec un seuil) ; grille de gravité des erreurs (critique, majeure, mineure, sans effet), un montant, un plafond, une franchise, une exclusion ou un renvoi mal lus étant critiques ; tout écrit avant de mesurer. Chaque passage écrit une lecture dans la base dès le premier ; la mesure se calcule depuis la base, selon quatre axes : position (document > page > bloc > ligne > cellule), lecture (outil, version, règle d'aiguillage), type de région, famille d'erreur. Calcul essayé puis gelé sur le jeu de mise au point |
+| **4. Tri et étage gratuit** (étapes 5 à 8), sur le jeu de mise au point seulement | Tri des documents (natif propre, malformé, scanné) et des régions (prose, tableau, autre), erreur d'aiguillage ; prose avec PyMuPDF ; tableaux avec Docling et Camelot (erreur n° 10) ; contrôles déterministes, chaque décision journalisée. **Désaccord entre deux lectures** du même endroit (`lecture_id` et règle d'alignement) : prédit-il l'erreur ? Si oui, c'est un contrôle de la cascade en Partie 3 ; la question entre dans les critères avant le gel |
+| **5. Étage payant** (étape 9) | Sur les seuls échecs du jeu de mise au point : Mistral pour les cas complexes, scannés ou en échec ; Claude Sonnet en dernier recours (Mistral et Claude Sonnet à confirmer par la présélection, phase 2) ; chaque lot annoncé avec son coût, dans le budget |
+| **6. Gel** | Chaîne retenue (outils, versions, seuils, règles d'aiguillage) et critères de la mesure finale, avec leurs empreintes ; plus rien ne change |
+| **7. Vérité du jeu de test** (étape 4) | Annotée par Stéphane, temps compté, après le gel et sans avoir vu aucune sortie d'outil sur ces pages ; comparée au texte natif pour les pages natives, chaque écart tranché sur l'image ; une autre méthode pour le scanné ; type de chaque document et de chaque région annoté aussi ; vérité verrouillée, puis vérifiée de façon indépendante |
+| **8. Mesure finale** (étape 10) | Un seul passage : justesse des cellules et des lignes, erreur d'aiguillage, provenance, coût par page, temps, et le désaccord comme prédicteur d'erreur ; seuil de l'étape 2 : zéro erreur silencieuse sur les familles coûteuses, le doute parti en relecture ; mesure vérifiée de façon indépendante ; coût de toute la Partie 2 gardé |
+
+L'erreur n° 8 (réponses du golden set non relues par le métier) relève de la couche métier, pas de la Partie 2.
+
 **Avant l'ingestion de vraies données** (11 déc. 2026, Stéphane ; tant que la base est vide, c'est le moment le moins cher) :
 
 - fermer l'erreur n° 12 : une ligne ajoutée ne doit pas viser un élément d'une autre lecture ; **Fait** le 16 déc. 2026 : migration 013, des clés étrangères composées (décision 42), vérification n° 12.
