@@ -56,7 +56,7 @@ compte les erreurs par rubrique, par gravité et par état (premier mot de la co
 |---|---|---|---|---|---|
 | 8 | 18 nov. 2026 | Les réponses du golden set sont proposées, pas validées : les mesures qui s'y appuient reposent sur des réponses que personne du métier n'a relues | haute | `docs/METRIQUES.md`, partie 8, point 2 | ouverte ; partie : Partie 2 (Outils et évaluation) |
 | 11 | 10 déc. 2026 | La vérité de la mesure v3 contient au moins 31 fautes de saisie (18 lignes, 6 cases, 7 titres) et omet une fusion (F-13) : des écarts de la vérité sont comptés comme des erreurs des outils ; L en N3 pourrait être rendu en échec à tort pour les quatre outils (recalcul indicatif, vérifié par le relecteur) | haute | `docs/VERIFICATIONS.md`, n° 1 | ouverte : rendue comme une limite de la v3 (précision 16), non corrigeable ; partie : Partie 2 (Outils et évaluation) |
-| 9 | 10 déc. 2026 | Le coût des bancs et des passes `juger` n'est gardé nulle part : le journal ne compte que les analyses | moyenne | premier tableau de bord | ouverte |
+| 9 | 10 déc. 2026 | Le coût des bancs et des passes `juger` n'est gardé nulle part : le journal ne compte que les analyses | moyenne | premier tableau de bord | ouverte ; partie : Partie 2 (mesure) |
 
 ## v4 (archivée) : leçons pour la couche métier
 
@@ -69,5 +69,5 @@ Ces erreurs ne seront pas corrigées dans la v4. Elles disent ce que la couche m
 | 3 | 9 déc. 2026 | Un titre trompeur donne un mauvais type de clause, qui fausse la logique fixe (t-d05, contrat D, vérifié à la source) | haute | `couverts_a_tort_causes.md` | ouverte ; partie : couche métier |
 | 4 | 9 déc. 2026 | Les définitions ne sont jamais tranchées : versées au dossier « sans jugement » (n-a04, h-b08, s-b14, des couverts à tort) | haute | `couverts_a_tort_causes.md` | ouverte ; partie : couche métier |
 | 5 | 9 déc. 2026 | Les renvois aux conditions particulières, document absent, ne peuvent pas être suivis (h-b08, s-d09, s-d06, s-d08, des couverts à tort) | haute | `couverts_a_tort_causes.md` | ouverte ; partie : couche métier |
-| 6 | 9 déc. 2026 | Contrat A : 10 renvois rattachés alors que 22 clauses citent un article ; cause non expliquée, lien avec t-a10 et t-a16 soupçonné, pas démontré | moyenne | `essais/2026-12-05-extraction-v3/comptes_a_b.md` ; `couverts_a_tort_causes.md` | ouverte |
+| 6 | 9 déc. 2026 | Contrat A : 10 renvois rattachés alors que 22 clauses citent un article ; cause non expliquée, lien avec t-a10 et t-a16 soupçonné, pas démontré | moyenne | `essais/2026-12-05-extraction-v3/comptes_a_b.md` ; `couverts_a_tort_causes.md` | ouverte ; partie : couche métier (v4) |
 | 7 | 9 déc. 2026 | Contrat B : toutes les clauses sont rangées sous un faux titre racine, sans effet démontré | basse | `couverts_a_tort_causes.md` | ouverte |
