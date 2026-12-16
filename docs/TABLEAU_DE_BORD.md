@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-16 09:59, code `1d7f898 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-16 10:14, code `7d0a5f9 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -19,7 +19,7 @@ Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.4 %, `config` 1
 | Versions des consignes | ok |  |
 | Versions des règles de lecture | ok |  |
 | Architecture (imports) | ok |  |
-| Base PostgreSQL conforme à ses migrations | ok | migrations jusqu'à 011, 1 en attente |
+| Base PostgreSQL conforme à ses migrations | ok | migrations jusqu'à 012, aucune en attente |
 
 ## Mesures
 
@@ -48,9 +48,8 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 9 close(s), 2 en cours, 0 ouverte(s). Résultats importants sans vérification : **4 à vérifier**, 0 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 11 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **3 à vérifier**, 0 exempté(s).
 
 - Migrations 006 à 008 appliquées à la vraie base
-- Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5)
 - `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4)
 - Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1)
