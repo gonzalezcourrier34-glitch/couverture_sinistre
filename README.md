@@ -346,7 +346,7 @@ Pour des centaines de contrats, il faut donc une équipe de relecteurs du métie
 
 ## Démonstration en 5 minutes
 
-Rejouée sur la démonstration en ligne le 26 novembre 2026 (image v16) : une même déclaration, les deux méthodes. Avant de commencer, ouvrir le site (le premier chargement réveille le service) ; en local : `uv run couverture api`, `npm start` dans `frontend`, puis http://localhost:4220. La lecture varie d'un appel à l'autre : rejouer chaque étape une fois avant de la montrer.
+Rejouée sur la démonstration en ligne le 26 novembre 2026 (image v16) : une même déclaration, les deux méthodes. Avant de commencer, ouvrir le site (le premier chargement réveille le service) ; en local, l'écran n'est plus dans la branche `refonte` : il est gardé sous l'étiquette Git `v4-archive` (`uv run couverture api`, `npm start` dans `frontend`, puis http://localhost:4220). La lecture varie d'un appel à l'autre : rejouer chaque étape une fois avant de la montrer.
 
 La déclaration, chez l'assureur A :
 
@@ -431,15 +431,10 @@ l'en-tête `x-api-key` (`COUVERTURE_API_KEY` dans `.env` ; sans elle, les routes
 
 ### L'interface
 
-```bash
-cd frontend
-npm install
-npm start                                                   # http://localhost:4220 (l'API doit tourner)
-```
-
-Angular 21, sur le modèle de l'interface de SortirIA, aux couleurs du système de design public de foyer.lu. Le contrat,
-la déclaration, la décision avec ses clauses citées (l'article entier dans une fenêtre, au clic sur son numéro) ; pour
-« à préciser », les questions à poser au client, et ses réponses donnent la décision tout de suite. En local, la clé de l'API reste côté serveur (`frontend/proxy.conf.mjs`) ; en ligne, l'API sert elle-même l'écran et demande le code d'accès.
+L'écran Angular de la v4 (le contrat, la déclaration, la décision avec ses clauses citées, les questions à poser au
+client) a été retiré de la branche `refonte` le 18 déc. 2026 : il ne sert plus, et ses dépendances npm portaient les
+alertes de sécurité de l'erreur n° 37. Il est gardé, tel quel, sous l'étiquette Git `v4-archive` (dossier `frontend/`).
+Sans lui, l'API redirige sa racine vers sa documentation interactive (`/docs`).
 
 Une réponse « incertain » dit, dans `a_preciser`, quoi demander au client ; ses réponses, ajoutées aux `faits` de la
 réponse, se soumettent à `/decisions` : décision immédiate, gratuite, déterministe.
@@ -466,7 +461,7 @@ data/golden/         le golden set : sinistres, réponses attendues, version fig
 config/              manifeste des versions des consignes
 docs/                le projet raconté (COMPRENDRE.md), explications, démarche, métriques, archive des consignes
 monitoring/          Grafana et guide du suivi
-deploiement/         l'image de la démonstration en ligne : l'écran et l'API dans un seul conteneur
+deploiement/         l'image de la démonstration en ligne : l'API seule (l'écran est sous `v4-archive`)
 tests/               tests (pytest), sans clé ni réseau ; un second moteur en Python pour le test différentiel
 ```
 

@@ -14,7 +14,6 @@ uv run pytest tests/test_jugement.py -q -k <motif>   # un seul fichier / un seul
 uvx ruff check                            # style (règles et exclusions dans pyproject.toml)
 uv run couverture versions                # garde-fou des consignes (fait aussi par la CI)
 uv run couverture <commande> --help       # ingerer, analyser, regles, rediger, banc, juger, sens, api, journal…
-cd frontend && npm install && npm start   # interface Angular sur http://localhost:4220 (l'API doit tourner : uv run couverture api, port 8001)
 ```
 
 La CI (`.github/workflows/`) fait : `uv sync --extra dev --locked`, `uvx ruff@0.16.9 check`, `uv run couverture versions`, `uv run pytest -q` ; son service PostgreSQL porte la marque `couverture-essais` et les variables `COUVERTURE_PG_ESSAIS_*`. Les tests qui comparent le moteur Prolog à l'oracle Python (`tests/moteur_reference.py`) sont sautés sans SWI-Prolog (`swipl`) ; ceux qui lisent les PDF de CG sont sautés si les PDF (non versionnés) manquent.

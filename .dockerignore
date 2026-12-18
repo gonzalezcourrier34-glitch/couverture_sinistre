@@ -6,9 +6,6 @@
 .ruff_cache
 **/__pycache__
 perso
-frontend/node_modules
-frontend/dist
-frontend/.angular
 data/debug
 data/mlflow
 data/v4/bancs
