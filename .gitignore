@@ -26,5 +26,5 @@ data/essais/
 deploiement/*.env
 .coverage
 
-#frontend
+#frontend par # Restes locaux de l'écran Angular retiré de refonte (gardé sous v4-archive)
 /frontend/
