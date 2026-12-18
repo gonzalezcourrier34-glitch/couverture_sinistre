@@ -432,9 +432,9 @@ l'en-tête `x-api-key` (`COUVERTURE_API_KEY` dans `.env` ; sans elle, les routes
 ### L'interface
 
 L'écran Angular de la v4 (le contrat, la déclaration, la décision avec ses clauses citées, les questions à poser au
-client) a été retiré de la branche `refonte` le 18 déc. 2026 : il ne sert plus, et ses dépendances npm portaient les
-alertes de sécurité de l'erreur n° 37. Il est gardé, tel quel, sous l'étiquette Git `v4-archive` (dossier `frontend/`).
-Sans lui, l'API redirige sa racine vers sa documentation interactive (`/docs`).
+client) a été retiré de la branche `refonte` le 18 déc. 2026 : il ne sert plus, et ses dépendances npm portaient
+vraisemblablement les alertes de sécurité de l'erreur n° 37. Il est gardé, tel quel, sous l'étiquette Git `v4-archive`
+(dossier `frontend/`). Sans lui, l'API redirige sa racine vers sa documentation interactive (`/docs`).
 
 Une réponse « incertain » dit, dans `a_preciser`, quoi demander au client ; ses réponses, ajoutées aux `faits` de la
 réponse, se soumettent à `/decisions` : décision immédiate, gratuite, déterministe.
