@@ -1,14 +1,14 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-18 12:53, code `07da4fb + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-18 15:02, code `bba2f98 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
-Relevé du 2026-12-18T12:32, code `07da4fb + modifications`.
+Relevé du 2026-12-18T15:00, code `bba2f98 + modifications`.
 
 | Réussis | Échoués | Sautés | Durée | Couverture des lignes |
 |---|---|---|---|---|
-| 1620 | 0 | 0 | 29 min 38 s | 87.9 % |
+| 1639 | 0 | 0 | 21 min 26 s | 87.9 % |
 
 Couverture par paquet : `analyse` 95.8 %, `api` 91.9 %, `cli` 54.4 %, `config` 100.0 %, `consignes` 68.4 %, `contrat` 91.1 %, `document` 99.3 %, `llm` 86.0 %, `mesure` 91.9 %, `migrations` 100.0 %, `models` 100.0 %, `pg` 99.4 %, `progression` 51.0 %, `redaction` 91.8 %, `schema_base` 98.7 %, `tableau` 93.1 %, `texte` 100.0 %.
 
@@ -42,13 +42,13 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 | Rubrique | Ouvertes | dont haute | dont moyenne | dont basse | Corrigées |
 |---|---|---|---|---|---|
-| Refonte | 36 | 1 | 3 | 32 | 5 |
+| Refonte | 38 | 2 | 4 | 32 | 5 |
 | Mesure | 3 | 2 | 1 | 0 | 0 |
 | v4 | 7 | 5 | 1 | 1 | 0 |
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 13 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **4 à vérifier**, 1 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 14 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **4 à vérifier**, 1 exempté(s).
 
 - Migration 008 appliquée à la vraie base (`reponse_outil`, « ne jamais payer deux fois », doublons, `marque`, vue `mise_en_forme`, `bloc.reponse_outil_id`)
 - Migration 014 et erreurs n° 41, 44, 45, 47 et 51 corrigées : une réponse ne sert qu'à son appel, un bloc reconnu ne cite que la retenue de son document, de sa page et de son outil ; formes de nom « outil-version » sur `lecture`, `bloc` et `reponse_outil` ; réglages sans `null` et bornés à 1024 octets binaires (décision 43 ; 4 clés composées ; critères R1 à R13, `tests/test_bdd_014.py` ; L11 et L12 de la 013 acceptent l'une ou l'autre clé violée)

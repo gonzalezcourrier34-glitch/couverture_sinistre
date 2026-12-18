@@ -1,5 +1,5 @@
 """Migration 014 : une réponse ne sert qu'à son appel (bdd/SCHEMA.md, « Une réponse ne sert qu'à son appel
-(migration 014) » ; décision 43 ; erreurs connues n° 41, 44, 45, 47 et 51).
+(migration 014) » ; décision 43 ; erreurs connues n° 41, 44, 45, 47, 51, 52 et 53).
 
 Critères écrits avant le code, validés par Stéphane le 18 déc. 2026 :
 - R1 (n° 45) : un doublon de la retenue de son appel est accepté, même avec des réglages écrits autrement ; un doublon
@@ -24,12 +24,14 @@ Critères écrits avant le code, validés par Stéphane le 18 déc. 2026 :
   colonnes calculées sont justes ;
 - R8 : après la 014, chaque déclencheur est actif, avec ou sans données ; la 014 ne contient aucune commande de
   transaction ; une panne juste après le `DISABLE TRIGGER` annule tout ;
-- R9 : supprimer une lecture entière marche toujours et laisse les réponses ; le verrou refuse toujours une seconde
-  retenue et ne refuse toujours pas un échec ;
+- R9 : supprimer une lecture entière marche toujours et laisse les réponses, dans l'ordre de migration des clés comme
+  dans l'ordre inverse, clés de fin de transaction vérifiées ; le verrou refuse toujours une seconde retenue et ne
+  refuse toujours pas un échec ;
 - R10 : `SCHEMA.md` décrit la base migrée (aussi `tests/test_bdd_schema.py` et les tests de la 013, inchangés) ;
 - R11 : `enregistrement.py` écrit `document_id` et `numero_page` du parent (trois blocs de bout en bout) ;
 - R12 (n° 51) : des réglages de 1024 octets binaires au plus sont acceptés ; au-delà, refusés par
-  `reponse_outil_reglages_taille`, compressibles ou non ; le pire cas (réglages au ras de la borne, outil et version
+  `reponse_outil_reglages_taille`, compressibles ou non, par ajout direct, `INSERT … SELECT` d'une valeur rangée
+  compressée et `COPY` ; le pire cas (réglages au ras de la borne, outil et version
   de 64 caractères) est accepté en réussite comme en échec, sans `54000`.
 - R13 : une base à 014 remplie de données justes (retenue, échec, doublon, réglages au ras de la borne, outil et
   version de 64 caractères, lecture avec blocs natifs et reconnus, lignes, segments et marques) est sauvegardée par
@@ -39,6 +41,18 @@ Critères écrits avant le code, validés par Stéphane le 18 déc. 2026 :
   au format texte : T13a, des réglages grossis au-delà de la borne, fait échouer la restauration sur
   `reponse_outil_reglages_taille` ; T13b, un caractère changé dans un `markdown`, restauré sans erreur, est vu par la
   comparaison. Si `pg_dump`, `pg_restore` ou `psql` (version 18) manque, R13 échoue : il n'est jamais sauté.
+
+Ajoutés le 18 déc. 2026 après la vérification n° 14 (erreurs n° 52 et 53), validés par Stéphane :
+- R14 (n° 53) : supprimer une lecture entière (pages, blocs natifs et reconnus, lignes, segments, marques) efface tout
+  sauf les réponses, validé (fin de transaction comprise), quel que soit l'ordre des déclencheurs de clé : ordre de
+  migration ; ordre inverse (`page_lecture_id_fkey` recréée, l'ordre que donne un compteur d'OID qui franchit un
+  seuil) ; base restaurée par `pg_dump` et `psql`. Chaque test vérifie d'abord que l'ordre voulu est bien en place ;
+- R14b (n° 53) : par le catalogue, chaque clé `ON DELETE CASCADE` vers une table gardée par `<table>_en_cascade` part
+  d'un parent que ce déclencheur accepte (`tests/test_bdd_schema.py`, règle générale) ;
+- R15 (n° 52) : la borne des réglages donne la même réponse par ajout direct, `INSERT … SELECT` d'une valeur rangée
+  compressée et `COPY` ; ce qui est accepté par ces trois voies se restaure ;
+- R16 (n° 52) : par le catalogue, aucune règle de la base ne mesure une colonne nue par `pg_column_size`,
+  `pg_column_compression` ou `pg_column_toast_chunk_id` (`tests/test_bdd_schema.py`, règle générale).
 
 Chaque critère a son témoin : une copie fautive de la 014, placée dans `SOURCE_014` par une copie de ce fichier
 (dossier de travail, jamais dans tests/), sur laquelle le critère doit échouer. Données fictives, base jetable
@@ -61,7 +75,7 @@ from test_bdd_001 import document, lecture
 from conftest import PREFIXE_BASE_TEST, verifier_nom_base_test
 from test_bdd_002 import bloc, page
 from test_bdd_003 import ligne, segment
-from test_bdd_008 import echec, marque, reponse
+from test_bdd_008 import IMAGE, echec, marque, reponse
 from test_bdd_schema import MIGRATIONS, ecarts_avec_schema, tables_ecrites
 
 # La 014 essayée : la vraie, sauf dans une copie de témoin. None : la base s'arrête à la 013.
@@ -112,9 +126,11 @@ def appliquees(cx) -> list[int]:
 
 
 def refuse(cx, classe, contrainte, faire):
-    """`faire()` est refusé par une erreur `classe` qui nomme `contrainte`."""
+    """`faire()` est refusé par une erreur `classe` qui nomme `contrainte`, y compris par une clé vérifiée en fin de
+    transaction (`bloc_document_de_sa_lecture`) : elle est vérifiée tout de suite, dans le point de reprise."""
     with pytest.raises(classe) as e, cx.transaction():
         faire()
+        cx.execute("SET CONSTRAINTS ALL IMMEDIATE")
     assert e.value.diag.constraint_name == contrainte
 
 
@@ -483,12 +499,46 @@ def test_r8_panne_apres_le_disable_trigger_annule_tout(base_013, tmp_path):
 
 # --- R9 : ce qui ne doit pas changer --------------------------------------------------------------------------------
 
-def test_r9_supprimer_une_lecture_garde_les_reponses(lect):
-    cx, d, r, p, p2 = lect
+def ordre_sur_lecture(cx) -> list[str]:
+    """Les deux chemins vers les blocs d'une lecture, dans l'ordre où PostgreSQL déclenche leurs clés à la suppression
+    d'une lecture (ordre des noms des déclencheurs, donc de leurs OID)."""
+    return [c for (c,) in cx.execute(
+        "SELECT c.conname FROM pg_trigger g JOIN pg_constraint c ON c.oid = g.tgconstraint"
+        " JOIN pg_proc f ON f.oid = g.tgfoid WHERE g.tgrelid = 'lecture'::regclass"
+        " AND f.proname IN ('RI_FKey_cascade_del', 'RI_FKey_noaction_del')"
+        " AND c.conname IN ('bloc_document_de_sa_lecture', 'page_lecture_id_fkey') ORDER BY g.tgname").fetchall()]
+
+
+MIGRATION = ["page_lecture_id_fkey", "bloc_document_de_sa_lecture"]
+INVERSE = MIGRATION[::-1]
+
+
+def inverser_ordre(cx):
+    """Recrée `page_lecture_id_fkey` à l'identique : son déclencheur prend un OID plus grand et passe après celui de
+    `bloc_document_de_sa_lecture`. C'est l'ordre que donnent une restauration, ou une 014 appliquée quand le compteur
+    d'OID du serveur franchit un seuil (99 999 → 100 000) : vérification n° 14, constat B."""
+    defn = cx.execute("SELECT pg_get_constraintdef(oid) FROM pg_constraint WHERE conname = 'page_lecture_id_fkey'"
+                      ).fetchone()[0]
+    cx.execute("ALTER TABLE page DROP CONSTRAINT page_lecture_id_fkey")
+    cx.execute(f"ALTER TABLE page ADD CONSTRAINT page_lecture_id_fkey {defn}")
+    assert ordre_sur_lecture(cx) == INVERSE
+
+
+@pytest.mark.parametrize("ordre", ["migration", "inverse"])
+def test_r9_supprimer_une_lecture_garde_les_reponses(base, ordre):
+    cx = base
+    if ordre == "inverse":
+        inverser_ordre(cx)
+    assert ordre_sur_lecture(cx) == {"migration": MIGRATION, "inverse": INVERSE}[ordre]
+    d = document(cx)
+    r = reponse(cx, d)
+    lid = lecture(cx, d)
+    p, p2 = page(cx, lid), page(cx, lid, numero=2)
     reconnu(cx, p, r)
     bloc(cx, p, ordre=2)
     bloc(cx, p2)
     cx.execute("DELETE FROM lecture")
+    cx.execute("SET CONSTRAINTS ALL IMMEDIATE")   # les clés de fin de transaction, vérifiées ici
     assert cx.execute("SELECT (SELECT count(*) FROM bloc), (SELECT count(*) FROM page),"
                       " (SELECT count(*) FROM reponse_outil)").fetchone() == (0, 0, 1)
 
@@ -546,11 +596,47 @@ def test_r12_au_ras_de_la_borne_accepte_au_dela_refuse(appel):
     refuse(cx, CONTROLE, "reponse_outil_reglages_taille", lambda: reponse(cx, d, numero_page=3, reglages=trop))
 
 
-@pytest.mark.parametrize("reglages", ['{"o": "' + secrets.token_hex(2500) + '"}', '{"o": "' + "a" * 5000 + '"}'],
-                         ids=["5 Ko aléatoires", "5 Ko compressibles"])
-def test_r12_gros_reglages_refuses_par_la_borne(appel, reglages):
+VOIES = ("ajout direct", "INSERT … SELECT", "COPY")
+COLONNES = ("document_id, numero_page, outil, version_outil, reglages, materiel, empreinte_image, contenu, markdown,"
+            " duree_ms, prix, empreinte")
+
+
+def par_voie(cx, voie, d, numero_page, reglages):
+    """Enregistre une réponse réussie aux réglages `reglages` (texte JSON) par `voie`. Pour `INSERT … SELECT`, la
+    valeur est d'abord rangée dans une table, comme PostgreSQL la range (compressée si la ligne est grande) : elle
+    arrive à `reponse_outil` telle qu'elle est rangée (vérification n° 14, constat A)."""
+    if voie == "ajout direct":
+        reponse(cx, d, numero_page=numero_page, reglages=reglages)
+    elif voie == "INSERT … SELECT":
+        cx.execute("CREATE TEMP TABLE IF NOT EXISTS source_reglages (r jsonb)")
+        cx.execute("TRUNCATE source_reglages")
+        cx.execute("INSERT INTO source_reglages VALUES (%s::jsonb)", (reglages,))
+        cx.execute(f"INSERT INTO reponse_outil ({COLONNES}) SELECT %s, %s, 'paddleocr-vl', '3.7.0', r, 'gpu', %s,"
+                   " '{}', '', 10, 0, %s FROM source_reglages", (d, numero_page, IMAGE, "c" * 64))
+    else:
+        with cx.cursor().copy(f"COPY reponse_outil ({COLONNES}) FROM STDIN") as c:
+            c.write_row((d, numero_page, "paddleocr-vl", "3.7.0", reglages, "gpu", IMAGE, "{}", "", 10, 0, "c" * 64))
+
+
+COMPRESSIBLE = '{"k": "' + "a" * 3000 + '"}'   # 3017 octets binaires, rangée compressée en une soixantaine
+
+
+def test_r12_la_source_compressible_est_rangee_compressee(appel):
+    """Le cas d'`INSERT … SELECT` porte bien sur une valeur rangée compressée (sinon R12 et R15 ne prouvent rien)."""
+    cx, _, _ = appel
+    cx.execute("CREATE TEMP TABLE source_reglages (r jsonb)")
+    cx.execute("INSERT INTO source_reglages VALUES (%s::jsonb)", (COMPRESSIBLE,))
+    rangee, binaire = cx.execute("SELECT pg_column_size(r), pg_column_size(r::text::jsonb) FROM source_reglages"
+                                 ).fetchone()
+    assert binaire > 1024 >= rangee
+
+
+@pytest.mark.parametrize("voie", VOIES)
+@pytest.mark.parametrize("reglages", ['{"o": "' + secrets.token_hex(2500) + '"}', '{"o": "' + "a" * 5000 + '"}',
+                                      COMPRESSIBLE], ids=["5 Ko aléatoires", "5 Ko compressibles", "3 Ko compressibles"])
+def test_r12_gros_reglages_refuses_par_la_borne(appel, reglages, voie):
     cx, d, _ = appel
-    refuse(cx, CONTROLE, "reponse_outil_reglages_taille", lambda: reponse(cx, d, numero_page=2, reglages=reglages))
+    refuse(cx, CONTROLE, "reponse_outil_reglages_taille", lambda: par_voie(cx, voie, d, 2, reglages))
 
 
 def test_r12_pire_cas_accepte_en_reussite_et_en_echec(appel):
@@ -687,3 +773,97 @@ def test_r13_t13b_markdown_change_vu_par_la_comparaison(sauvee, base_neuve, tmp_
     assert restauree != attendue
     contenu = dict(restauree[2]), dict(attendue[2])
     assert [t for t in contenu[1] if contenu[0][t] != contenu[1][t]] == ["reponse_outil"]
+
+
+# --- R14 : supprimer une lecture ne dépend pas de l'ordre des clés (n° 53) ----------------------------------------
+
+@pytest.fixture
+def base_auto(base_test, tmp_path):
+    """La base à 014, en validation automatique : chaque commande est validée, clés de fin de transaction comprises."""
+    with pg.ouvrir(base_test) as cx:
+        mg.migrer(cx, dossier(tmp_path), rapporter=lambda _: None)
+        cx.autocommit = True
+        yield cx
+
+
+def lecture_complete(cx):
+    """Une lecture jamais inscrite au journal : deux pages, un bloc natif avec sa ligne et son segment, un bloc reconnu
+    avec sa ligne et sa marque, un bloc sur la page 2 ; et la réponse que cite le bloc reconnu."""
+    d = document(cx)
+    r = reponse(cx, d)
+    with cx.transaction():
+        lid = lecture(cx, d)
+        p1, p2 = page(cx, lid), page(cx, lid, numero=2)
+        segment(cx, ligne(cx, bloc(cx, p1)))
+        marque(cx, ligne(cx, reconnu(cx, p1, r, ordre=2)), 0, 7, "titre", 2)
+        ligne(cx, bloc(cx, p2))
+    return lid
+
+
+COMPTES = ("SELECT (SELECT count(*) FROM lecture), (SELECT count(*) FROM page), (SELECT count(*) FROM bloc),"
+           " (SELECT count(*) FROM ligne), (SELECT count(*) FROM segment), (SELECT count(*) FROM marque),"
+           " (SELECT count(*) FROM reponse_outil)")
+
+
+@pytest.mark.parametrize("ordre", ["migration", "inverse", "restauree"])
+def test_r14_supprimer_une_lecture_quel_que_soit_l_ordre(base_test, base_auto, base_neuve, tmp_path, ordre):
+    cx = base_auto
+    if ordre == "inverse":
+        inverser_ordre(cx)
+    lid = lecture_complete(cx)
+    if ordre == "restauree":
+        f = tmp_path / "sauvegarde.sql"
+        fait = lancer("pg_dump", base_test, "-d", base_test.base, "-f", str(f))
+        assert fait.returncode == 0, fait.stderr
+        fait = restaurer_texte(base_neuve, f)
+        assert fait.returncode == 0, fait.stderr
+        cx = pg.ouvrir(base_neuve)
+        cx.autocommit = True
+    try:
+        assert ordre_sur_lecture(cx) == (MIGRATION if ordre == "migration" else INVERSE)
+        assert cx.execute(COMPTES).fetchone() == (1, 2, 3, 3, 1, 1, 1)
+        cx.execute("DELETE FROM lecture WHERE id = %s", (lid,))
+        assert cx.execute(COMPTES).fetchone() == (0, 0, 0, 0, 0, 0, 1)
+    finally:
+        if ordre == "restauree":
+            cx.close()
+
+
+# --- R15 : la borne des réglages, la même réponse par chaque voie (n° 52) ------------------------------------------
+
+@pytest.mark.parametrize("cas", ["au ras de la borne", "3 Ko compressibles"])
+def test_r15_meme_reponse_par_chaque_voie(appel, cas):
+    cx, d, _ = appel
+    reglages = aleatoires(cx)[0] if cas == "au ras de la borne" else COMPRESSIBLE
+    reponses = {}
+    for n, voie in enumerate(VOIES, start=2):
+        try:
+            with cx.transaction():
+                par_voie(cx, voie, d, n, reglages)
+            reponses[voie] = "acceptée"
+        except psycopg.errors.CheckViolation as e:
+            reponses[voie] = e.diag.constraint_name
+    attendu = "acceptée" if cas == "au ras de la borne" else "reponse_outil_reglages_taille"
+    assert reponses == dict.fromkeys(VOIES, attendu)
+
+
+def test_r15_ce_qui_est_accepte_se_restaure(base_test, base_auto, base_neuve, tmp_path):
+    """Des réglages au ras de la borne par les trois voies ; un essai de 3 Ko compressibles par `INSERT … SELECT`
+    (refusé, il ne reste rien) ; la sauvegarde se restaure sans erreur, avec les mêmes réponses."""
+    cx = base_auto
+    d = document(cx)
+    juste = aleatoires(cx)[0]
+    for n, voie in enumerate(VOIES, start=1):
+        par_voie(cx, voie, d, n, juste)
+    try:
+        with cx.transaction():
+            par_voie(cx, "INSERT … SELECT", d, 9, COMPRESSIBLE)
+    except psycopg.errors.CheckViolation:
+        pass
+    cx.execute("DROP TABLE IF EXISTS source_reglages")
+    f = tmp_path / "sauvegarde.dump"
+    fait = lancer("pg_dump", base_test, "-d", base_test.base, "-F", "c", "-f", str(f))
+    assert fait.returncode == 0, fait.stderr
+    fait = lancer("pg_restore", base_neuve, "--exit-on-error", "--single-transaction", "-d", base_neuve.base, str(f))
+    assert fait.returncode == 0, fait.stderr
+    assert etat(base_neuve) == etat(base_test)

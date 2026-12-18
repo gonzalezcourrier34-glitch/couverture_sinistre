@@ -186,3 +186,108 @@ def test_les_vues_correspondent_a_schema_md(base_migree):
     presentes = {n for (n,) in base_migree.execute(
         "SELECT table_name FROM information_schema.views WHERE table_schema = 'public'").fetchall()}
     assert presentes == attendues
+
+
+# --- Règles générales ajoutées après la vérification n° 14 (erreurs n° 52 et 53) ------------------------------------
+
+# Une cascade vers une table gardée, depuis un parent que la garde n'accepte pas, mais sans risque : la raison est
+# écrite dans SCHEMA.md (« Une suppression ne dépend pas de l'ordre des déclencheurs de clé »).
+CASCADES_SANS_RISQUE = {"section_parent_id_meme_lecture"}
+
+
+def cascades_hors_garde(cx) -> list[str]:
+    """Critère R14b (erreur n° 53) : chaque clé `ON DELETE CASCADE` vers une table gardée par un déclencheur
+    `<table>_en_cascade` (migration 009) part d'un parent que ce déclencheur accepte ; sinon la suppression dépend de
+    l'ordre où PostgreSQL déclenche les clés, donc des OID."""
+    gardes = {}
+    for table, args in cx.execute("SELECT tgrelid::regclass::text, encode(tgargs, 'escape') FROM pg_trigger"
+                                  " WHERE NOT tgisinternal AND tgname LIKE '%\\_en\\_cascade'").fetchall():
+        gardes[table] = args.split("\\000")[:-1][0::2]
+    assert gardes, "aucun déclencheur `_en_cascade` trouvé"
+    return [f"{parent} → {enfant} ({nom}) : cascade depuis un parent que `{enfant}_en_cascade` n'accepte pas"
+            f" ({', '.join(gardes[enfant])}) (règle générale de SCHEMA.md)"
+            for parent, enfant, nom in cx.execute(
+                "SELECT confrelid::regclass::text, conrelid::regclass::text, conname FROM pg_constraint"
+                " WHERE contype = 'f' AND confdeltype = 'c' AND connamespace = 'public'::regnamespace"
+                " ORDER BY 2, 1, 3").fetchall()
+            if enfant in gardes and parent not in gardes[enfant] and nom not in CASCADES_SANS_RISQUE]
+
+
+MESURES_DE_STOCKAGE = re.compile(r"pg_column_(?:size|compression|toast_chunk_id)\s*\(")
+SOURCES_DE_REGLES = (
+    ("contrainte", "SELECT conrelid::regclass || '.' || conname, pg_get_constraintdef(oid) FROM pg_constraint"
+                   " WHERE connamespace = 'public'::regnamespace"),
+    ("index", "SELECT indexrelid::regclass::text, pg_get_indexdef(indexrelid) FROM pg_index i"
+              " JOIN pg_class c ON c.oid = i.indrelid WHERE c.relnamespace = 'public'::regnamespace"),
+    ("colonne calculée ou valeur par défaut", "SELECT adrelid::regclass || '.' || adnum, pg_get_expr(adbin, adrelid)"
+                                              " FROM pg_attrdef a JOIN pg_class c ON c.oid = a.adrelid"
+                                              " WHERE c.relnamespace = 'public'::regnamespace"),
+    ("fonction", "SELECT proname, prosrc FROM pg_proc WHERE pronamespace = 'public'::regnamespace"),
+    ("vue", "SELECT oid::regclass::text, pg_get_viewdef(oid) FROM pg_class"
+            " WHERE relkind IN ('v', 'm') AND relnamespace = 'public'::regnamespace"),
+    ("déclencheur", "SELECT tgname, pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal"),
+    ("politique", "SELECT polname, concat_ws(' ', pg_get_expr(polqual, polrelid), pg_get_expr(polwithcheck, polrelid))"
+                  " FROM pg_policy"),
+)
+
+
+def _argument(texte: str, debut: int) -> str:
+    """L'argument de l'appel ouvert juste avant `debut`, parenthèses équilibrées, sans ses parenthèses extérieures."""
+    n, i = 1, debut
+    while n:
+        n += {"(": 1, ")": -1}.get(texte[i], 0)
+        i += 1
+    arg = texte[debut:i - 1].strip()
+    while arg.startswith("(") and _argument(arg, 1) == arg[1:-1].strip():
+        arg = arg[1:-1].strip()
+    return arg
+
+
+def mesures_de_forme_rangee(cx) -> list[str]:
+    """Critère R16 (erreur n° 52) : aucune règle de la base ne mesure une colonne nue par `pg_column_size`,
+    `pg_column_compression` ou `pg_column_toast_chunk_id`. Une colonne nue arrive compressée ou non selon son chemin
+    (`INSERT … SELECT`, restauration) ; une valeur refaite (`colonne::text::jsonb`) ne l'est jamais."""
+    fautes = []
+    for genre, sql in SOURCES_DE_REGLES:
+        for nom, texte in cx.execute(sql).fetchall():
+            for m in MESURES_DE_STOCKAGE.finditer(texte or ""):
+                arg = _argument(texte, m.end())
+                if re.fullmatch(r'"?[a-z_][a-z0-9_]*"?', arg):
+                    fautes.append(f"{genre} {nom} : {m.group(0)}{arg}) mesure la forme rangée d'une colonne"
+                                  " (règle générale de SCHEMA.md)")
+    return fautes
+
+
+def test_aucune_cascade_hors_garde(base_migree):
+    assert cascades_hors_garde(base_migree) == []
+
+
+def test_aucune_regle_sur_la_forme_rangee(base_migree):
+    assert mesures_de_forme_rangee(base_migree) == []
+
+
+def _migrer_014_faussee(base_test, tmp_path, avant, apres):
+    copier_migrations_sauf(tmp_path, "014_reponse_de_son_appel.sql")
+    juste = (MIGRATIONS / "014_reponse_de_son_appel.sql").read_text(encoding="utf-8")
+    assert juste.count(avant) == 1
+    (tmp_path / "014_reponse_de_son_appel.sql").write_text(juste.replace(avant, apres), encoding="utf-8")
+    cx = pg.ouvrir(base_test)
+    mg.migrer(cx, tmp_path, rapporter=lambda _: None)
+    return cx
+
+
+def test_une_cascade_hors_garde_est_detectee(base_test, tmp_path):
+    """Preuve que R14b sert : la 014 avant sa correction (cascade directe lecture → bloc) est prise en défaut."""
+    with _migrer_014_faussee(base_test, tmp_path, "REFERENCES lecture (id, document_id) DEFERRABLE INITIALLY DEFERRED,",
+                             "REFERENCES lecture (id, document_id) ON DELETE CASCADE,") as cx:
+        fautes = cascades_hors_garde(cx)
+    assert [f.split(" : ")[0] for f in fautes] == ["lecture → bloc (bloc_document_de_sa_lecture)"]
+
+
+def test_une_regle_sur_la_forme_rangee_est_detectee(base_test, tmp_path):
+    """Preuve que R16 sert : la 014 avant sa correction (`pg_column_size(reglages)`) est prise en défaut."""
+    with _migrer_014_faussee(base_test, tmp_path, "CHECK (pg_column_size(reglages::text::jsonb) <= 1024)",
+                             "CHECK (pg_column_size(reglages) <= 1024)") as cx:
+        fautes = mesures_de_forme_rangee(cx)
+    assert [f.split(" mesure")[0] for f in fautes] == [
+        "contrainte reponse_outil.reponse_outil_reglages_taille : pg_column_size(reglages)"]

@@ -1,5 +1,5 @@
 -- 014 : une réponse ne sert qu'à son appel (bdd/SCHEMA.md, « Une réponse ne sert qu'à son appel (migration 014) » ;
--- décision 43 ; erreurs connues n° 41, 44, 45, 47 et 51).
+-- décision 43 ; erreurs connues n° 41, 44, 45, 47 et 51 ; corrigée avant d'être appliquée, erreurs n° 52 et 53).
 -- Un doublon vise la réponse retenue de son propre appel ; un bloc reconnu vise la réponse retenue de son document, de
 -- sa page et de son outil : des colonnes calculées (`retenue`, `vise_une_retenue`) et des clés étrangères composées,
 -- en MATCH SIMPLE, toutes leurs colonnes obligatoires sauf le lien. `bloc` reçoit `document_id` et `numero_page`,
@@ -82,11 +82,13 @@ ALTER TABLE reponse_outil DROP CONSTRAINT reponse_outil_outil_check, DROP CONSTR
     ADD CONSTRAINT reponse_outil_version_forme
         CHECK (version_outil ~ '^[0-9][0-9A-Za-z.+-]*$' AND length(version_outil) <= 64);
 
--- 4. Les réglages : aucun `null`, à aucune profondeur (erreur n° 44) ; 1024 octets binaires au plus (erreur n° 51).
+-- 4. Les réglages : aucun `null`, à aucune profondeur (erreur n° 44) ; 1024 octets binaires au plus (erreur n° 51),
+-- mesurés sur la valeur refaite, jamais compressée : la même réponse pour un ajout direct, `INSERT … SELECT` d'une
+-- valeur rangée compressée, `COPY` et une restauration (erreur n° 52).
 ALTER TABLE reponse_outil DROP CONSTRAINT reponse_outil_reglages_check1,
     ADD CONSTRAINT reponse_outil_reglages_sans_null
         CHECK (NOT jsonb_path_exists(reglages, 'strict $.** ? (@ == null)')),
-    ADD CONSTRAINT reponse_outil_reglages_taille CHECK (pg_column_size(reglages) <= 1024);
+    ADD CONSTRAINT reponse_outil_reglages_taille CHECK (pg_column_size(reglages::text::jsonb) <= 1024);
 
 -- 5. Les cibles des clés composées, et l'index de `bloc.lecture_id` (règle générale des clés étrangères).
 ALTER TABLE reponse_outil
@@ -97,6 +99,9 @@ ALTER TABLE page ADD UNIQUE (id, lecture_id, numero);
 CREATE INDEX bloc_lecture_id ON bloc (lecture_id);
 
 -- 6. Les clés composées. Les deux premières remplacent les clés simples de la 008, sans action à la suppression.
+-- `bloc_document_de_sa_lecture` est vérifiée en fin de transaction, sans cascade : un bloc ne part qu'avec sa page,
+-- par un seul chemin (lecture → page → bloc). Une seconde cascade lecture → bloc ferait dépendre la suppression
+-- d'une lecture de l'ordre des déclencheurs de clé, donc des OID (erreur n° 53).
 ALTER TABLE reponse_outil DROP CONSTRAINT reponse_outil_doublon_de_fkey,
     ADD CONSTRAINT reponse_outil_doublon_de_meme_appel
         FOREIGN KEY (doublon_de, document_id, numero_page, empreinte_image, outil, version_outil, reglages,
@@ -108,6 +113,6 @@ ALTER TABLE bloc DROP CONSTRAINT bloc_reponse_outil_id_fkey,
         FOREIGN KEY (reponse_outil_id, document_id, numero_page, outil, version_outil, vise_une_retenue)
         REFERENCES reponse_outil (id, document_id, numero_page, outil, version_outil, retenue),
     ADD CONSTRAINT bloc_document_de_sa_lecture FOREIGN KEY (lecture_id, document_id)
-        REFERENCES lecture (id, document_id) ON DELETE CASCADE,
+        REFERENCES lecture (id, document_id) DEFERRABLE INITIALLY DEFERRED,
     ADD CONSTRAINT bloc_numero_de_sa_page FOREIGN KEY (page_id, lecture_id, numero_page)
         REFERENCES page (id, lecture_id, numero) ON DELETE CASCADE;
