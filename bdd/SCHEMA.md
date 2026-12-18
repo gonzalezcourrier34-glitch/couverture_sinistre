@@ -22,6 +22,13 @@ Ces règles valent pour toutes les tables ; les tests de schéma les vérifient 
 - **Chaque clé étrangère est indexée**, directement (un index dont elle est la première colonne) ou par une unicité qui commence par elle (par exemple `UNIQUE (lecture_id, numero)` indexe `page.lecture_id`). Un index partiel (`… WHERE …`) ne compte pas, puisqu'il ne couvre qu'une partie des lignes. Sans index, chaque suppression en cascade et chaque recherche « les pages de cette lecture » parcourrait toute la table.
 - **Une coordonnée, une dimension ou une taille est un nombre fini** : ni `NaN` (« pas un nombre »), ni `Infinity`. Cela concerne toutes les colonnes `double precision` : `page.largeur`, `page.hauteur`, les coordonnées de `bloc`, `ligne` et `cellule`, `segment.taille` et `section.y`. Le contrôle s'écrit avec la borne habituelle, par exemple `CHECK (x0 >= 0 AND x0 < 'Infinity')`. La seconde condition est indispensable : pour PostgreSQL, `NaN` est plus grand que tous les nombres, et passerait seul `x0 >= 0` comme `x0 <= x1`.
 - **Un texte obligatoire a au moins un caractère visible** (`CHECK (colonne ~ '\S')`) quand le document le précise : une valeur faite seulement d'espaces est refusée.
+- **Le nom d'un outil s'écrit en deux parties** (`outil` et `version_outil` de `lecture`, `bloc` et `reponse_outil` ; migration 014, décision 43). `outil` est la famille de l'outil ou du modèle ; `version_outil` est ce qui suit, et commence par un chiffre. Le nom exact se reconstitue en « outil-version », et se découpe au premier tiret suivi d'un chiffre : `mistral-ocr` + `2505` donne `mistral-ocr-2505` ; `claude-sonnet` + `5-5` donne `claude-sonnet-5-5` ; `pymupdf` + `1.26.4` donne `pymupdf-1.26.4`. Formes tenues par la base, une contrainte par colonne, nommées `<table>_outil_forme` et `<table>_version_forme` :
+  - `outil ~ '^[a-z][a-z0-9]*(-[a-z][a-z0-9]*)*$' AND length(outil) <= 64` : minuscules, chiffres et tirets ; aucune partie ne commence par un chiffre, sinon un même nom aurait deux découpages (`gpt-4o` + `2024-08-06` ou `gpt` + `4o-2024-08-06`) ;
+  - `version_outil ~ '^[0-9][0-9A-Za-z.+-]*$' AND length(version_outil) <= 64`.
+
+  Un alias (`latest`) n'est pas une version : il est refusé. La longueur bornée garde chaque entrée d'index sous la limite de PostgreSQL (2704 octets).
+
+  **Une lecture qui ne vient pas d'un outil suit la même forme** : `outil` dit ce qui l'a produite, `version_outil` la version des règles suivies. Pour une annotation humaine, `outil` vaut `annotation-humaine` et `version_outil` la version du guide d'annotation suivi (`1`, puis `2` quand le guide change) : le nom exact `annotation-humaine-1` se découpe en une seule paire, et deux annotations faites selon des règles différentes ne passent pas pour la même source. **Jamais de nom de personne dans `outil`** : ce n'est pas une famille d'outil, et ce serait une donnée personnelle. La base ne peut pas le refuser (un nom en minuscules a la forme d'un outil) : c'est une règle du code. Savoir qui a annoté demanderait une colonne, à spécifier.
 
 ## Diagramme
 
@@ -93,6 +100,8 @@ erDiagram
         bigint id PK
         bigint page_id FK
         bigint lecture_id "celle de sa page"
+        bigint document_id "celui de sa lecture"
+        integer numero_page "celui de sa page"
         integer ordre "ordre de lecture"
         text type_bloc "texte, image, tableau"
         text regle_aiguillage "branche qui a décidé du type"
@@ -100,7 +109,8 @@ erDiagram
         text outil "qui a lu le bloc"
         text version_outil
         text source_texte "natif, invisible, reconnu"
-        bigint reponse_outil_id FK "bloc reconnu seulement"
+        bigint reponse_outil_id FK "retenue de sa page et de son outil"
+        boolean vise_une_retenue "toujours vrai, calculé"
         double x0
         double y0
         double x1
@@ -119,6 +129,8 @@ erDiagram
         text markdown "facultatif"
         text erreur "vide si réponse"
         bigint doublon_de FK "réussite payée deux fois"
+        boolean retenue "calculé : réussite, pas doublon"
+        boolean vise_une_retenue "toujours vrai, calculé"
         integer duree_ms
         numeric prix "dollars US"
         integer pages_facturees "facultatif"
@@ -303,8 +315,8 @@ erDiagram
 |---|---|---|---|
 | `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
 | `document_id` | `bigint` | `1` | Le document lu. |
-| `outil` | `text` | `pymupdf` | L'outil de la première passe, qui analyse les pages et découpe les blocs. |
-| `version_outil` | `text` | `2.2` | Sa version exacte. |
+| `outil` | `text` | `pymupdf` | L'outil de la première passe, qui analyse les pages et découpe les blocs ; pour une lecture qui ne vient pas d'un outil, ce qui l'a produite (`annotation-humaine`, règle générale des noms). |
+| `version_outil` | `text` | `2.2` | Sa version exacte (règle générale des noms). |
 | `methode` | `text` | `deux-passes-v1` | Les règles qui ont découpé les blocs, décidé de leur ordre et de leur zone, et choisi l'outil de chaque bloc. |
 | `lu_le` | `timestamptz` | `2026-12-02 14:06:12+01` | Date de la lecture. |
 | `nb_pages_lues` | `integer` | `48` | Nombre de pages que l'outil a réellement lues. |
@@ -315,7 +327,8 @@ erDiagram
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
 - `document_id` : obligatoire, clé étrangère vers `document(id)`, `ON DELETE RESTRICT`. On ne peut pas supprimer un document qui a des lectures.
-- `outil`, `version_outil`, `methode` : obligatoires, avec au moins un caractère visible.
+- `outil`, `version_outil` : obligatoires, chacun avec la forme de la règle générale des noms, par un `CHECK` (`lecture_outil_forme`, `lecture_version_forme`, migration 014, erreur n° 47) ; il remplace le contrôle « au moins un caractère visible » de la migration 001.
+- `methode` : obligatoire, avec au moins un caractère visible.
 - `lu_le` : obligatoire, vaut par défaut l'heure d'insertion.
 - `nb_pages_lues` : obligatoire, positif ou nul.
 - **Ajoutée par la migration 010** : `transaction`.
@@ -362,6 +375,7 @@ erDiagram
 - `rotation` : obligatoire, `0` par défaut, `CHECK (rotation IN (0, 90, 180, 270))`.
 - **Unique : (`lecture_id`, `numero`)**. Une lecture ne voit qu'une fois chaque page.
 - **Unique : (`id`, `lecture_id`)** (migration 013) : visée par les clés qui tiennent la lecture (« Une lecture ne vise qu'elle-même (migration 013) »).
+- **Unique : (`id`, `lecture_id`, `numero`)** (migration 014) : visée par `bloc_numero_de_sa_page`, qui donne à chaque bloc le numéro de sa page (« Une réponse ne sert qu'à son appel (migration 014) »).
 - **Contrôlé par le code d'insertion** : `numero` ne dépasse pas `document.nb_pages`, et le nombre de pages d'une lecture vaut `lecture.nb_pages_lues`.
 
 **Raison des choix.**
@@ -382,6 +396,8 @@ erDiagram
 | `id` | `bigint`, généré automatiquement | `1` | Clé numérique. |
 | `page_id` | `bigint` | `12` | La page qui contient le bloc. |
 | `lecture_id` | `bigint` | `1` | La lecture du bloc : celle de sa page. |
+| `document_id` | `bigint` | `1` | Le document du bloc : celui de sa lecture. |
+| `numero_page` | `integer` | `12` | Le numéro de la page du bloc dans le fichier : celui de sa page. |
 | `ordre` | `integer` | `3` | Rang du bloc dans l'ordre de lecture de la page, à partir de 1. |
 | `type_bloc` | `text` | `texte` | `texte`, `image` ou `tableau`. |
 | `regle_aiguillage` | `text` | `cadre-puces-texte` | La branche de la règle d'aiguillage qui a décidé du type du bloc (et donc de l'outil de la seconde passe). |
@@ -390,23 +406,28 @@ erDiagram
 | `version_outil` | `text` | `2.2` | Sa version exacte. |
 | `source_texte` | `text` | `natif` | D'où vient le texte du bloc : `natif`, `invisible` ou `reconnu` ; vide pour un bloc `image`. |
 | `reponse_outil_id` | `bigint` | `4` | La réponse de l'outil de reconnaissance dont le bloc est tiré ; vide si le bloc n'est pas `reconnu`. |
+| `vise_une_retenue` | `boolean` | `true` | Toujours vrai, calculé par la base : la valeur que la clé de `reponse_outil_id` compare à `reponse_outil.retenue`. |
 | `x0`, `y0` | `double precision` | `56.7`, `102.4` | Coin haut gauche du rectangle, en points PDF. |
 | `x1`, `y1` | `double precision` | `538.6`, `180.0` | Coin bas droit du rectangle, en points PDF. |
 
 **Contraintes.**
 
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
-- `page_id` : obligatoire, clé étrangère vers `page(id)`, `ON DELETE CASCADE`, composée avec `lecture_id` (`bloc_page_id_meme_lecture`, « Une lecture ne vise qu'elle-même (migration 013) »).
-- `lecture_id` : obligatoire ; écrite par le code d'insertion, toujours celle de la page.
+- `page_id` : obligatoire, clé étrangère vers `page(id)`, `ON DELETE CASCADE`, composée avec `lecture_id` (`bloc_page_id_meme_lecture`, « Une lecture ne vise qu'elle-même (migration 013) ») ; une seconde clé vers `page`, composée avec `lecture_id` et `numero_page` (`bloc_numero_de_sa_page`, migration 014), avec la même action à la suppression.
+- `lecture_id` : obligatoire ; écrite par le code d'insertion, toujours celle de la page ; clé étrangère vers `lecture(id)`, `ON DELETE CASCADE`, composée avec `document_id` (`bloc_document_de_sa_lecture`, migration 014).
 - **Ajoutée par la migration 013** : `lecture_id`.
 - **Unique : (`id`, `lecture_id`)** et **Unique : (`id`, `page_id`, `lecture_id`)** (migration 013) : visées par les clés composées des cellules, des lignes et des contrôles.
+- `document_id`, `numero_page` : obligatoires ; écrits par le code d'insertion, toujours ceux de la lecture et de la page du bloc, et tenus par les clés `bloc_document_de_sa_lecture` et `bloc_numero_de_sa_page`.
+- `vise_une_retenue` : obligatoire ; colonne calculée `GENERATED ALWAYS AS (true) STORED`, que personne ne peut écrire (`428C9`).
+- **Ajoutées par la migration 014** : `document_id`, `numero_page` et `vise_une_retenue`. Les blocs enregistrés avant elle reçoivent le document de leur lecture et le numéro de leur page (« Une réponse ne sert qu'à son appel (migration 014) »).
+- **Index sur `lecture_id`** (`CREATE INDEX bloc_lecture_id ON bloc (lecture_id);`, migration 014), selon la règle générale des clés étrangères : les unicités ci-dessus commencent par `id`, elles ne comptent pas.
 - `ordre` : obligatoire, au moins 1.
 - `type_bloc` : obligatoire, `CHECK (type_bloc IN ('texte', 'image', 'tableau'))`.
 - `zone` : obligatoire, `CHECK (zone IN ('en_tete', 'corps', 'pied'))`.
-- `outil`, `version_outil` : obligatoires, avec au moins un caractère visible.
+- `outil`, `version_outil` : obligatoires, chacun avec la forme de la règle générale des noms, par un `CHECK` (`bloc_outil_forme`, `bloc_version_forme`, migration 014, erreur n° 47) ; il remplace le contrôle « au moins un caractère visible » de la migration 007.
 - `source_texte` : facultatif ; s'il est rempli, `CHECK (source_texte IN ('natif', 'invisible', 'reconnu'))`.
 - **Une image n'a pas de source de texte, tout autre bloc en a une** : `CHECK ((type_bloc = 'image') = (source_texte IS NULL))`.
-- `reponse_outil_id` : facultatif, clé étrangère vers `reponse_outil(id)`.
+- `reponse_outil_id` : facultatif, clé étrangère vers `reponse_outil(id)`, composée (`bloc_reponse_de_sa_page`, migration 014, erreur n° 41) : (`reponse_outil_id`, `document_id`, `numero_page`, `outil`, `version_outil`, `vise_une_retenue`) vise (`id`, `document_id`, `numero_page`, `outil`, `version_outil`, `retenue`) de `reponse_outil`. Un bloc reconnu ne cite donc qu'une réponse retenue de son document, de sa page et de son outil.
 - **Un bloc reconnu dit de quelle réponse il vient, et lui seul** : `CONSTRAINT bloc_reconnu_a_sa_reponse CHECK ((source_texte IS NOT DISTINCT FROM 'reconnu') = (reponse_outil_id IS NOT NULL))`.
 - **Index sur `reponse_outil_id`** (`CREATE INDEX bloc_reponse_outil_id ON bloc (reponse_outil_id);`), selon la règle générale des clés étrangères.
 - `regle_aiguillage` : obligatoire, sans valeur par défaut, avec au moins un caractère visible.
@@ -417,7 +438,8 @@ erDiagram
 - **Unique : (`page_id`, `ordre`)**. Deux blocs d'une page n'ont pas le même rang.
 - **Contrôlé par le code d'insertion** :
   - le rectangle tient dans la page (`x1 <= largeur`, `y1 <= hauteur`) ;
-  - la réponse d'un bloc reconnu est une réponse retenue (sans `erreur` ni `doublon_de`), du même document et du même numéro de page que le bloc, et de l'outil du bloc (même `outil`, même `version_outil`).
+  - parmi les réponses retenues de sa page et de son outil, la réponse d'un bloc reconnu est celle de l'image et des réglages de l'appel fait pour cette lecture : la base ne connaît pas l'image d'un bloc.
+- **Tenu par la base** (migration 014, `bloc_reponse_de_sa_page`) : la réponse d'un bloc reconnu est une réponse retenue (sans `erreur` ni `doublon_de`), du même document et du même numéro de page que le bloc, et de l'outil du bloc (même `outil`, même `version_outil`). Jusqu'à la 014, c'était au code de le garantir (erreur n° 41).
 
 **Raison des choix.**
 
@@ -436,7 +458,7 @@ erDiagram
     | `reconnu` | une reconnaissance de caractères faite par nous, sur l'image de la page |
 
   Une page scannée et reconnue donne donc des blocs `texte` de source `reconnu`. Seul un texte `natif` est le texte du PDF lui-même ; les deux autres sont ce qu'un outil a cru y lire. La confiance qu'on accorde à une information viendra plus tard de cette source : elle n'est pas stockée.
-- **`reponse_outil_id`** : d'un bloc reconnu, on remonte directement à la réponse exacte de l'outil, donc à son Markdown, à ses scores et à ses réglages. Pas de `ON DELETE` : supprimer une lecture efface ses blocs, mais laisse les réponses, rattachées au document ; on ne peut pas supprimer une réponse dont un bloc est encore tiré.
+- **`reponse_outil_id`** : d'un bloc reconnu, on remonte directement à la réponse exacte de l'outil, donc à son Markdown, à ses scores et à ses réglages. Pas de `ON DELETE` sur la clé composée `bloc_reponse_de_sa_page` : supprimer une lecture efface ses blocs, mais laisse les réponses, rattachées au document ; on ne peut pas supprimer une réponse dont un bloc est encore tiré.
 - **Pas de valeur par défaut** : chaque bloc doit dire qui l'a lu. Un oubli est refusé par la base, au lieu d'être rempli en silence.
 - **`regle_aiguillage` : la branche, pas la version** (décision 33). La version de la règle vaut pour toute la lecture : elle est notée une fois, dans `lecture.methode`. Ce qui change d'un bloc à l'autre, c'est la branche qui a tranché (« cadre à deux colonnes rempli de puces → texte »). Quand on mesure l'erreur d'aiguillage, on voit ainsi quelle branche se trompe. La liste des branches et leur sens sont dans le code de la règle, versionné (décision 36) ; la base garde le nom, pas le contenu. Obligatoire et sans valeur par défaut, comme `outil` : la base garantit que chaque bloc dit par quelle branche il a été aiguillé.
 - **`CHECK` plutôt qu'un type énuméré** : ajouter une valeur à un `CHECK` est simple. Modifier un type énuméré PostgreSQL l'est moins.
@@ -451,14 +473,16 @@ erDiagram
 | `document_id` | `bigint` | `1` | Le document dont une page a été reconnue. |
 | `numero_page` | `integer` | `4` | Le numéro de cette page dans le fichier, à partir de 1 (comme `page.numero`). |
 | `outil` | `text` | `paddleocr-vl` | L'outil qui a répondu. |
-| `version_outil` | `text` | `3.7.0` | Sa version exacte (pour Mistral OCR, le nom exact du modèle, par exemple `mistral-ocr-4-1`). |
-| `reglages` | `jsonb` | `{"dpi": 200, "lang": "fr"}` | Tous les réglages effectifs de l'appel, écrits en entier, valeurs par défaut comprises : résolution de l'image, langue, options. Sous forme normalisée (voir les contrôles). |
+| `version_outil` | `text` | `3.7.0` | Sa version exacte : ce qui suit la famille dans le nom exact (règle générale des noms), par exemple `3.7.0`, ou `2505` pour le modèle `mistral-ocr-2505`. |
+| `reglages` | `jsonb` | `{"dpi": 200, "lang": "fr"}` | Les réglages de l'appel, sous forme normalisée : pour un outil local, ce qui s'écarte des valeurs par défaut de sa version ; pour un service distant, chaque paramètre envoyé (voir les contrôles). |
 | `materiel` | `text` | `gpu` | Où l'outil a tourné : `cpu`, `gpu` (sur la machine d'ingestion) ou `api` (service distant). |
 | `empreinte_image` | `char(64)` | `5b1e…` | SHA-256 de l'image de la page donnée à l'outil. |
 | `contenu` | `text` | `{"pages": […]}` | La réponse exacte de l'outil, sans rien changer : blocs, rectangles, scores, Markdown ; vide si l'appel a échoué. C'est la réponse entière, jamais le seul texte : une page blanche reconnue a un contenu (un JSON sans bloc) et un Markdown vide. |
 | `markdown` | `text` | `## Article 4…` | Le Markdown de la page, tel que l'outil le rend ; vide si l'outil n'en rend pas. |
 | `erreur` | `text` | `délai dépassé (120 s)` | Le message d'un appel qui a échoué ; vide si l'outil a répondu. |
 | `doublon_de` | `bigint` | `12` | Pour une réussite payée alors qu'une réponse réussie existait déjà pour le même appel : la réponse retenue. Vide sinon. |
+| `retenue` | `boolean` | `true` | Calculé par la base : vrai pour la réponse retenue de son appel (une réussite qui n'est pas un doublon). |
+| `vise_une_retenue` | `boolean` | `true` | Toujours vrai, calculé par la base : la valeur que la clé de `doublon_de` compare à `retenue`. |
 | `duree_ms` | `integer` | `48200` | Le temps de l'appel, en millisecondes. |
 | `prix` | `numeric` | `0.004` | Le prix de l'appel, en dollars US (la monnaie de facturation de Mistral) ; `0` pour un outil local. |
 | `pages_facturees` | `integer` | `1` | Le nombre de pages que le service déclare avoir facturées ; vide pour un outil local. |
@@ -470,14 +494,18 @@ erDiagram
 - `id` : clé primaire, `GENERATED ALWAYS AS IDENTITY`.
 - `document_id` : obligatoire, clé étrangère vers `document(id)`, `ON DELETE RESTRICT`.
 - `numero_page` : obligatoire, au moins 1.
-- `outil`, `version_outil` : obligatoires, avec au moins un caractère visible.
-- `reglages` : obligatoire, sans valeur par défaut ; `CHECK (jsonb_typeof(reglages) = 'object')` ; `CHECK (reglages = jsonb_strip_nulls(reglages))` (aucune valeur `null`, même à l'intérieur).
+- `outil`, `version_outil` : obligatoires, chacun avec la forme de la règle générale des noms, par un `CHECK` (`reponse_outil_outil_forme`, `reponse_outil_version_forme`, migration 014, erreur n° 47) ; il remplace le contrôle « au moins un caractère visible » de la migration 008.
+- `reglages` : obligatoire, sans valeur par défaut ; `CHECK (jsonb_typeof(reglages) = 'object')` ; aucune valeur `null`, à aucune profondeur, ni dans un objet ni dans une liste : `CONSTRAINT reponse_outil_reglages_sans_null CHECK (NOT jsonb_path_exists(reglages, 'strict $.** ? (@ == null)'))` (migration 014, erreur n° 44), qui remplace `CHECK (reglages = jsonb_strip_nulls(reglages))`, aveugle à un `null` dans une liste ; 1024 octets au plus, en taille binaire avant compression : `CONSTRAINT reponse_outil_reglages_taille CHECK (pg_column_size(reglages) <= 1024)` (migration 014, erreur n° 51).
 - `materiel` : obligatoire, `CHECK (materiel IN ('cpu', 'gpu', 'api'))`.
 - `empreinte_image` : obligatoire, `CHECK (empreinte_image ~ '^[0-9a-f]{64}$')`.
 - `contenu` : facultatif ; s'il est rempli, avec au moins un caractère visible.
 - `markdown` : facultatif.
 - `erreur` : facultatif ; s'il est rempli, avec au moins un caractère visible.
-- `doublon_de` : facultatif, clé étrangère vers `reponse_outil(id)`.
+- `doublon_de` : facultatif, clé étrangère vers `reponse_outil(id)`, composée (`reponse_outil_doublon_de_meme_appel`, migration 014, erreur n° 45) : (`doublon_de`, `document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil`, `reglages`, `vise_une_retenue`) vise (`id`, `document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil`, `reglages`, `retenue`). Un doublon ne vise donc que la réponse retenue de son propre appel.
+- `retenue` : obligatoire ; colonne calculée `GENERATED ALWAYS AS (erreur IS NULL AND doublon_de IS NULL) STORED`, que personne ne peut écrire (`428C9`).
+- `vise_une_retenue` : obligatoire ; colonne calculée `GENERATED ALWAYS AS (true) STORED`, que personne ne peut écrire.
+- **Ajoutées par la migration 014** : `retenue` et `vise_une_retenue` (« Une réponse ne sert qu'à son appel (migration 014) »).
+- **Unique : (`id`, `document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil`, `reglages`, `retenue`)** (`reponse_outil_cle_d_appel`) et **Unique : (`id`, `document_id`, `numero_page`, `outil`, `version_outil`, `retenue`)** (`reponse_outil_cle_de_page`), migration 014 : visées par les clés de `doublon_de` et de `bloc.reponse_outil_id`. Elles commencent par `id`, déjà unique : elles n'interdisent rien de plus.
 - **Un doublon est une réussite** : `CONSTRAINT reponse_outil_doublon_reussi CHECK (doublon_de IS NULL OR contenu IS NOT NULL)` ; **jamais de lui-même** : `CONSTRAINT reponse_outil_doublon_d_une_autre CHECK (doublon_de <> id)`.
 - **Une réponse ou une erreur, jamais les deux** : `CHECK ((contenu IS NULL) <> (erreur IS NULL))`.
 - **Un Markdown seulement avec une réponse** : `CHECK (markdown IS NULL OR contenu IS NOT NULL)`.
@@ -496,9 +524,12 @@ erDiagram
   - `markdown` est recopié de la réponse tel quel, sans retouche ;
   - avant tout appel, le code cherche une réponse réussie pour le même appel, et la réutilise : l'index refuserait d'en enregistrer une seconde ;
   - **refaire une lecture réutilise les réponses déjà payées, sans nouvel appel**, quand l'appel est le même (page, image, outil, version, réglages) ; une autre version ou d'autres réglages font un nouvel appel, payé. La base seule ne le garantit pas : son index refuse d'enregistrer une seconde réussite, mais l'appel a déjà été payé. **À garantir par le code de l'étape 9**, qui n'existe pas encore (10 déc. 2026) ; critère d'acceptation écrit d'avance : un test refait une lecture interrompue avec un faux service qui compte ses appels, et doit en compter zéro pour les pages déjà reconnues ;
-  - `doublon_de` désigne une réponse retenue (réussie, elle-même sans `doublon_de`) du même appel : même `document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil` et `reglages` ;
+  - **jamais `INSERT … ON CONFLICT` sur `reponse_outil`** (erreur n° 46) : une réussite refusée par `reponse_outil_une_reussie` (`23505`) est enregistrée comme doublon de la réponse retenue, jamais écartée en silence ;
+  - `outil` et `version_outil` viennent d'une seule source du code, jamais d'un texte libre (erreur n° 47) : la base tient leur forme, pas leur exactitude ;
   - chaque réponse, réussie ou non, est enregistrée **tout de suite après l'appel, dans sa propre transaction**, avant la lecture qui s'en servira ; elle crée le document s'il n'est pas encore dans la base. À l'enregistrement de la lecture, chaque bloc `reconnu` retrouve sa réponse par la clé du verrou ; une réponse introuvable refuse la lecture ;
-  - `reglages` passe toujours par une seule fonction de normalisation : elle part de tous les réglages effectifs de l'outil, valeurs par défaut comprises (jamais `{}` pour dire « par défaut ») ; elle vérifie le type de chaque réglage d'après la liste propre à l'outil (une clé inconnue ou un mauvais type est refusé) ; elle met les textes sous la forme Unicode NFC ; elle n'écrit aucune valeur `null` (une clé est présente avec sa valeur, ou absente). Un test vérifie que deux réglages qui ne diffèrent que par l'écriture donnent le même `jsonb`.
+  - `reglages` passe toujours par une seule fonction de normalisation. **Pour un outil local, elle ne garde que ce qui s'écarte des valeurs par défaut de la version installée** : ces valeurs par défaut sont lues dans l'outil lui-même, et une valeur égale à la valeur par défaut est retirée ; `{}` veut dire « toutes les valeurs par défaut de cette version », sans ambiguïté puisque la version est dans la clé. **Pour un service distant** (Mistral OCR), dont les valeurs par défaut ne sont pas publiées et peuvent changer sans changement de version, elle écrit chaque paramètre envoyé, et le code n'en laisse aucun au défaut du service. Dans les deux cas, elle vérifie le type de chaque réglage d'après la liste propre à l'outil (une clé inconnue ou un mauvais type est refusé) ; elle met les textes sous la forme Unicode NFC ; elle n'écrit aucune valeur `null` (une clé est présente avec sa valeur, ou absente) ; **elle vérifie la borne de taille avant l'appel** : des réglages trop gros sont refusés sans rien payer. Un test vérifie que deux réglages qui ne diffèrent que par l'écriture donnent le même `jsonb`. Mesure du 18 déc. 2026 (taille binaire, `pg_column_size`) : les options complètes de Docling 2.159.1 (`PdfPipelineOptions`) font 4380 octets, leurs seuls écarts dans un cas courant 80 ; PyMuPDF 2.2, en entier, 195 ; les neuf paramètres d'un appel à Mistral OCR 259 ; Tesseract non mesuré (phase 2).
+- **Tenu par la base** (migration 014, `reponse_outil_doublon_de_meme_appel`) : `doublon_de` désigne une réponse retenue (réussie, elle-même sans `doublon_de`) du même appel : même `document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil` et `reglages`. Jusqu'à la 014, c'était au code de le garantir (erreur n° 45).
+- **Limite acceptée** (décision 40, erreur n° 49) : `recue_le` et `id` (par `OVERRIDING SYSTEM VALUE`) acceptent une valeur imposée exprès par celui qui écrit. La base ne s'en défend pas : seul le code d'insertion écrit dans cette table.
 
 **Raison des choix.**
 
@@ -506,7 +537,8 @@ erDiagram
 - **`contenu` en `text`, pas en `jsonb`** : `jsonb` réordonne les clés et retire les espaces. `text` garde la réponse octet pour octet, et l'empreinte reste vérifiable.
 - **`markdown` à part, même quand il est aussi dans `contenu`** : PaddleOCR-VL rend son Markdown à côté de son JSON, Mistral OCR dedans. La colonne donne le Markdown au même endroit pour tous les outils. Ses titres, son gras et ses listes sont une information de lecture, qu'on garde telle que lue.
 - **`reglages` en `jsonb`** : les réglages diffèrent d'un outil à l'autre ; ce sont nos propres valeurs, qu'on lit par clé, pas une réponse à garder octet pour octet. Deux réglages différents peuvent donner deux textes différents : sans eux, on ne pourrait pas expliquer l'écart.
-- **La forme des réglages est garantie par `jsonb`, leur sens par le code.** Vérifié sur PostgreSQL 18 : pour `jsonb`, l'ordre des clés, les espaces, une clé en double (la dernière valeur l'emporte) et l'écriture d'un nombre (`200`, `200.0`, `2e2`) ne changent rien ; deux réglages écrits différemment sont égaux, et le verrou n'est pas trompé. Mais `jsonb` distingue `200` de `"200"`, `true` de `"true"`, une valeur `null` d'une clé absente, `{}` de `{"dpi": 200}` même si 200 est la valeur par défaut, et un « ç » composé d'un « ç » décomposé. Ces écarts de sens ne se voient pas dans l'écriture : c'est la fonction de normalisation du code d'insertion qui les empêche, et deux `CHECK` de la base qui en vérifient une partie (un objet, sans `null`).
+- **La forme des réglages est garantie par `jsonb`, leur sens par le code.** Vérifié sur PostgreSQL 18 : pour `jsonb`, l'ordre des clés, les espaces, une clé en double (la dernière valeur l'emporte) et l'écriture d'un nombre (`200`, `200.0`, `2e2`) ne changent rien ; deux réglages écrits différemment sont égaux, et le verrou n'est pas trompé. Mais `jsonb` distingue `200` de `"200"`, `true` de `"true"`, une valeur `null` d'une clé absente, `{}` de `{"dpi": 200}`, et un « ç » composé d'un « ç » décomposé. Ces écarts de sens ne se voient pas dans l'écriture : c'est la fonction de normalisation du code d'insertion qui les empêche (elle retire notamment une valeur égale à la valeur par défaut de la version, si bien que `{}` et `{"dpi": 200}` ne désignent jamais le même appel d'un outil local), et deux `CHECK` de la base qui en vérifient une partie (un objet, sans `null`).
+- **La taille bornée** (migration 014, erreur n° 51). Les réglages entrent dans le verrou et dans la clé `reponse_outil_cle_d_appel`. Une entrée d'index B-tree est limitée à 2704 octets : sans borne, des réglages trop gros sont refusés par un `54000` dont l'issue dépend de la compression, après l'appel payé. La borne de 1024 octets porte sur la taille binaire, avant compression : la taille du texte ne suffit pas (250 petits nombres font 757 octets en texte, 3024 en binaire). Avec `outil` et `version_outil` de 64 caractères au plus, une entrée d'index reste sous la limite. `pg_column_size` est classée « stable » : sur une valeur déjà rangée et compressée, elle ne rend que plus petit, donc elle ne refuse jamais une ligne déjà acceptée. Une empreinte des réglages a été écartée (décision 43) : celle du texte affaiblirait le verrou (`200` et `200.0`), et celle de PostgreSQL n'est pas garantie d'une version à l'autre.
 - **Pas de valeur par défaut** : un appel enregistré sans ses réglages passerait pour un appel « sans réglage » ; sa réponse ne pourrait plus être retrouvée ni comparée. Un oubli est refusé, comme pour `bloc.outil`.
 - **`duree_ms` et `prix`** : la cascade passe du plus simple au plus lourd ; le temps et le prix réels de chaque outil disent ce que coûte une lecture, et vérifient les estimations annoncées avant un envoi à Mistral.
 - **`numeric` pour le prix** : un prix ne doit pas subir les arrondis d'un nombre à virgule flottante.
@@ -692,6 +724,7 @@ FROM marque m;
 - **`NULL` veut dire « pas d'indication »**, `false` veut dire « non ». Un segment dit toujours si le morceau est en gras ou non (`true` ou `false`) ; une marque ne dit que ce qu'elle marque (une marque `gras` ne dit rien de l'italique).
 - Un segment ne connaît ni titre ni liste : ces colonnes y sont vides. Pour le texte natif, le titre se déduit plus tard de la taille et de la graisse, dans la couche métier.
 - Une ligne peut apparaître plusieurs fois : une fois par segment ou par marque.
+- **`source_texte` dit d'où vient l'indice** (segment ou marque), pas d'où vient le texte de la ligne (erreur n° 48). Seule une ligne d'un bloc reconnu porte des marques, et seule une ligne d'un bloc natif porte des segments : la base ne le vérifie pas, c'est au code d'insertion de le garantir.
 
 ### Table `cellule`
 
@@ -1039,6 +1072,37 @@ Supprimer seule une ligne de texte, une case ou une section, la lecture restant,
 
 **Données déjà présentes.** La 013 vérifie d'abord chaque lien. Si une ligne vise une autre lecture, ou a la ligne de son titre sur une autre page, la 013 s'arrête sans rien changer, en nommant le lien. Exemples de messages : « migration 013 refusée : N ligne(s) de section.page_id visent une autre lecture (SCHEMA.md, erreur n° 12) » ; « … de section.ligne_titre_id ont la ligne du titre sur une autre page … ». Sinon, elle remplit `lecture_id` et `page_id` depuis le parent, les rend obligatoires et pose les clés. Le gel de la 009 est levé pendant ce seul remplissage, puis remis. Tout se fait dans la seule transaction où l'outil de migration applique la 013 : la 013 ne contient aucune commande de transaction. Après la 013, chaque déclencheur `<table>_figee` est de nouveau actif. Le 16 déc. 2026, la vraie base est vide.
 
+### Une réponse ne sert qu'à son appel (migration 014)
+
+**Règle.** Un doublon vise la réponse retenue de son propre appel. Un bloc reconnu vise la réponse retenue de son document, de sa page et de son outil. Avant la 014, la base ne vérifiait que l'existence de la réponse (erreurs n° 41 et 45) : deux réussites payées pouvaient exister pour un même appel, et un bloc pouvait citer comme preuve la réponse d'un autre document.
+
+**Comment la base la tient (décision 43).** Même procédé que la 013 : des clés étrangères composées, pas de déclencheur.
+
+- `reponse_outil.retenue` : `boolean NOT NULL GENERATED ALWAYS AS (erreur IS NULL AND doublon_de IS NULL) STORED`, vrai pour la réponse retenue de son appel.
+- `reponse_outil.vise_une_retenue` et `bloc.vise_une_retenue` : `boolean NOT NULL GENERATED ALWAYS AS (true) STORED`. C'est la valeur que les clés comparent à `retenue`. Aucune colonne calculée ne peut être écrite (`428C9`).
+- `bloc.document_id` (`bigint`) et `bloc.numero_page` (`integer`) : obligatoires, écrits par le code d'insertion, toujours ceux de la lecture et de la page du bloc.
+- Unicités ajoutées pour être visées : `reponse_outil_cle_d_appel` (`id`, `document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil`, `reglages`, `retenue`) ; `reponse_outil_cle_de_page` (`id`, `document_id`, `numero_page`, `outil`, `version_outil`, `retenue`) ; sur `page`, (`id`, `lecture_id`, `numero`). Celle de `lecture` (`id`, `document_id`) existe depuis la 009.
+- Index `bloc_lecture_id` sur `bloc (lecture_id)`, selon la règle générale des clés étrangères.
+
+| Contrainte | Colonnes | Vise | Cible supprimée | Remplace |
+|---|---|---|---|---|
+| `reponse_outil_doublon_de_meme_appel` | (`doublon_de`, `document_id`, `numero_page`, `empreinte_image`, `outil`, `version_outil`, `reglages`, `vise_une_retenue`) | `reponse_outil` (`id`, …, `retenue`) | refusée | `reponse_outil_doublon_de_fkey` |
+| `bloc_reponse_de_sa_page` | (`reponse_outil_id`, `document_id`, `numero_page`, `outil`, `version_outil`, `vise_une_retenue`) | `reponse_outil` (`id`, …, `retenue`) | refusée | `bloc_reponse_outil_id_fkey` |
+| `bloc_document_de_sa_lecture` | (`lecture_id`, `document_id`) | `lecture` (`id`, `document_id`) | `CASCADE` | — |
+| `bloc_numero_de_sa_page` | (`page_id`, `lecture_id`, `numero_page`) | `page` (`id`, `lecture_id`, `numero`) | `CASCADE` | — |
+
+Toutes sont vérifiées tout de suite. Les index `reponse_outil_doublon_de` et `bloc_reponse_outil_id` restent : ils couvrent la première colonne des deux premières clés.
+
+**Aucune de ces clés ne se contourne par une colonne vide** (critère R6). Elles sont en `MATCH SIMPLE`, et toute colonne autre que le lien lui-même est obligatoire. Seuls `doublon_de` et `reponse_outil_id` peuvent être vides : ce n'est alors pas un doublon, ou pas un bloc reconnu (un bloc reconnu a toujours sa réponse, par `bloc_reconnu_a_sa_reponse`). `MATCH FULL` est écarté : il refuserait les lignes ordinaires, dont le lien est vide et le reste rempli.
+
+**Les 20 clés de la 013 restent telles quelles.** Les noms nouveaux ne finissent ni par `_meme_lecture` ni par `_meme_page`.
+
+**Même migration, sur `reponse_outil`** : `reponse_outil_reglages_sans_null` remplace le contrôle de la 008, qui laissait passer un `null` dans une liste (erreur n° 44) ; `reponse_outil_reglages_taille` borne les réglages à 1024 octets binaires (erreur n° 51 ; raison dans la table `reponse_outil`). **Les formes de nom** (règle générale) sont posées sur `lecture`, `bloc` et `reponse_outil` (erreur n° 47), à la place des contrôles « au moins un caractère visible ».
+
+**Un refus** est une erreur de PostgreSQL qui nomme la contrainte : `23503` pour une clé, `23514` pour un `CHECK`, `23502` pour une colonne vide.
+
+**Données déjà présentes.** La 014 vérifie d'abord chaque règle. Si une ligne en viole une, elle s'arrête sans rien changer, en nommant la règle et l'erreur. Exemple : « migration 014 refusée : N réponse(s) doublon ne visent pas la retenue de leur appel (SCHEMA.md, erreur n° 45) ». Les règles vérifiées sont : doublon hors de son appel (n° 45) ; bloc reconnu hors de sa page, de son outil ou de la retenue (n° 41) ; `null` dans des réglages (n° 44) ; réglages trop gros (n° 51) ; forme de nom dans `lecture`, `bloc` ou `reponse_outil` (n° 47). Sinon, elle remplit `bloc.document_id` et `bloc.numero_page` depuis le parent (le gel de la 009 est levé pour ce seul remplissage, puis remis), les rend obligatoires et pose le reste. Elle ne contient aucune commande de transaction. D'après le relevé du 16 déc. 2026 (comme `lecteur`), la vraie base est vide ; le relevé fait avant le `--migrer` le confirmera.
+
 ### Table `controle_document`
 
 **Rôle.** Un signal émis par un contrôle sur un élément d'une lecture : « ce renvoi vise peut-être la mauvaise section », « l'aiguillage a hésité entre tableau et texte », « deux outils ne lisent pas la même chose dans ce bloc ». Les contrôles de la couche document ne visent que des éléments de la couche document (décision 34) ; ceux de la couche métier auront leur propre table. **Seuls les signaux sont enregistrés** : un contrôle qui passe ne laisse pas de ligne. La liste des contrôles appliqués à une lecture, avec leurs versions, est notée dans `lecture.methode` : un élément sans signal a passé tous ces contrôles.
@@ -1339,6 +1403,7 @@ Les bases jetables (tests, `--comparer`, tableau de bord) sont créées sur le s
 | `011_lecteur.sql` | rôle `lecteur` (sans droit de connexion), lecture seule par défaut ; `SELECT` sur toutes les tables et vues, présentes et à venir (décision 39) | écrite |
 | `012_lecteur_sans_ecriture.sql` | droit d'exécuter `lo_create`, `lo_creat`, `lo_from_bytea` et `pg_logical_emit_message` (deux formes) retiré à tous (`PUBLIC`) dans la base ; aucune table, rien qui vaille pour tout le serveur (décision 40) | écrite |
 | `013_meme_lecture.sql` | `bloc`, `ligne`, `cellule`, `renvoi`, `rattachement` : colonne `lecture_id` (et `page_id` pour `ligne`) ; unicités (`id`, `lecture_id`) et clés composées `…_meme_lecture`, `…_meme_page` : une lecture ne vise qu'elle-même, la ligne du titre d'une section est sur sa page (décision 42, erreur n° 12) | écrite |
+| `014_reponse_de_son_appel.sql` | `reponse_outil` : colonnes calculées `retenue` et `vise_une_retenue`, unicités `reponse_outil_cle_d_appel` et `reponse_outil_cle_de_page`, clé `reponse_outil_doublon_de_meme_appel`, réglages sans `null` et bornés, formes de nom ; `bloc` : colonnes `document_id`, `numero_page` et `vise_une_retenue`, clés `bloc_reponse_de_sa_page`, `bloc_document_de_sa_lecture` et `bloc_numero_de_sa_page`, index `bloc_lecture_id`, formes de nom ; `page` : unicité (`id`, `lecture_id`, `numero`) ; `lecture` : formes de nom (décision 43, erreurs n° 41, 44, 45, 47, 51) | écrite |
 
 **Les scripts de serveur** (`bdd/serveur/`). Ce qui vaut pour tout le serveur ne passe pas par une migration : une migration ne vaut que dans sa base. Un script de serveur est lancé comme superutilisateur, sur chaque serveur : sur la vraie base, par Stéphane lui-même ; dans la CI, par une étape du workflow ; sur le serveur de test, à chaque démarrage (`docker-entrypoint-initdb.d` du service `base_essais`). Ce service lance tout ce que le dossier contient : le dossier ne contient donc que les scripts du tableau, et un test le vérifie. Un script n'est pas suivi par `migration_appliquee` ni comparé par `pg --comparer` : un retour en arrière est vu par le septième contrôle, qui refuse alors toute lecture. On peut le relancer sans effet.
 
@@ -1358,6 +1423,7 @@ Une base créée ensuite donne encore `CONNECT` à `PUBLIC`. Les bases jetables 
 - **Les bases jetables.** Sur ce serveur, chaque test tourne dans une base jetable, `couverture_test_<aléatoire>`, créée pour lui puis supprimée, même en cas d'échec. Le code refuse de tester sur une base qui ne porte pas ce préfixe.
 - **`lecteur` sur ce serveur seulement.** Une fixture lui donne le droit de connexion et le mot de passe de test (`COUVERTURE_PG_ESSAIS_LECTEUR_MOT_DE_PASSE`). Ce mot de passe n'est jamais celui du vrai `lecteur`.
 - **Serveur absent.** Les tests de base sont sautés si le serveur de test ne répond pas ou si son mot de passe manque. Jamais la vraie base à la place. **Ils échouent au lieu d'être sautés si `COUVERTURE_TESTS_BASE_OBLIGATOIRE=1` (la CI le met) : une suite verte doit prouver que les tests de base ont tourné.**
+- **Les outils clients `pg_dump` et `pg_restore`** (de la version du serveur, PostgreSQL 18) sont requis par le test de sauvegarde et de restauration de la 014 (critère R13). S'ils manquent, ce test échoue en le disant : il n'est jamais sauté, comme sous `COUVERTURE_TESTS_BASE_OBLIGATOIRE`. Ils sont installés sur le poste par Stéphane, et dans la CI par une étape du workflow, qu'il écrit.
 - **`pg --comparer` et le tableau de bord** construisent leur base de référence sur ce même serveur et lisent la vraie base comme `lecteur`. La comparaison vérifie aussi que les deux serveurs ont les mêmes versions de PostgreSQL et de pgvector. Si le serveur de test est absent, ils disent que la comparaison n'est pas faite.
 
 ## Inspirations
@@ -1512,6 +1578,8 @@ La décomposition du document en tables relationnelles, et l'ancrage des section
     d'arrêt.
 
 42. **Une lecture ne vise qu'elle-même, et la base le tient par ses clés** (16 déc. 2026, Stéphane, pour fermer l'erreur n° 12). Option A : `lecture_id` dans chaque table qui vise un élément d'une lecture, et `page_id` dans `ligne`, écrits par le code d'insertion ; des clés étrangères composées, plutôt qu'un déclencheur. La règle tient sans le gel de la 009, couvre aussi les modifications et se lit dans le schéma. La même mécanique tient la page de la ligne du titre d'une section, de même gravité et dans la Partie 1. Les tables étaient vides : c'était le moment le moins cher.
+
+43. **Une réponse ne sert qu'à son appel, et la base le tient par ses clés** (18 déc. 2026, Stéphane, après la vérification n° 13, pour fermer les erreurs n° 41, 44, 45, 47 et 51). Mêmes moyens que la décision 42 : des colonnes calculées (`retenue`, `vise_une_retenue`) et des clés étrangères composées, en `MATCH SIMPLE` avec toutes les colonnes obligatoires sauf le lien. Le nom d'un outil s'écrit « outil-version », avec un découpage unique, et une lecture qui ne vient pas d'un outil suit la même forme (`annotation-humaine` et la version du guide d'annotation, sans nom de personne). Les réglages sont bornés en taille (1024 octets binaires) plutôt que remplacés par une empreinte : une empreinte du texte affaiblit le verrou (`200` et `200.0`), et une empreinte de PostgreSQL n'est pas garantie d'une version à l'autre. Les réglages ne gardent que leurs écarts aux valeurs par défaut de la version, sauf pour un service distant, qui garde chaque paramètre envoyé. Les tables sont vides : c'est le moment le moins cher.
 
 ## Questions ouvertes
 

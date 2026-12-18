@@ -98,7 +98,7 @@ def enregistrer(cx, chemin: str | Path, lecture: LectureLue) -> Enregistrement:
             (document_id, lecture.outil, lecture.version_outil, lecture.methode, lecture.nb_pages_lues,
              lecture.avec_segments)).fetchone()[0]
         for page in lecture.pages:
-            _page(cx, lecture_id, page)
+            _page(cx, document_id, lecture_id, page)
     return Enregistrement(document_id, lecture_id, document_cree, resultat.signalements)
 
 
@@ -114,12 +114,12 @@ def _pas_encore_enregistrable(lecture: LectureLue) -> list[Constat]:
     return constats
 
 
-def _page(cx, lecture_id: int, page: PageLue) -> None:
+def _page(cx, document_id: int, lecture_id: int, page: PageLue) -> None:
     page_id = cx.execute(
         "INSERT INTO page (lecture_id, numero, largeur, hauteur, rotation) VALUES (%s, %s, %s, %s, %s) RETURNING id",
         (lecture_id, page.numero, page.largeur, page.hauteur, page.rotation)).fetchone()[0]
     for ordre, bloc in enumerate(page.blocs, start=1):
-        _bloc(cx, lecture_id, page_id, ordre, bloc)
+        _bloc(cx, document_id, lecture_id, page_id, page.numero, ordre, bloc)
 
 
 def _ids(cur) -> list[int]:
@@ -131,15 +131,17 @@ def _ids(cur) -> list[int]:
             return ids
 
 
-def _bloc(cx, lecture_id: int, page_id: int, ordre: int, bloc: BlocLu) -> None:
+def _bloc(cx, document_id: int, lecture_id: int, page_id: int, numero_page: int, ordre: int, bloc: BlocLu) -> None:
     """Le bloc, ses lignes et ses cases. La lecture (et, pour une ligne, la page) de chacun est écrite explicitement :
-    la base vérifie qu'elle est celle du parent (migration 013, SCHEMA.md, décision 42)."""
+    la base vérifie qu'elle est celle du parent (migration 013, SCHEMA.md, décision 42). Le bloc porte aussi le
+    document de sa lecture et le numéro de sa page, que la base vérifie de même (migration 014, décision 43)."""
     r = bloc.rectangle
     bloc_id = cx.execute(
-        "INSERT INTO bloc (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,"
-        " source_texte, regle_aiguillage) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-        (lecture_id, page_id, ordre, bloc.type_bloc, bloc.zone, r.x0, r.y0, r.x1, r.y1, bloc.outil, bloc.version_outil,
-         bloc.source_texte, bloc.regle_aiguillage)).fetchone()[0]
+        "INSERT INTO bloc (lecture_id, document_id, page_id, numero_page, ordre, type_bloc, zone, x0, y0, x1, y1,"
+        " outil, version_outil, source_texte, regle_aiguillage)"
+        " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
+        (lecture_id, document_id, page_id, numero_page, ordre, bloc.type_bloc, bloc.zone, r.x0, r.y0, r.x1, r.y1,
+         bloc.outil, bloc.version_outil, bloc.source_texte, bloc.regle_aiguillage)).fetchone()[0]
     with cx.cursor() as cur:
         if bloc.lignes:
             cur.executemany(

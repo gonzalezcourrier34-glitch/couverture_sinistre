@@ -57,9 +57,10 @@ def lect(base_migree):
 def test_regle_aiguillage_obligatoire(lect):
     cx, p = lect.cx, lect.page(1)
     refuse(cx, (psycopg.errors.NotNullViolation, "regle_aiguillage"),
-           "INSERT INTO bloc (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil,"
-           " source_texte) VALUES (%s, %s, 5, 'texte', 'corps', 0, 0, 10, 10, 'pymupdf', '2.2', 'natif')",
-           (lect.id, p))
+           "INSERT INTO bloc (lecture_id, document_id, numero_page, page_id, ordre, type_bloc, zone, x0, y0, x1, y1,"
+           " outil, version_outil, source_texte) SELECT %s, document_id, 1, %s, 5, 'texte', 'corps', 0, 0, 10, 10,"
+           " 'pymupdf', '2.2', 'natif' FROM lecture WHERE id = %s",
+           (lect.id, p, lect.id))
     with pytest.raises(psycopg.errors.CheckViolation), cx.transaction():
         bloc(cx, p, ordre=5, regle_aiguillage="  ")
     assert bloc(cx, p, ordre=5, regle_aiguillage="cadre-puces-texte")

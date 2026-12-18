@@ -26,10 +26,12 @@ def colonnes(cx, bloc_id):
 def test_sources_permises(une_page, type_bloc, source):
     cx, p = une_page
     # Un bloc reconnu dit de quelle réponse il est tiré (migration 008).
-    rep = reponse(cx, cx.execute("SELECT id FROM document").fetchone()[0]) if source == "reconnu" else None
-    b = bloc(cx, p, type_bloc=type_bloc, source_texte=source, outil="mistral-ocr", version_outil="mistral-ocr-4-1",
+    # Depuis la 014, elle est de son outil (`bloc_reponse_de_sa_page`) ; le nom suit la règle « outil-version ».
+    rep = (reponse(cx, cx.execute("SELECT id FROM document").fetchone()[0], outil="mistral-ocr", version_outil="2505")
+           if source == "reconnu" else None)
+    b = bloc(cx, p, type_bloc=type_bloc, source_texte=source, outil="mistral-ocr", version_outil="2505",
              reponse_outil_id=rep)
-    assert colonnes(cx, b) == ("mistral-ocr", "mistral-ocr-4-1", source)
+    assert colonnes(cx, b) == ("mistral-ocr", "2505", source)
 
 
 def test_image_sans_source(une_page):
@@ -61,9 +63,9 @@ def test_outil_oublie_refuse(une_page):
     """Pas de valeur par défaut : un bloc écrit sans dire qui l'a lu est refusé, pas rempli en silence."""
     cx, p = une_page
     with pytest.raises(psycopg.errors.NotNullViolation), cx.transaction():
-        cx.execute("INSERT INTO bloc (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, source_texte)"
-                   " VALUES ((SELECT lecture_id FROM page WHERE id = %s), %s, 1, 'texte', 'corps', 0, 0, 10, 10,"
-                   " 'natif')", (p, p))
+        cx.execute("INSERT INTO bloc (lecture_id, document_id, numero_page, page_id, ordre, type_bloc, zone, x0, y0,"
+                   " x1, y1, source_texte) SELECT p.lecture_id, l.document_id, p.numero, p.id, 1, 'texte', 'corps',"
+                   " 0, 0, 10, 10, 'natif' FROM page p JOIN lecture l ON l.id = p.lecture_id WHERE p.id = %s", (p,))
 
 
 def test_blocs_d_avant_la_007_completes(base_test, tmp_path):

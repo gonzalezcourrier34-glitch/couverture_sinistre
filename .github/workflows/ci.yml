@@ -5,7 +5,7 @@ on: [push, pull_request]
 jobs:
   tests:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 45
     env:
       # « Vraie base » jetable de la CI (service sur le 5433) : sert à --migrer et à pg --comparer
       COUVERTURE_PG_MOT_DE_PASSE: jetable-ci
@@ -57,6 +57,17 @@ jobs:
       - run: uv run couverture versions
       - name: Comparer la base migrée à une base jetable du serveur de test (S5)
         run: uv run couverture pg --comparer
+      - name: Outils clients de PostgreSQL 18 (pg_dump, pg_restore, psql ; critère R13 de la migration 014)
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-18
+          echo "/usr/lib/postgresql/18/bin" >> "$GITHUB_PATH"
+          /usr/lib/postgresql/18/bin/pg_dump --version
+          /usr/lib/postgresql/18/bin/pg_restore --version
+      - name: Outils clients de PostgreSQL 18 trouvés en premier
+        run: pg_dump --version
       - run: uv run pytest -q -rs
     services:
       base:

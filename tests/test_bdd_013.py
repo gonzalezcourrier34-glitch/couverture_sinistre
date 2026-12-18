@@ -45,7 +45,7 @@ import pytest
 from couverture import migrations as mg
 from couverture import pg
 from test_bdd_001 import document, lecture
-from test_bdd_002 import page
+from test_bdd_002 import avec_colonnes_014, du_parent, page
 from test_bdd_004 import entree, section
 from test_bdd_009 import signal
 from test_bdd_010 import close
@@ -74,10 +74,16 @@ def inserer(cx, table, valeurs, lecture_id=None, page_id=None):
 
 
 def bloc_(cx, lecture_id, page_id, ordre=1, type_bloc="texte"):
-    return inserer(cx, "bloc", {"page_id": page_id, "ordre": ordre, "type_bloc": type_bloc, "zone": "corps",
-                                "x0": 56.7, "y0": 102.4, "x1": 538.6, "y1": 180.0, "outil": "pymupdf",
-                                "version_outil": "2.2", "source_texte": "natif", "regle_aiguillage": "essai"},
-                   lecture_id)
+    valeurs = {"page_id": page_id, "ordre": ordre, "type_bloc": type_bloc, "zone": "corps", "x0": 56.7, "y0": 102.4,
+               "x1": 538.6, "y1": 180.0, "outil": "pymupdf", "version_outil": "2.2", "source_texte": "natif",
+               "regle_aiguillage": "essai"}
+    if lecture_id is not None and avec_colonnes_014(cx):
+        # Migration 014 : le document de la lecture écrite et le numéro de la page, comme le code d'insertion. Ils
+        # suivent `lecture_id` et `page_id` tels que le test les donne : un essai qui vise une autre lecture (L11)
+        # n'est refusé que par la clé de la 013 qu'il essaie.
+        (valeurs["document_id"],) = du_parent(cx, "lecture", lecture_id, "document_id")
+        (valeurs["numero_page"],) = du_parent(cx, "page", page_id, "numero")
+    return inserer(cx, "bloc", valeurs, lecture_id)
 
 
 def ligne_(cx, lecture_id, bloc_id, page_id=None, rang=1, texte="dans les conditions prévues à l'article 4"):
@@ -144,12 +150,26 @@ def maintenant(cx):
     cx.execute("SET CONSTRAINTS ALL IMMEDIATE")
 
 
-def refuse(cx, contrainte, faire):
-    """`faire()` doit être refusé par la clé `contrainte` (y compris une clé vérifiée en fin de transaction)."""
+def refuse(cx, contrainte, faire, table=None, ligne_id=None):
+    """`faire()` doit être refusé (23503) par la clé `contrainte` (y compris une clé vérifiée en fin de transaction),
+    ou par l'une des clés d'un tuple : quand un essai viole plusieurs clés à la fois, PostgreSQL ne garantit pas
+    laquelle répond la première, et un test ne dépend pas de cet ordre. Avec `table`, vérifie aussi que rien n'est
+    enregistré : le nombre de lignes de la table, et la ligne `ligne_id` si elle est donnée, sont inchangés."""
+    def etat():
+        if table is None:
+            return None
+        lignes = cx.execute(f"SELECT count(*) FROM {table}").fetchone()
+        if ligne_id is None:
+            return lignes
+        return lignes, cx.execute(f"SELECT x::text FROM {table} x WHERE id = %s", (ligne_id,)).fetchone()
+
+    avant = etat()
     with pytest.raises(CLE) as e, cx.transaction():
         faire()
         maintenant(cx)
-    assert e.value.diag.constraint_name == contrainte
+    attendues = contrainte if isinstance(contrainte, tuple) else (contrainte,)
+    assert e.value.diag.constraint_name in attendues
+    assert etat() == avant
 
 
 def accepte(cx, faire):
@@ -367,7 +387,10 @@ def test_l9_titre_sur_une_autre_page_arrete_la_013(base_012):
 # --- L11 : le lecture_id d'un enfant est celui de son parent --------------------------------------------------------
 
 ENFANTS = {
-    "bloc": ("bloc_page_id_meme_lecture", lambda a, o, lid: bloc_(a.cx, lid, a.page, ordre=9)),
+    # Depuis la 014, un bloc qui vise une autre lecture viole aussi `bloc_numero_de_sa_page` (sa page et sa lecture ne
+    # vont pas ensemble) : l'une ou l'autre clé peut répondre, l'ordre n'est pas garanti par PostgreSQL.
+    "bloc": (("bloc_page_id_meme_lecture", "bloc_numero_de_sa_page"),
+             lambda a, o, lid: bloc_(a.cx, lid, a.page, ordre=9)),
     "ligne": ("ligne_bloc_id_meme_page", lambda a, o, lid: ligne_(a.cx, lid, a.bloc, a.page, rang=9)),
     "cellule": ("cellule_bloc_id_meme_lecture", lambda a, o, lid: cellule_(a.cx, lid, a.tableau, rangee=9)),
     "renvoi": ("renvoi_ligne_id_meme_lecture", lambda a, o, lid: renvoi_(a.cx, lid, a.ligne, debut=60)),
@@ -382,7 +405,7 @@ ENFANTS = {
 def test_l11_lecture_d_un_enfant_differente_de_son_parent_refusee(ab, nom):
     a, o = ab
     contrainte, ajout = ENFANTS[nom]
-    refuse(a.cx, contrainte, lambda: ajout(a, o, o.id))
+    refuse(a.cx, contrainte, lambda: ajout(a, o, o.id), table=nom.split(" ")[0])
 
 
 @pytest.mark.parametrize("nom", ENFANTS)
@@ -418,7 +441,7 @@ MODIFICATIONS = {
                                   lambda a, o: ("UPDATE rattachement SET section_id = %s WHERE id = %s",
                                                 (o.section, rattachement_(a.cx, a.id, section_id=a.section,
                                                                           entree_sommaire_id=a.entree)))),
-    "L11 bloc.page_id": ("bloc", "bloc_page_id_meme_lecture",
+    "L11 bloc.page_id": ("bloc", ("bloc_page_id_meme_lecture", "bloc_numero_de_sa_page"),   # voir ENFANTS
                          lambda a, o: ("UPDATE bloc SET page_id = %s, ordre = 9 WHERE id = %s",
                                        (o.page, a.bloc_vide))),
     "L11 ligne.lecture_id": ("ligne", "ligne_bloc_id_meme_page",
@@ -441,7 +464,7 @@ def test_l12_modification_vers_une_autre_lecture_refusee_sans_le_gel(ab, nom):
         a.cx.execute(f"ALTER TABLE {table} DISABLE TRIGGER {table}_figee")   # le gel de la 009, retiré pour ce test
         a.cx.execute(sql, params)
 
-    refuse(a.cx, contrainte, faire)
+    refuse(a.cx, contrainte, faire, table=table, ligne_id=params[-1])
 
 
 # --- L13 : le gel de la 009 est remis, dans la même transaction --------------------------------------------------------

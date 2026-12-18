@@ -20,24 +20,42 @@ def page(cx, lecture_id, numero=1, largeur=595.28, hauteur=841.89, rotation=None
 SELON_TYPE = object()  # source par défaut : aucune pour une image, `natif` sinon (migration 007)
 
 
-def du_parent(cx, table, id_, colonnes="lecture_id"):
+def du_parent(cx, table, id_, colonnes="lecture_id", cle="id"):
     """La lecture (ou la page et la lecture) du parent, que la fabrique écrit explicitement comme le code d'insertion
     (migration 013). Parent absent : 0 partout, un id qu'aucune ligne n'a, pour que la clé étrangère refuse l'ajout."""
-    ligne = cx.execute(f"SELECT {colonnes} FROM {table} WHERE id = %s", (id_,)).fetchone()
+    ligne = cx.execute(f"SELECT {colonnes} FROM {table} WHERE {cle} = %s", (id_,)).fetchone()
     return ligne if ligne else (0,) * len(colonnes.split(","))
+
+
+DU_PARENT = object()  # document et numéro de page du bloc : ceux de sa lecture et de sa page (migration 014)
+
+
+def avec_colonnes_014(cx) -> bool:
+    """La base a-t-elle `bloc.document_id` et `bloc.numero_page` (migration 014) ? Une base migrée seulement jusqu'à
+    une migration plus ancienne ne les a pas : la fabrique ne les écrit alors pas."""
+    return cx.execute("SELECT count(*) FROM information_schema.columns WHERE table_schema = 'public'"
+                      " AND table_name = 'bloc' AND column_name IN ('document_id', 'numero_page')").fetchone()[0] == 2
 
 
 def bloc(cx, page_id, ordre=1, type_bloc="texte", zone="corps", x0=56.7, y0=102.4, x1=538.6, y1=180.0,
          outil="pymupdf", version_outil="2.2", source_texte=SELON_TYPE, reponse_outil_id=None,
-         regle_aiguillage="essai"):
+         regle_aiguillage="essai", document_id=DU_PARENT, numero_page=DU_PARENT):
+    """Un bloc ; la lecture, le document et le numéro de page sont écrits explicitement, comme le code d'insertion
+    (migrations 013 et 014), ceux du parent sauf s'ils sont donnés."""
     if source_texte is SELON_TYPE:
         source_texte = None if type_bloc == "image" else "natif"
     (lecture_id,) = du_parent(cx, "page", page_id)
-    return cx.execute("INSERT INTO bloc (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil,"
-                      " version_outil, source_texte, reponse_outil_id, regle_aiguillage)"
-                      " VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) RETURNING id",
-                      (lecture_id, page_id, ordre, type_bloc, zone, x0, y0, x1, y1, outil, version_outil, source_texte,
-                       reponse_outil_id, regle_aiguillage)).fetchone()[0]
+    valeurs = {"lecture_id": lecture_id, "page_id": page_id, "ordre": ordre, "type_bloc": type_bloc, "zone": zone,
+               "x0": x0, "y0": y0, "x1": x1, "y1": y1, "outil": outil, "version_outil": version_outil,
+               "source_texte": source_texte, "reponse_outil_id": reponse_outil_id,
+               "regle_aiguillage": regle_aiguillage}
+    if avec_colonnes_014(cx):
+        doc, numero = du_parent(cx, "page p JOIN lecture l ON l.id = p.lecture_id", page_id,
+                                "l.document_id, p.numero", "p.id")
+        valeurs["document_id"] = doc if document_id is DU_PARENT else document_id
+        valeurs["numero_page"] = numero if numero_page is DU_PARENT else numero_page
+    return cx.execute(f"INSERT INTO bloc ({', '.join(valeurs)}) VALUES ({', '.join(['%s'] * len(valeurs))})"
+                      " RETURNING id", list(valeurs.values())).fetchone()[0]
 
 
 @pytest.fixture

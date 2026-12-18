@@ -152,10 +152,10 @@ def test_echec_en_cours_d_ecriture_ne_laisse_pas_de_document_orphelin(base_migre
     avec le reste."""
     vraie = en._page
 
-    def page_qui_echoue(cx, lecture_id, p):
+    def page_qui_echoue(cx, document_id, lecture_id, p):
         if p.numero == 2:
             raise RuntimeError("panne simulée à la page 2")
-        vraie(cx, lecture_id, p)
+        vraie(cx, document_id, lecture_id, p)
 
     monkeypatch.setattr(en, "_page", page_qui_echoue)
     with pytest.raises(RuntimeError, match="panne simulée"):
