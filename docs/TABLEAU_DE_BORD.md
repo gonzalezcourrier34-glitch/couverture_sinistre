@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-16 16:26, code `74b2091 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-18 09:16, code `a64a1d6 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -42,13 +42,13 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 | Rubrique | Ouvertes | dont haute | dont moyenne | dont basse | Corrigées |
 |---|---|---|---|---|---|
-| Refonte | 29 | 1 | 1 | 27 | 4 |
+| Refonte | 35 | 1 | 3 | 31 | 5 |
 | Mesure | 3 | 2 | 1 | 0 | 0 |
 | v4 | 7 | 5 | 1 | 1 | 0 |
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 12 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **3 à vérifier**, 1 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 13 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **3 à vérifier**, 1 exempté(s).
 
 - Migration 008 appliquée à la vraie base (`reponse_outil`, « ne jamais payer deux fois », doublons, `marque`, vue `mise_en_forme`, `bloc.reponse_outil_id`)
 - `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4)

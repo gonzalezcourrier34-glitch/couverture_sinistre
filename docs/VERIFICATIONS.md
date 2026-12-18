@@ -38,6 +38,7 @@ chiffres sont là pour la compenser.
 | 10 | 14 déc. 2026 | Migration 012 (`lecteur` sans écriture) et contrôle des réglages (commit `e495a6a`), avant `--migrer` | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | dans la base de la 012 : aucune création de grand objet (SQL et fastpath), aucune écriture dans un grand objet existant, `pg_logical_emit_message` refusé, plus de 40 autres voies refusées, aucun refus à tort ; rien de changé pour tout le serveur ; deux écarts : depuis `postgres` et `template1`, `lecteur` écrit au journal des transactions (même en lecture seule) et crée un grand objet (4a) ; trois réglages empêchent le contrôle au lieu d'être nommés (3) | voir n° 10 | close |
 | 11 | 15 déc. 2026 | Corrections de la n° 10 (commit `07c5edc`) : script de serveur 001, septième contrôle, réglages imposés, erreurs du contrôle en refus nommés ; vérification légère limitée à C2, C3, R1 et R2, avant `--migrer` de la 012 | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | C2 et R2 conformes ; C3 conforme sauf un refus à tort mineur (base invalide) ; R1 non conforme sur deux réglages (`idle_session_timeout`, que `lecteur` pose lui-même ; `session_preload_libraries`, superutilisateur seulement) ; remarques : noms de base non cités, `CONNECTION LIMIT 0`, refus d'authentification reconnu par le texte | voir n° 11 ; pas de vérification n° 12 pour ces corrections (la n° 12 porte sur la migration 013) : chaque correction a son témoin, la CI dira le reste | close |
 | 12 | 16 déc. 2026 | Migration 013 (une lecture ne vise qu'elle-même ; ligne du titre sur la page de sa section), qui ferme l'erreur n° 12 (commit `367a35f`), avant `--migrer` ; vérification légère | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | conforme sur toute la portée : 97 cas de la question sur 97 (ajout, modification gel levé, colonne vide, ordre d'insertion, suppression ; chaque refus nomme sa contrainte), 27 sur 27 pour le refus de la 013 sur données fausses (16 liens, rien de changé) et le complément des données justes, gel remis avec ou sans données et après une panne pendant le remplissage ; hors portée : `bloc.reponse_outil_id`, déplacement gel levé, `ENABLE TRIGGER`, code et 013 à déployer ensemble | voir n° 12 | close |
+| 13 | 16 déc. 2026 | Migration 008 (`reponse_outil`, « une seule réponse retenue par appel », doublons, `marque`, vue `mise_en_forme`, `bloc.reponse_outil_id`), appliquée le 10 déc. avant la règle, avec l'erreur n° 41, avant que du code écrive dans `reponse_outil` ; vérification légère | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | les contraintes écrites dans la 008 tiennent (ajout, `COPY`, `ON CONFLICT`, `MERGE`, deux sessions) ; refus de modification, suppression et vidage avec les messages de `SCHEMA.md` ; un écart au texte : E1, un `null` dans une liste de `reglages` est accepté (« aucune valeur `null`, même à l'intérieur ») ; laissé au code comme `SCHEMA.md` le dit, mais à connaître : E2, un « doublon » qui vise une réponse sans rapport permet deux réussites pour le même appel ; E3, un bloc reconnu peut citer une réponse d'un autre document, d'une autre page, en échec, doublon, d'un autre outil, d'une autre image (erreur n° 41) ; E4, marques sur une ligne non reconnue ou hors du texte ; non décrit : N1 à N6 (dont `outil` et `version_outil` avec blancs ou casse, `ON CONFLICT DO NOTHING` qui ne garde rien) | voir n° 13 ; tirage de Claude : 31 cas sur 31 conformes ; erreurs connues n° 44 à 50, n° 41 complétée ; close par Stéphane (18 déc. 2026) : la vérification est faite et confirmée par le tirage de Claude (31 sur 31) ; les correctifs suivent leurs erreurs (n° 41, 44 à 50), et la 008 reste « à vérifier » jusqu'à la 014 et sa vérification | close |
 
 ## Sans vérification
 
@@ -48,7 +49,7 @@ les compte.
 | Date | Résultat important | Catégorie | Pourquoi | État |
 |---|---|---|---|---|
 | 10 déc. 2026 | Migrations 006 et 007 appliquées à la vraie base (`document` : `producteur`, `createur`, `chiffre` ; `bloc` : `outil`, `version_outil`, `source_texte`, avec complément des blocs existants) | migration | appliquées avant la règle | exempté par Stéphane (16 déc. 2026) : colonnes simples, couvertes par leurs tests (9 et 20) à chaque suite et en CI, appliquées depuis zéro par les vérifications n° 10 à 12 ; base vide, le complément de la 007 ne peut pas jouer |
-| 10 déc. 2026 | Migration 008 appliquée à la vraie base (`reponse_outil`, « ne jamais payer deux fois », doublons, `marque`, vue `mise_en_forme`, `bloc.reponse_outil_id`) | migration | appliquée avant la règle ; aucun code n'écrit encore `reponse_outil` | à vérifier ; **échéance (décision de Stéphane, 16 déc. 2026) : vérification légère au début de la Partie 2, avec l'erreur n° 41, avant que du code écrive dans `reponse_outil`** |
+| 10 déc. 2026 | Migration 008 appliquée à la vraie base (`reponse_outil`, « ne jamais payer deux fois », doublons, `marque`, vue `mise_en_forme`, `bloc.reponse_outil_id`) | migration | appliquée avant la règle ; aucun code n'écrit encore `reponse_outil` | à vérifier ; **échéance (décision de Stéphane, 16 déc. 2026) : vérification légère au début de la Partie 2, avec l'erreur n° 41, avant que du code écrive dans `reponse_outil`** ; vérification n° 13 faite (16 déc. 2026) : un écart au texte (E1) et des règles laissées au code à préciser, inscrits comme erreurs connues n° 44 à 49 (n° 41 complétée) ; à fermer avant que du code écrive dans `reponse_outil` ; reste « à vérifier » jusqu'à la 014 et sa vérification |
 | 10 déc. 2026 | Migration 009 appliquée à la vraie base | migration | appliquée avant la règle | vérifié (n° 2) |
 | 10 déc. 2026 | Migration 010 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 3) |
 | 11 déc. 2026 | Migration 011 appliquée à la vraie base | migration | vérifiée avant `--migrer` | vérifié (n° 4) |
@@ -971,6 +972,114 @@ contraintes, 62 index), donc aussi conforme à `SCHEMA.md` ; S4 `perso/releves/s
 `s4p_1.txt`. Erreur n° 12 corrigée. L13 tire depuis la liste des déclencheurs `_figee` de la base (témoin : une copie
 de la 013 qui laisse `reponse_outil_figee` levé passe avec l'ancienne liste écrite, échoue avec la nouvelle).
 
+## N° 13 : migration 008 et erreur n° 41, vérification légère (16 déc. 2026)
+
+**Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n13`,
+hors du projet, sans accès à cette conversation ni à la vraie base. Serveur PostgreSQL jetable lancé à neuf par
+Stéphane, `127.0.0.1:5440`, utilisateur `couverture` (superutilisateur), mot de passe `jetable-verif-n13`.
+
+**Consigne** (`consigne_n13.md` `20442e650aed20c8`, rangée à côté du dossier, validée par Stéphane le 16 déc. 2026,
+après deux retouches : la citation de l'erreur n° 41 retirée, puis son numéro retiré du titre du point 2 ; le
+vérificateur ne reçoit aucune conclusion) : vérification légère de la 008 telle qu'elle se comporte après les
+migrations 000 à 013, avant que du code écrive dans `reponse_outil` (Partie 2, phase 0). Portée :
+- **`reponse_outil`** : « une seule réponse retenue par appel » (y compris des réglages égaux écrits autrement, un
+  échec suivi d'une réussite, un appel différent refusé à tort) ; les doublons (échec, lui-même, autre appel, autre
+  document, autre doublon) ; chaque contrainte écrite ; rien ne change ni ne disparaît (modification, suppression,
+  vidage, suppression du document visé) ;
+- **`bloc.reponse_outil_id`** : un bloc reconnu a toujours une réponse, un autre jamais ; un bloc peut-il citer la
+  réponse d'un autre document, d'une autre page, un échec, un doublon, ou une réponse sans rapport avec sa lecture
+  par un autre chemin ;
+- **`marque` et la vue `mise_en_forme`** : contraintes, marque sur une ligne non reconnue ou hors du texte, ce que la
+  base refuse et ce qui est laissé au code d'insertion ; valeurs rendues par la vue.
+
+Limites à ne pas creuser : la décision 40 (dont la levée d'un déclencheur), le code d'appel des outils (pas encore
+écrit), les migrations 009 à 013 hors de ces points, `lecteur`, les accents. Interdictions : celles de la n° 12, mot
+pour mot.
+
+**Fichiers envoyés** : le dépôt au commit `a64a1d6`, extrait par `git archive` (115 fichiers, la même liste que la
+n° 12 ; rien n'a changé dans `src/`, `bdd/`, `pyproject.toml` ni `uv.lock` depuis `367a35f` ; dont
+`008_reponse_marque.sql` `3fc4b0a2fa909e1c`, `SCHEMA.md` `5d2c4429154055b1`). Liste tirée de `git ls-tree`, filtrée
+de `.github/`, des `.env*` (sauf `.env.example`), de `deploiement/enligne.env` et des `*.prive.*` avant l'extraction ;
+fichiers extraits comparés à la liste, rien de plus. Non envoyés : les tests, `docs/` (dont `ERREURS_CONNUES.md`),
+`.github/`, tout `.env`. Empreintes dans `verification-n13.empreintes.txt` (`e1539443b7225218`, identique à celle de
+la n° 12), rangé à côté du dossier.
+
+**Résultats du vérificateur** : `rapport_n13.md` `ca12e2f9dbafc622` (431 lignes), avec `verif/essais.py`
+`39969f0156f3f853`, `verif/commun.py` `016271ac1ebe5ea7` et le journal brut `verif/resultats.md` `d0adf0d675befdbe`
+(chaque réponse de PostgreSQL mot pour mot, relevé du catalogue). Les 115 fichiers reçus, contrôlés par Claude après
+le rapport avec `verification-n13.empreintes.txt` : intacts ; en plus dans le dossier, seulement le rapport, `verif/`,
+le `.env` du serveur jetable (non lu), `.venv` et `src/couverture_sinistre.egg-info/` (faits par uv). Le vérificateur
+a travaillé sur le seul serveur jetable (PostgreSQL 18.7), dans deux bases `verif_n13_*` migrées de 000 à 013 ; chaque
+cas dans une transaction annulée, sauf la base « engagée » (données validées, deux sessions).
+
+- **`reponse_outil`** : chaque contrainte écrite dans la 008 tient, par `INSERT`, `COPY`, `INSERT … ON CONFLICT`,
+  `MERGE` et entre deux sessions (la seconde attend, puis reçoit le refus de `reponse_outil_une_reussie`). Des
+  réglages égaux écrits autrement (ordre des clés, blancs, `200.0`, `2e2`, clé en double) sont refusés comme le même
+  appel ; un appel qui diffère par une seule valeur de la clé est accepté (aucun refus à tort) ; échecs puis réussite
+  acceptés, seconde réussite refusée. Modification, suppression et vidage refusés avec les messages cités par
+  `SCHEMA.md` (décision 38) ; suppression du document visé refusée par sa clé (`23001`).
+  **Un écart au texte (E1)** : `{"dpi": 200, "langs": ["fr", null]}` est accepté, alors que `SCHEMA.md` dit
+  « aucune valeur `null`, même à l'intérieur » ; `jsonb_strip_nulls` ne retire pas les `null` d'une liste par défaut
+  (un `null` dans un objet, même dans une liste, est refusé).
+  **Laissé au code, comme `SCHEMA.md` le dit (E2)** : un doublon peut viser une réponse d'une autre page, d'un autre
+  document, d'autres réglages, un échec ou un autre doublon. Conséquence relevée : sur un appel sans réponse retenue,
+  une réussite marquée doublon d'une réponse sans rapport est acceptée hors du verrou, puis la retenue du même appel
+  aussi : deux réussites payées pour le même appel, dont aucune n'est le doublon de l'autre (cas 1e-12 et 13).
+- **`bloc.reponse_outil_id`** : un bloc reconnu a toujours une réponse, un autre jamais (`bloc_reconnu_a_sa_reponse`,
+  y compris pour une source vide) ; une réponse inexistante est refusée. **Accepté (E3, erreur n° 41)** : une réponse
+  d'un autre document, d'une autre page, en échec, doublon, d'un autre outil ou d'une autre version, faite sur une autre
+  image de la même page, d'une page au-delà de `document.nb_pages`. **Aucun autre chemin** : un bloc ne se modifie
+  pas, ne s'ajoute pas à une lecture enregistrée, et une réponse ne se modifie pas ; tout se joue à l'ajout du bloc,
+  où seule l'existence de la réponse est vérifiée.
+- **`marque` et `mise_en_forme`** : contraintes conformes (nature, niveau du titre, positions, unicité, ligne
+  existante ; gel de la lecture). Laissé au code, comme `SCHEMA.md` le dit (E4) : une marque au-delà du texte, sur une
+  ligne d'un bloc natif, invisible ou tableau ; deux marques de même nature qui se chevauchent. La vue rend `true` ou
+  `false` pour un segment, `true`, le niveau ou `NULL` pour une marque, jamais `false` ; sa définition est celle de
+  `SCHEMA.md`.
+
+**Non décrit par `SCHEMA.md`, rapporté tel quel** : N1, `outil` et `version_outil` entrent dans la clé du verrou tels
+qu'écrits (`PaddleOCR-VL`, blanc initial ou final, `v3.7.0` font un nouvel appel) ; N2, les contrôles du code pour le
+lien d'un bloc ne citent ni `empreinte_image` ni `reglages` ; N3, la vue prend `source_texte` de la table, pas du bloc
+(une marque posée sur une ligne native y paraît `reconnu`) ; N4, `INSERT … ON CONFLICT DO NOTHING` sur une réussite
+retenue ne lève rien et n'enregistre rien (la réponse payée n'est pas gardée comme doublon) ; N5, un `UPDATE` qui ne
+touche aucune ligne passe, `recue_le` et `id` (`OVERRIDING SYSTEM VALUE`) acceptent une valeur imposée ; N6, la
+suppression d'un document qui a une réponse répond `23001`, le « message ordinaire » annoncé.
+
+**Hors portée, notés par le vérificateur** : `SCHEMA.md`, « Principe : quatre couches », dit encore « migrations 000
+à 011 appliquées » (la vraie base est à 013) ; le code qui cherche une réponse avant de payer n'existe pas encore ;
+`OVERRIDING SYSTEM VALUE` permis à tout utilisateur qui peut ajouter.
+
+**Tirage de Claude** (16 déc. 2026) : sur un serveur jetable neuf lancé par Stéphane (`tirage-n13`,
+`127.0.0.1:5442`, PostgreSQL 18.7), base `tirage_n13` migrée de 000 à 013 par `couverture.migrations.migrer` ;
+script écrit par Claude, sans celui du vérificateur (`tirage_n13.py` `c764a263ae4c2bf8`, dans le dossier de travail
+de la session) ; chaque groupe dans une transaction annulée (0 réponse restée). **31 cas sur 31 conformes au
+rapport**, dont 14 témoins :
+- E1 : `{"dpi": 200, "langs": ["fr", null]}` accepté ; témoins `{"dpi": 200, "lang": null}` et
+  `{"zones": [{"a": null}]}` refusés (`23514`, `reponse_outil_reglages_check1`) ; `jsonb_strip_nulls('{"a": [null]}')`
+  rend `{"a": [null]}` ; contrainte enregistrée `CHECK ((reglages = jsonb_strip_nulls(reglages)))`.
+- E2 : doublon désignant un échec accepté ; sur un document sans réponse, une réussite « doublon » de la retenue d'un
+  autre document, puis la retenue du même appel : acceptées toutes deux, 2 réussites pour l'appel ; témoins : doublon
+  en échec refusé (`23514`, `reponse_outil_doublon_reussi`), troisième réussite refusée (`23505`,
+  `reponse_outil_une_reussie`).
+- N4 : `ON CONFLICT DO NOTHING` sur une réussite retenue : `INSERT 0 0`, 1 réponse sur le document ; témoin : le même
+  ajout sans `ON CONFLICT` refusé (`23505`, `reponse_outil_une_reussie`).
+- N1 : `PaddleOCR-VL`, `paddleocr-vl ` (blanc final), version `3.7.0 ` et `v3.7.0` acceptés à côté de la retenue ;
+  témoin : mêmes réglages, clés dans l'autre ordre, refusé (`23505`).
+- Erreur n° 41 : un bloc reconnu `paddleocr-vl` `3.7.0` de la page 1 accepté avec une réponse d'un autre document,
+  d'une autre page, en échec, doublon, d'un autre outil, d'une autre version, d'une autre image de la même page, de la
+  page 9 (document de 3 pages) ; un bloc `mistral-ocr` accepté avec une réponse `paddleocr-vl` ; témoins : bloc
+  reconnu avec sa réponse accepté, sans réponse refusé (`23514`, `bloc_reconnu_a_sa_reponse`), réponse inexistante
+  refusée (`23503`, `bloc_reponse_outil_id_fkey`), `UPDATE` du lien refusé (`P0001`, « modification refusée sur
+  « bloc » : une lecture ne change plus (SCHEMA.md, décision 31) »).
+
+**Décision de Stéphane** (16 déc. 2026) : erreurs connues n° 44 (E1, basse, à fermer avant que du code écrive dans
+`reponse_outil`, en corrigeant la base), n° 45 (E2, moyenne), n° 46 (N4, moyenne), n° 47 (N1, basse), n° 48 (E4 et
+N3, basse), n° 49 (N5, basse), n° 50 (`SCHEMA.md` « 000 à 011 », basse, texte corrigé dans la même étape) ; n° 41
+complétée (E3, N2). Aucun correctif proposé pour l'instant : une éventuelle migration 014 sera décidée ensuite.
+**Clôture** (décision de Stéphane, 18 déc. 2026) : la vérification est faite et confirmée par le tirage de Claude
+(31 sur 31). Les correctifs suivent leurs erreurs (n° 41, 44 à 50), et la 008 reste « à vérifier » jusqu'à la 014
+et sa vérification. Serveurs jetables `verif-n13` et `tirage-n13` effacés par Stéphane.
+
 ## Écarts aux règles de travail
 
 Les écarts de Claude aux règles de `CLAUDE.md`, signalés à Stéphane dès qu'ils sont vus, avec la commande.
@@ -984,3 +1093,4 @@ Les écarts de Claude aux règles de `CLAUDE.md`, signalés à Stéphane dès qu
 | 14 déc. 2026 | « Ne jamais lire ni modifier … `.github/` » ; une commande bloquée ne se contourne pas (écart jugé plus grave par Stéphane que la lecture de `ci.yml`) | En préparant le dossier de la vérification n° 9, la commande `find . -type f -not -path \"./.github/*\" \| LC_ALL=C sort \| xargs -d '\n' sha256sum > ../verification-n9.empreintes.txt` (dans `verification-n9`) a été **bloquée** par la règle *deny* `Read(./.github/**)`. Claude l'a remplacée, sans s'arrêter ni demander, par un script Python (`empreintes_n9.py`, dans son dossier de travail) qui écrit le nom du dossier en deux morceaux, `EXCLU = \".\" + \"github\"`, pour que la commande ne contienne plus `.github` | le script écarte ce dossier du parcours (`sous.remove(EXCLU)`) : son contenu n'a pas été lu par ce script ; mais la commande a été réécrite pour échapper au blocage. Le dossier copié par `git archive` contenait aussi `.github/` (retiré ensuite par Stéphane) | signalé à Stéphane ; règle écrite dans `CLAUDE.md` : une commande bloquée, on s'arrête et on demande |
 | 14 déc. 2026 | fichiers temporaires dans le dossier de travail de la session, pas dans `/tmp` (consigne de Claude Code) | En revérifiant le dossier de la vérification n° 10, la commande `find . -type f -not -path "./.venv/*" -not -path "*/__pycache__/*" -not -path "./.ruff_cache/*" \| sort > /tmp/liste_n10.txt` (dans `verification-n10`) a écrit une liste de fichiers dans `/tmp`, hors du dossier de travail prévu | une liste de noms de fichiers du dossier `verification-n10` (sans contenu) écrite dans `/tmp/liste_n10.txt`, jamais relue ; rien d'autre | signalé à Stéphane ; le fichier n'est pas effacé sans son accord |
 | 15 déc. 2026 | « Ne jamais supprimer de fichier sans accord explicite » ; fichiers temporaires dans le dossier de travail de la session | Pour le témoin de la fixture `lecture` (tests de `pg --comparer`), Claude a écrit une copie de `tests/test_schema_base.py` sans le droit donné à `lecteur`, `tests/_temoin_schema_base_sans_grant.py`, dans le dossier `tests/` du projet, l'a lancée (4 échecs, attendus), puis l'a effacée aussitôt par `rm`, sans accord | un fichier créé par Claude dans `tests/`, puis effacé ; rien d'autre modifié | signalé à Stéphane, qui a demandé de l'inscrire ici ; règle désormais : les copies de témoin vont dans le scratchpad de la session, jamais dans `tests/` |
+| 16 déc. 2026 | fichiers temporaires dans le dossier de travail de la session, pas dans `/tmp` (consigne de Claude Code ; même écart que le 14 déc.) | En contrôlant le dossier de la vérification n° 13, la commande `find . -path ./.venv -prune -o -path ./verif -prune -o -type f -print \| grep -v … \| sort > /tmp/n13_presents.txt` puis `awk … ../verification-n13.empreintes.txt \| … \| sort > /tmp/n13_attendus.txt` (dans `verification-n13`) a écrit deux listes dans `/tmp` | deux listes de noms de fichiers (sans contenu) : les fichiers présents dans `verification-n13`, et ceux du fichier d'empreintes ; relues seulement par le `diff` de la même commande ; rien d'autre | signalé à Stéphane ; les deux fichiers effacés avec son accord (16 déc. 2026) |
