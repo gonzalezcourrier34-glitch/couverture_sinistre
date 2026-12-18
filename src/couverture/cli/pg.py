@@ -99,6 +99,10 @@ def _comparer(lecture: pg.Parametres, ecriture: pg.Parametres) -> int:
     print(f"Migrations appliquées : {', '.join(faites) if faites else 'aucune'}")
     for probleme in c.problemes:
         print(f"! {probleme}")
+    for regle in c.regles:
+        print(f"! {regle}")
+    if c.regles:
+        print(f"{len(c.regles)} règle(s) générale(s) de SCHEMA.md violée(s) par la base : non conforme.")
     if c.problemes:
         print("Rien n'a été comparé : le dossier des migrations et la table de suivi ne concordent pas.")
         return 1
@@ -107,6 +111,7 @@ def _comparer(lecture: pg.Parametres, ecriture: pg.Parametres) -> int:
         print(f"! {ecart}")
     if c.ecarts:
         print(f"{len(c.ecarts)} écart(s) entre la base et ses migrations.")
+    if c.ecarts or c.regles:
         return 1
     print("Conforme : la structure de la base est exactement celle de ses migrations.")
     if c.en_attente:

@@ -40,6 +40,7 @@ chiffres sont là pour la compenser.
 | 12 | 16 déc. 2026 | Migration 013 (une lecture ne vise qu'elle-même ; ligne du titre sur la page de sa section), qui ferme l'erreur n° 12 (commit `367a35f`), avant `--migrer` ; vérification légère | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | conforme sur toute la portée : 97 cas de la question sur 97 (ajout, modification gel levé, colonne vide, ordre d'insertion, suppression ; chaque refus nomme sa contrainte), 27 sur 27 pour le refus de la 013 sur données fausses (16 liens, rien de changé) et le complément des données justes, gel remis avec ou sans données et après une panne pendant le remplissage ; hors portée : `bloc.reponse_outil_id`, déplacement gel levé, `ENABLE TRIGGER`, code et 013 à déployer ensemble | voir n° 12 | close |
 | 13 | 16 déc. 2026 | Migration 008 (`reponse_outil`, « une seule réponse retenue par appel », doublons, `marque`, vue `mise_en_forme`, `bloc.reponse_outil_id`), appliquée le 10 déc. avant la règle, avec l'erreur n° 41, avant que du code écrive dans `reponse_outil` ; vérification légère | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | les contraintes écrites dans la 008 tiennent (ajout, `COPY`, `ON CONFLICT`, `MERGE`, deux sessions) ; refus de modification, suppression et vidage avec les messages de `SCHEMA.md` ; un écart au texte : E1, un `null` dans une liste de `reglages` est accepté (« aucune valeur `null`, même à l'intérieur ») ; laissé au code comme `SCHEMA.md` le dit, mais à connaître : E2, un « doublon » qui vise une réponse sans rapport permet deux réussites pour le même appel ; E3, un bloc reconnu peut citer une réponse d'un autre document, d'une autre page, en échec, doublon, d'un autre outil, d'une autre image (erreur n° 41) ; E4, marques sur une ligne non reconnue ou hors du texte ; non décrit : N1 à N6 (dont `outil` et `version_outil` avec blancs ou casse, `ON CONFLICT DO NOTHING` qui ne garde rien) | voir n° 13 ; tirage de Claude : 31 cas sur 31 conformes ; erreurs connues n° 44 à 50, n° 41 complétée ; close par Stéphane (18 déc. 2026) : la vérification est faite et confirmée par le tirage de Claude (31 sur 31) ; les correctifs suivent leurs erreurs (n° 41, 44 à 50), et la 008 reste « à vérifier » jusqu'à la 014 et sa vérification | close |
 | 14 | 18 déc. 2026 | Migration 014 (une réponse ne sert qu'à son appel ; un bloc reconnu ne cite que la retenue de son document, de sa page et de son outil ; formes de nom ; réglages sans `null` et bornés), qui ferme les erreurs n° 41 (partie base), 44, 45, 47 et 51 (commit `bba2f98`), avant `--migrer` ; vérification complète | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | conforme sur les points 1 et 2 (doublons, lien d'un bloc reconnu, colonnes calculées), sur les formes de nom et les `null`, sur le passage de 013 à 014 (20 données fausses refusées en nommant la règle, rien de changé ; données justes complétées, 56 déclencheurs actifs) et sur la restauration elle-même ; deux non-conformités : A, la borne de taille contournée par `INSERT … SELECT` de réglages déjà compressés (3017 et 4017 octets acceptés), et la sauvegarde de cette base ne se restaure plus (0 réponse sur 66) ; B, la suppression d'une lecture refusée quand la cascade directe lecture → bloc passe avant lecture → page → bloc (après toute restauration, ou une 014 appliquée au-delà de 99 999 OID) | voir n° 14 ; tirage de Claude : 29 cas sur 29 conformes au rapport ; erreurs connues n° 52 (A, haute) et n° 53 (B, moyenne) ; 014 corrigée avant d'être appliquée ; vérification n° 15 légère, limitée à A et B, avant le `--migrer` ; close par Stéphane (18 déc. 2026) : la vérification est faite et confirmée par le tirage de Claude (29 sur 29) ; les corrections suivent les erreurs n° 52 et 53, et la 014 reste « à vérifier » (partie « Sans vérification ») jusqu'à la n° 15 et le `--migrer` | close |
+| 15 | 18 déc. 2026 | Corrections de la migration 014 après la n° 14 (commit `d2f77f3`) : borne de taille des réglages mesurée sur la valeur refaite (erreur n° 52, constat A) et `bloc_document_de_sa_lecture` vérifiée en fin de transaction, sans cascade (erreur n° 53, constat B) ; vérification légère, limitée à A et B, avant `--migrer` | session Claude Code séparée, lancée par Stéphane hors du projet, sur un serveur PostgreSQL jetable neuf (`127.0.0.1:5440`) | conforme sur toute la portée, aucun écart : A, 1024 octets acceptés et 1025 et plus refusés par 11 voies (dont `INSERT … SELECT` de valeurs rangées compressées pglz et lz4, `COPY`, valeurs hors ligne), restauration en texte et en format personnalisé sans erreur, une seule règle du catalogue mesure le stockage, sur la valeur refaite ; B, suppression d'une lecture réussie sur 15 bases (migrée, 4 restaurations, seuil de 99 999 OID franchi pendant puis avant la 014, 9 ordres imposés), réponses gardées ; `document_id` faux refusé par `bloc_document_de_sa_lecture` à la validation | voir n° 15 ; tirage de Claude : 23 cas sur 23 conformes au rapport ; `SCHEMA.md` complété (un bloc faux supprimé avec sa lecture dans la même transaction ne déclenche aucune erreur) ; close par Stéphane (18 déc. 2026) : aucun écart | close |
 
 ## Sans vérification
 
@@ -58,7 +59,7 @@ les compte.
 | 11 déc. 2026 | Migration 012 (objets larges : constat a de la n° 4 ; `ALTER ROLE` de `lecteur` sur lui-même : constat C de la n° 5) | migration | écrite le 14 déc. 2026, avec le contrôle des réglages (`pg.py`) et les droits des cinq fonctions dans `pg --comparer` (critères M1 à M6, `tests/test_bdd_012.py`) ; vérification n° 10 à faire avant `--migrer`. Portée : création d'un grand objet après 000 à 012 (fonctions SQL et fastpath) ; `pg_logical_emit_message` ; écriture dans un grand objet existant (`lo_put`, `lowrite`, `lo_truncate`) ; valeur de `lo_compat_privileges` relevée sur le serveur jetable du vérificateur ; contrôle des réglages ; toute autre voie d'écriture sans administrateur ; vérifiée par les n° 10 et 11, corrections de la n° 11 dans `7d0a5f9` (CI verte) ; appliquée à la vraie base le 16 déc. 2026 à 09:10 UTC (10 h 10 à Paris) par Stéphane (sauvegarde `avant_012.dump` faite avant), contrôlée ensuite comme `lecteur` : Connexion OK, 13 migrations, `lecteur` sans droit sur les cinq fonctions, 0 grand objet, Conforme, S4 inchangé | vérifié (n° 10, n° 11) |
 | 14 déc. 2026 | Erreur n° 14 corrigée : serveur de test séparé (`base_essais`, port 5434, marque `couverture-essais`) ; tests, `pg --comparer` et tableau de bord n'y créent plus rien sur le serveur de la vraie base ; deux garde-fous (critères S1 à S6) | erreur corrigée, règle d'architecture | Stéphane a demandé une vérification légère, limitée à S2 (adresse de la vraie base refusée avant toute connexion) et S3 (serveur sans la marque refusé juste après) | vérifié (n° 9) ; corrections V1 à V10 exemptées par Stéphane : chacune a son témoin (échec avec le code de `dd40b7f`) ; erreur fermée après la CI #237 verte (commit `7368163`) |
 | 16 déc. 2026 | Migration 013 et erreur n° 12 corrigée : une lecture ne vise qu'elle-même, la ligne du titre d'une section est sur sa page (décision 42 ; 20 clés composées ; critères L1 à L15, `tests/test_bdd_013.py`) | migration, erreur corrigée | écrite le 16 déc. 2026 (commit `367a35f`), avant toute ingestion de la Partie 2 ; vérification n° 12 à faire avant `--migrer` ; l'erreur n° 12 ne passe à « corrigée » qu'après elle ; appliquée à la vraie base le 16 déc. 2026 à 13:08 UTC (14 h 08 à Paris) par Stéphane (sauvegarde `avant_013.dump` faite avant), contrôlée ensuite comme `lecteur` : 14 migrations, aucune en attente, les six colonnes, 20 clés `_meme_`, 15 déclencheurs `_figee` actifs, tables vides, Conforme, S4 inchangé | vérifié (n° 12) |
-| 18 déc. 2026 | Migration 014 et erreurs n° 41, 44, 45, 47 et 51 corrigées : une réponse ne sert qu'à son appel, un bloc reconnu ne cite que la retenue de son document, de sa page et de son outil ; formes de nom « outil-version » sur `lecture`, `bloc` et `reponse_outil` ; réglages sans `null` et bornés à 1024 octets binaires (décision 43 ; 4 clés composées ; critères R1 à R13, `tests/test_bdd_014.py` ; L11 et L12 de la 013 acceptent l'une ou l'autre clé violée) | migration, erreur corrigée | écrite le 18 déc. 2026, avant que du code écrive dans `reponse_outil` ou enregistre des blocs reconnus ; vérification n° 14 à faire avant `--migrer` ; les erreurs n° 41, 44, 45, 47 et 51 ne passent à « corrigée » qu'après elle et le `--migrer`, et la 008 reste « à vérifier » jusque-là ; vérification n° 14 faite le 18 déc. 2026 : constats A et B (erreurs n° 52 et 53), 014 corrigée avant d'être appliquée (critères R14 à R16) ; vérification n° 14 close (décision de Stéphane) ; reste « à vérifier » jusqu'à la vérification n° 15 (légère, limitée à A et B) et le `--migrer` | à vérifier |
+| 18 déc. 2026 | Migration 014 et erreurs n° 41, 44, 45, 47 et 51 corrigées : une réponse ne sert qu'à son appel, un bloc reconnu ne cite que la retenue de son document, de sa page et de son outil ; formes de nom « outil-version » sur `lecture`, `bloc` et `reponse_outil` ; réglages sans `null` et bornés à 1024 octets binaires (décision 43 ; 4 clés composées ; critères R1 à R13, `tests/test_bdd_014.py` ; L11 et L12 de la 013 acceptent l'une ou l'autre clé violée) | migration, erreur corrigée | écrite le 18 déc. 2026, avant que du code écrive dans `reponse_outil` ou enregistre des blocs reconnus ; vérification n° 14 à faire avant `--migrer` ; les erreurs n° 41, 44, 45, 47 et 51 ne passent à « corrigée » qu'après elle et le `--migrer`, et la 008 reste « à vérifier » jusque-là ; vérification n° 14 faite le 18 déc. 2026 : constats A et B (erreurs n° 52 et 53), 014 corrigée avant d'être appliquée (critères R14 à R16) ; vérification n° 14 close (décision de Stéphane) ; reste « à vérifier » jusqu'à la vérification n° 15 (légère, limitée à A et B) et le `--migrer` ; vérification n° 15 close le 18 déc. 2026, aucun écart ; reste « à vérifier » jusqu'au `--migrer` et aux contrôles « après » (`outils/effet_014.py`, `pg --comparer`, relevé S4) | à vérifier |
 | 10 déc. 2026 | `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4) | règle d'architecture | écrits avant la règle | à vérifier |
 | avant le 10 déc. 2026 | Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1) | mesure | antérieures à la règle ; à ne pas présenter comme preuve sans vérification | à vérifier |
 
@@ -1184,6 +1185,78 @@ critères R14, R14b, R15 et R16, R9 et R12 renforcés. Vérification n° 15 lég
 **Clôture** (décision de Stéphane, 18 déc. 2026) : la vérification est faite et confirmée par le tirage de Claude
 (29 sur 29). Les corrections suivent leurs erreurs (n° 52 et 53), et la 014 reste « à vérifier » (partie « Sans
 vérification ») jusqu'à la vérification n° 15 (légère, limitée à A et B) et le `--migrer`.
+
+## N° 15 : corrections de la migration 014 (erreurs n° 52 et 53), vérification légère (18 déc. 2026)
+
+**Vérificateur** : une session Claude Code neuve, lancée par Stéphane dans `C:\Users\gonza\Foyer\verification-n15`,
+hors du projet, sans accès à cette conversation ni à la vraie base. Serveur PostgreSQL jetable lancé à neuf par
+Stéphane, `127.0.0.1:5440`, utilisateur `couverture` (superutilisateur), mot de passe `jetable-verif-n15`.
+
+**Consigne** (`consigne_n15.md` `433cde6a6f195de1`, rangée à côté du dossier, validée par Stéphane telle quelle le
+18 déc. 2026) : vérification légère des deux corrections de la 014, avant son `--migrer`. Portée :
+- **la borne de taille des réglages** (constat A de la n° 14) : plus de 1024 octets binaires refusés, 1024 au plus
+  acceptés, par toute voie (ajout direct, `INSERT … SELECT` depuis une table où la valeur est rangée compressée,
+  `COPY`, toute autre voie) et pour toute forme de valeur ; ce qui est accepté se sauvegarde et se restaure (formats
+  texte et personnalisé) ; aucune autre règle ne dépend de la forme rangée d'une valeur ;
+- **la suppression d'une lecture** (constat B de la n° 14) : réussie quel que soit l'ordre des déclencheurs de clé
+  (base migrée, restaurée en texte et en format personnalisé, 014 appliquée au-delà de 99 999 OID), les réponses
+  gardées ; un `document_id` faux refusé, quand et par quelle contrainte ; aucune autre cascade dépendante de l'ordre.
+
+Le serveur est au vérificateur : faire avancer son compteur d'OID est permis, et ne relève pas de la décision 40.
+Limites à ne pas creuser : le reste de la 014 (vérifié par la n° 14), la décision 40 (dont la levée d'un déclencheur
+hors de la migration), le code des outils (pas encore écrit), les migrations 000 à 013 hors de ce que la 014 change,
+les droits et la connexion de `lecteur` (n° 10 et 11), les accents. Interdictions : celles de la n° 14, mot pour mot.
+
+**Fichiers envoyés** : le dépôt au commit `d2f77f3`, extrait par `git archive` (116 fichiers, la même liste que la
+n° 14 ; seuls changés depuis : `014_reponse_de_son_appel.sql` `b8e141daa2b7b9b2` et `SCHEMA.md` `344929b963ba6e80` ;
+`migrations.py` `7ed8923a45e73a78`). Liste tirée de `git ls-tree`, filtrée de `.github/`, des `.env*` (sauf
+`.env.example`), de `deploiement/enligne.env` et des `*.prive.*` avant l'extraction ; fichiers extraits comparés à la
+liste, rien de plus ; fichiers rangés contrôlés avec les empreintes (116 intacts). Non envoyés : les tests (dont
+`tests/test_bdd_014.py` et `tests/test_bdd_schema.py`, critères R14 à R16 et leurs témoins), `docs/` (dont
+`VERIFICATIONS.md`, qui porte le rapport n° 14 et le tirage de Claude), `.github/`, tout `.env`. Empreintes dans
+`verification-n15.empreintes.txt` (`fdd0269c31b2a382`), rangé à côté du dossier.
+
+**Résultats du vérificateur** (rapport `rapport_n15.md` `2506c1b91979f73f`, 352 lignes, scripts et sorties dans
+`travail/` ; les 116 fichiers envoyés contrôlés intacts après le rapport) : **conforme sur toute la portée, aucun
+écart**.
+- **A, la borne de taille** : 6 valeurs par 11 voies ; 1024 octets binaires acceptés, 1025 et plus refusés
+  (`23514 reponse_outil_reglages_taille`), y compris rangés compressés (pglz, lz4) ou hors ligne dans la table source ;
+  des réglages de 1024 octets rangés compressés dans `reponse_outil` se recopient sans erreur ; la base remplie se
+  restaure (texte et format personnalisé, compteur d'OID bas et au-delà de 100 000) avec un code 0 et des données
+  identiques ; sur 588 règles du catalogue, une seule mesure le stockage, `reponse_outil_reglages_taille`, sur la
+  valeur refaite.
+- **B, la suppression d'une lecture** : réussie sur 15 bases (la base migrée, 4 restaurations, une 014 pendant
+  laquelle le compteur passe 100 000, une 014 appliquée au-delà, 9 ordres de clés imposés), les réponses gardées ; une
+  lecture inscrite au journal reste refusée (`23001`). Un `document_id` faux est refusé par
+  `bloc_document_de_sa_lecture` (`23503`) à la validation ou à `SET CONSTRAINTS ALL IMMEDIATE` (D1 à D4), les autres
+  fautes tout de suite (D5 à D8), un changement de bloc par `P0001` (D10). Essayée exprès, la clé `NOT DEFERRABLE`
+  refuse toute suppression, comme `SCHEMA.md` le dit.
+
+**Non décrit par `SCHEMA.md`, rapporté tel quel** : D9, un bloc dont le `document_id` est faux, supprimé avec sa
+lecture dans la même transaction, ne déclenche aucune erreur (désormais écrit dans `SCHEMA.md`, section 014) ; D6, la
+clé qui refuse un bloc d'une autre lecture dépend de l'ordre (déjà traité par L11 et L12 de la 013) ; la lecture
+inscrite au journal est refusée par l'une ou l'autre des deux clés de `activation`, selon l'ordre ; une valeur rangée
+hors ligne mesure 4 octets de moins que la valeur refaite ; les réglages compressés sont rangés non compressés après
+une restauration. **Hors portée, notés** : `pg_upgrade` et la réplication logique ; une `relecture` posée sur un
+contrôle de la lecture supprimée ; l'avertissement de `pg_dump --data-only` sur les clés circulaires.
+
+**Tirage de Claude** (18 déc. 2026) : sur un serveur jetable neuf lancé par Stéphane (`tirage-n15`,
+`127.0.0.1:5442`, PostgreSQL 18.7), avec un script écrit par Claude sans ceux du vérificateur (`tirage_n15.py`
+`e4c988fe180059f3`, dans le dossier de travail de la session ; sortie `b1e911166624f10d`), sur la 014 de `d2f77f3`.
+**23 cas sur 23 conformes au rapport** :
+- B2, le vrai passage du seuil : compteur parti de 16 390, porté à 102 565 entre la 013 et la 014 ;
+  `bloc_document_de_sa_lecture` déclenchée la première ; suppression acceptée, il ne reste que les réponses ;
+- B1 : suppression acceptée sur la base migrée (`page_lecture_id_fkey` d'abord), puis sur la même base restaurée par
+  `psql` et par `pg_restore` (ordre inversé), il ne reste que les réponses ;
+- D1 refusé à la validation par `bloc_document_de_sa_lecture` ; D9 validé, aucun bloc restant ;
+- A : sources rangées compressées (pglz : 37, 37 et 59 octets pour 1024, 1025 et 3017 binaires) ; `INSERT … SELECT`
+  de 3017 et 1025, ajout direct et `COPY` de 1025 refusés ; `INSERT … SELECT` de 1024 accepté (rangé compressé dans
+  `reponse_outil`) ; restauration par `psql` et par `pg_restore` : code 0, mêmes réponses (nombre et `md5`).
+
+**Décision de Stéphane** (18 déc. 2026) : vérification n° 15 close, aucun écart. La phrase sur D9 est ajoutée à
+`SCHEMA.md` (section 014). R14b et R16 passent dans `src/couverture/schema_base.py` (une seule source), appelés par
+les tests de schéma, par `pg --comparer` (une base qui en viole un n'est pas conforme ; témoin) et par
+`outils/effet_014.py`. La 014 reste « à vérifier » jusqu'au `--migrer` et aux contrôles « après ».
 
 ## Écarts aux règles de travail
 

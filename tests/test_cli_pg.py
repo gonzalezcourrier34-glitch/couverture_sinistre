@@ -180,3 +180,16 @@ def test_tableau_dit_la_vraie_raison_sans_repli(env, connexions, garde_fous_sans
     assert connexions == []
     assert base.etat == "non vérifié"
     assert "COUVERTURE_PG_LECTEUR_MOT_DE_PASSE manque" in base.detail and ECRIT not in base.detail
+
+
+def test_comparer_regle_generale_violee_non_conforme(env, monkeypatch, capsys):
+    """Une base identique à ses migrations qui viole une règle générale de SCHEMA.md : « non conforme », code 1."""
+    def comparer(*_):
+        return schema_base.Comparaison(regles=["lecture → bloc (x) : cascade depuis un parent que `bloc_en_cascade`"
+                                               " n'accepte pas (page) (règle générale de SCHEMA.md)"])
+    monkeypatch.setattr(schema_base, "comparer", comparer)
+    assert lancer("--comparer") == 1
+    sortie = capsys.readouterr().out
+    assert "! lecture → bloc (x) : cascade depuis un parent" in sortie
+    assert "1 règle(s) générale(s) de SCHEMA.md violée(s) par la base : non conforme." in sortie
+    assert "Conforme" not in sortie

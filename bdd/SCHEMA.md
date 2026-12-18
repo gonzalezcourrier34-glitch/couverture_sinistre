@@ -1093,7 +1093,7 @@ Supprimer seule une ligne de texte, une case ou une section, la lecture restant,
 | `bloc_document_de_sa_lecture` | (`lecture_id`, `document_id`) | `lecture` (`id`, `document_id`) | refusée, en fin de transaction | — |
 | `bloc_numero_de_sa_page` | (`page_id`, `lecture_id`, `numero_page`) | `page` (`id`, `lecture_id`, `numero`) | `CASCADE` | — |
 
-Toutes sont vérifiées tout de suite, sauf `bloc_document_de_sa_lecture`, vérifiée en fin de transaction. Les index `reponse_outil_doublon_de` et `bloc_reponse_outil_id` restent : ils couvrent la première colonne des deux premières clés.
+Toutes sont vérifiées tout de suite, sauf `bloc_document_de_sa_lecture`, vérifiée en fin de transaction (ou à `SET CONSTRAINTS ALL IMMEDIATE`). Conséquence, relevée par la vérification n° 15 : un bloc dont le `document_id` est faux, supprimé avec sa lecture dans la même transaction, ne déclenche aucune erreur, puisqu'à la validation il ne reste rien à vérifier ; la base ne garde jamais un bloc faux. Les index `reponse_outil_doublon_de` et `bloc_reponse_outil_id` restent : ils couvrent la première colonne des deux premières clés.
 
 **Aucune de ces clés ne se contourne par une colonne vide** (critère R6). Elles sont en `MATCH SIMPLE`, et toute colonne autre que le lien lui-même est obligatoire. Seuls `doublon_de` et `reponse_outil_id` peuvent être vides : ce n'est alors pas un doublon, ou pas un bloc reconnu (un bloc reconnu a toujours sa réponse, par `bloc_reconnu_a_sa_reponse`). `MATCH FULL` est écarté : il refuserait les lignes ordinaires, dont le lien est vide et le reste rempli.
 

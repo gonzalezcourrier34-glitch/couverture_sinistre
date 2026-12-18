@@ -14,11 +14,17 @@ migrations ; à jour, elle est donc conforme à SCHEMA.md (par le test ci-dessus
 - On compare la **structure**, jamais les données : extensions, tables et colonnes, contraintes, index, vues,
   fonctions et déclencheurs, types. Les objets créés par une extension (pgvector) ne sont pas comparés un par un :
   l'extension et sa version suffisent.
+- On contrôle aussi, sur la vraie base, deux **règles générales** de `bdd/SCHEMA.md`, lues dans le catalogue
+  (`regles_generales`) : une suppression ne dépend pas de l'ordre des déclencheurs de clé (critère R14b, erreur
+  n° 53), aucune règle ne dépend de la forme rangée d'une valeur (critère R16, erreur n° 52). Une base qui en viole
+  une n'est pas conforme, même identique à ses migrations. Les tests de schéma appellent les mêmes fonctions : une
+  seule source.
 """
 
 from __future__ import annotations
 
 import dataclasses
+import re
 import secrets
 import tempfile
 from dataclasses import dataclass, field
@@ -90,16 +96,92 @@ class Comparaison:
     problemes: list[str] = field(default_factory=list)   # dossier et suivi incohérents : rien n'a été comparé
     ecarts: list[str] = field(default_factory=list)
     nombres: dict[str, int] = field(default_factory=dict)  # objets comparés, par sorte
+    regles: list[str] = field(default_factory=list)   # règles générales de SCHEMA.md violées par la vraie base
 
     @property
     def conforme(self) -> bool:
-        return not self.problemes and not self.ecarts
+        return not self.problemes and not self.ecarts and not self.regles
 
 
 def structure(cx: psycopg.Connection) -> dict[str, dict[str, str]]:
     """La structure d'une base : pour chaque sorte d'objet, clé → définition. Ne fait que lire."""
     return {sorte: {cle: str(definition) for cle, definition in cx.execute(requete).fetchall()}
             for sorte, requete in REQUETES.items()}
+
+
+# --- Règles générales de SCHEMA.md, lues dans le catalogue (vérification n° 14, erreurs n° 52 et 53) ----------------
+
+# Une cascade vers une table gardée, depuis un parent que la garde n'accepte pas, mais sans risque : la raison est
+# écrite dans SCHEMA.md (« Une suppression ne dépend pas de l'ordre des déclencheurs de clé »).
+CASCADES_SANS_RISQUE = frozenset({"section_parent_id_meme_lecture"})
+
+
+def cascades_hors_garde(cx: psycopg.Connection) -> list[str]:
+    """Critère R14b (erreur n° 53) : chaque clé `ON DELETE CASCADE` vers une table gardée par un déclencheur
+    `<table>_en_cascade` (migration 009) part d'un parent que ce déclencheur accepte ; sinon la suppression dépend de
+    l'ordre où PostgreSQL déclenche les clés, donc des OID. Rend une phrase par clé fautive. Ne fait que lire."""
+    gardes = {}
+    for table, args in cx.execute("SELECT tgrelid::regclass::text, encode(tgargs, 'escape') FROM pg_trigger"
+                                  " WHERE NOT tgisinternal AND tgname LIKE '%\\_en\\_cascade'").fetchall():
+        gardes[table] = args.split("\\000")[:-1][0::2]
+    return [f"{parent} → {enfant} ({nom}) : cascade depuis un parent que `{enfant}_en_cascade` n'accepte pas"
+            f" ({', '.join(gardes[enfant])}) (règle générale de SCHEMA.md)"
+            for parent, enfant, nom in cx.execute(
+                "SELECT confrelid::regclass::text, conrelid::regclass::text, conname FROM pg_constraint"
+                " WHERE contype = 'f' AND confdeltype = 'c' AND connamespace = 'public'::regnamespace"
+                " ORDER BY 2, 1, 3").fetchall()
+            if enfant in gardes and parent not in gardes[enfant] and nom not in CASCADES_SANS_RISQUE]
+
+
+_MESURES_DE_STOCKAGE = re.compile(r"pg_column_(?:size|compression|toast_chunk_id)\s*\(")
+_SOURCES_DE_REGLES = (
+    ("contrainte", "SELECT conrelid::regclass || '.' || conname, pg_get_constraintdef(oid) FROM pg_constraint"
+                   " WHERE connamespace = 'public'::regnamespace"),
+    ("index", "SELECT indexrelid::regclass::text, pg_get_indexdef(indexrelid) FROM pg_index i"
+              " JOIN pg_class c ON c.oid = i.indrelid WHERE c.relnamespace = 'public'::regnamespace"),
+    ("colonne calculée ou valeur par défaut", "SELECT adrelid::regclass || '.' || adnum, pg_get_expr(adbin, adrelid)"
+                                              " FROM pg_attrdef a JOIN pg_class c ON c.oid = a.adrelid"
+                                              " WHERE c.relnamespace = 'public'::regnamespace"),
+    ("fonction", "SELECT proname, prosrc FROM pg_proc WHERE pronamespace = 'public'::regnamespace"),
+    ("vue", "SELECT oid::regclass::text, pg_get_viewdef(oid) FROM pg_class"
+            " WHERE relkind IN ('v', 'm') AND relnamespace = 'public'::regnamespace"),
+    ("déclencheur", "SELECT tgname, pg_get_triggerdef(oid) FROM pg_trigger WHERE NOT tgisinternal"),
+    ("politique", "SELECT polname, concat_ws(' ', pg_get_expr(polqual, polrelid), pg_get_expr(polwithcheck, polrelid))"
+                  " FROM pg_policy"),
+)
+
+
+def _argument(texte: str, debut: int) -> str:
+    """L'argument de l'appel ouvert juste avant `debut`, parenthèses équilibrées, sans ses parenthèses extérieures."""
+    n, i = 1, debut
+    while n:
+        n += {"(": 1, ")": -1}.get(texte[i], 0)
+        i += 1
+    arg = texte[debut:i - 1].strip()
+    while arg.startswith("(") and _argument(arg, 1) == arg[1:-1].strip():
+        arg = arg[1:-1].strip()
+    return arg
+
+
+def mesures_de_forme_rangee(cx: psycopg.Connection) -> list[str]:
+    """Critère R16 (erreur n° 52) : aucune règle de la base ne mesure une colonne nue par `pg_column_size`,
+    `pg_column_compression` ou `pg_column_toast_chunk_id`. Une colonne nue arrive compressée ou non selon son chemin
+    (`INSERT … SELECT`, restauration) ; une valeur refaite (`colonne::text::jsonb`) ne l'est jamais. Rend une phrase
+    par mesure fautive. Ne fait que lire."""
+    fautes = []
+    for genre, sql in _SOURCES_DE_REGLES:
+        for nom, texte in cx.execute(sql).fetchall():
+            for m in _MESURES_DE_STOCKAGE.finditer(texte or ""):
+                arg = _argument(texte, m.end())
+                if re.fullmatch(r'"?[a-z_][a-z0-9_]*"?', arg):
+                    fautes.append(f"{genre} {nom} : {m.group(0)}{arg}) mesure la forme rangée d'une colonne"
+                                  " (règle générale de SCHEMA.md)")
+    return fautes
+
+
+def regles_generales(cx: psycopg.Connection) -> list[str]:
+    """Les règles générales de SCHEMA.md lues dans le catalogue (R14b, R16) que la base viole. Ne fait que lire."""
+    return cascades_hors_garde(cx) + mesures_de_forme_rangee(cx)
 
 
 def ecarts(vraie: dict[str, dict[str, str]], attendue: dict[str, dict[str, str]]) -> list[str]:
@@ -157,13 +239,16 @@ def comparer(lecture: pg.Parametres, ecriture: pg.Parametres, dossier: str | Pat
     avec `lecture` (`lecteur`, décision 39), par `pg.ouvrir_lecteur` et ses contrôles ; la base jetable est créée et
     effacée avec `ecriture`, l'administrateur du serveur de test (`pg.parametres_essais`). N'écrit rien dans la base
     lue. Si le dossier et la table de suivi ne concordent pas (migration appliquée modifiée…), ne compare rien et rend
-    les problèmes."""
+    les problèmes. Les règles générales lues dans le catalogue (`regles_generales`) sont contrôlées sur la vraie base
+    dans tous les cas."""
     _exiger_serveur_de_test(ecriture)   # avant même de lire la vraie base
     fichiers = mg.lister(dossier)
     with pg.ouvrir_lecteur(lecture) as cx:
         etat = mg.comparer(fichiers, mg.lire_appliquees(cx))
         vraie = structure(cx)
-    resultat = Comparaison(appliquees=etat.appliquees, en_attente=etat.en_attente, problemes=list(etat.problemes))
+        regles = regles_generales(cx)
+    resultat = Comparaison(appliquees=etat.appliquees, en_attente=etat.en_attente, problemes=list(etat.problemes),
+                           regles=regles)
     if resultat.problemes:
         return resultat
     faits = {a.numero for a in etat.appliquees}

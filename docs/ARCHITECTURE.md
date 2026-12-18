@@ -31,8 +31,9 @@ seul modifie ce document (`CLAUDE.md`, « Règles de travail »). Le schéma de 
   écriture dans la base et journal des activations, réglages des outils, versionnage des règles de lecture) ;
 - `migrations` : les fichiers SQL numérotés, appliqués dans l'ordre ;
 - `pg` : la connexion PostgreSQL ;
-- `schema_base` : la structure de la vraie base comparée à celle de ses migrations (`couverture pg --comparer`),
-  en lecture seule.
+- `schema_base` : la structure de la vraie base comparée à celle de ses migrations (`couverture pg --comparer`), et
+  les contrôles des règles générales lus dans le catalogue (cascades gardées, mesures de forme rangée), en lecture
+  seule.
 
 **Le suivi du projet** :
 

@@ -146,7 +146,7 @@ def garde_fous(avec_base: bool = True) -> list[GardeFou]:
     attente = f", {len(c.en_attente)} en attente" if c.en_attente else ", aucune en attente"
     resultat.append(GardeFou("Base PostgreSQL conforme à ses migrations", "ok" if c.conforme else "problème",
                              f"migrations jusqu'à {derniere}{attente}"
-                             + (f" ; {len(c.ecarts) + len(c.problemes)} écart(s)" if not c.conforme else "")))
+                             + (f" ; {len(c.ecarts) + len(c.problemes) + len(c.regles)} écart(s)" if not c.conforme else "")))
     return resultat
 
 

@@ -153,3 +153,30 @@ def test_base_jetable_effacee_meme_en_cas_d_echec(base_test, lecture, tmp_path, 
     with pytest.raises(mg.ErreurMigration, match="échec simulé"):
         schema_base.comparer(lecture, base_test, MIGRATIONS)
     assert bases_jetables_restantes(base_test) == []
+
+
+# --- Règles générales de SCHEMA.md lues dans le catalogue (R14b, R16 ; vérification n° 14) -------------------------
+
+@pytest.mark.parametrize("avant, apres, attendu", [
+    ("REFERENCES lecture (id, document_id) DEFERRABLE INITIALLY DEFERRED,",
+     "REFERENCES lecture (id, document_id) ON DELETE CASCADE,", "lecture → bloc (bloc_document_de_sa_lecture)"),
+    ("CHECK (pg_column_size(reglages::text::jsonb) <= 1024)", "CHECK (pg_column_size(reglages) <= 1024)",
+     "contrainte reponse_outil.reponse_outil_reglages_taille"),
+], ids=["R14b, cascade hors garde", "R16, forme rangée"])
+def test_regle_generale_violee_non_conforme(base_test, lecture, tmp_path, avant, apres, attendu):
+    """Témoin : une base identique à ses migrations, mais dont une migration viole une règle générale (ici la 014
+    d'avant sa correction), n'est pas conforme ; la règle violée est nommée."""
+    dossier = tmp_path / "migrations"
+    dossier.mkdir()
+    for m in mg.lister(MIGRATIONS):
+        texte = m.chemin.read_text(encoding="utf-8")
+        if m.numero == 14:
+            assert texte.count(avant) == 1
+            texte = texte.replace(avant, apres)
+        (dossier / m.chemin.name).write_text(texte, encoding="utf-8")
+    with pg.ouvrir(base_test) as cx:
+        mg.migrer(cx, dossier, rapporter=lambda _: None)
+    c = schema_base.comparer(lecture, base_test, dossier)
+    assert c.problemes == [] and c.ecarts == [] and c.en_attente == []
+    assert not c.conforme
+    assert [r.split(" : ")[0] for r in c.regles] == [attendu]
