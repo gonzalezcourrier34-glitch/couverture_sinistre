@@ -67,11 +67,11 @@ compte les erreurs par rubrique, par gravité et par état (premier mot de la co
 |---|---|---|---|---|---|
 | 8 | 18 nov. 2026 | Les réponses du golden set sont proposées, pas validées : les mesures qui s'y appuient reposent sur des réponses que personne du métier n'a relues | haute | `docs/METRIQUES.md`, partie 8, point 2 | ouverte ; partie : couche métier (décision de Stéphane, 16 déc. 2026 : les réponses du golden set sont des décisions de couverture, pas la vérité de l'extraction) |
 | 11 | 10 déc. 2026 | La vérité de la mesure v3 contient au moins 31 fautes de saisie (18 lignes, 6 cases, 7 titres) et omet une fusion (F-13) : des écarts de la vérité sont comptés comme des erreurs des outils ; L en N3 pourrait être rendu en échec à tort pour les quatre outils (recalcul indicatif, vérifié par le relecteur) | haute | `docs/VERIFICATIONS.md`, n° 1 | ouverte : rendue comme une limite de la v3 (précision 16), non corrigeable ; partie : Partie 2 (Outils et évaluation) |
-| 9 | 10 déc. 2026 | Le coût des bancs et des passes `juger` n'est gardé nulle part : le journal ne compte que les analyses | moyenne | premier tableau de bord | ouverte ; partie : Partie 2 (mesure) |
+| 9 | 10 déc. 2026 | Le coût des bancs et des passes `juger` n'est gardé nulle part : le journal ne compte que les analyses | moyenne | premier tableau de bord | ouverte ; partie : Partie 2 (mesure) ; critères écrits le 21 déc. 2026 dans `docs/APPELS_PAYANTS.md` : se fermera avec K1 à K4 pour la refonte ; la part de la v4 (coût des bancs et des passes `juger`) devient une limite notée, la v4 étant archivée (décision de Stéphane, 21 déc. 2026) |
 
 ## v4 (archivée) : leçons pour la couche métier
 
-Ces erreurs ne seront pas corrigées dans la v4. Elles disent ce que la couche métier de la refonte devra éviter.
+Ces erreurs ne seront pas corrigées dans la v4. Elles disent ce que la couche métier de la refonte devra éviter (sauf la n° 55, une limite de la CI).
 
 | N° | Constat | Erreur | Gravité | Source | État |
 |---|---|---|---|---|---|
@@ -82,3 +82,4 @@ Ces erreurs ne seront pas corrigées dans la v4. Elles disent ce que la couche m
 | 5 | 9 déc. 2026 | Les renvois aux conditions particulières, document absent, ne peuvent pas être suivis (h-b08, s-d09, s-d06, s-d08, des couverts à tort) | haute | `couverts_a_tort_causes.md` | ouverte ; partie : couche métier |
 | 6 | 9 déc. 2026 | Contrat A : 10 renvois rattachés alors que 22 clauses citent un article ; cause non expliquée, lien avec t-a10 et t-a16 soupçonné, pas démontré | moyenne | `essais/2026-12-05-extraction-v3/comptes_a_b.md` ; `couverts_a_tort_causes.md` | ouverte ; partie : couche métier (v4) |
 | 7 | 9 déc. 2026 | Contrat B : toutes les clauses sont rangées sous un faux titre racine, sans effet démontré | basse | `couverts_a_tort_causes.md` | ouverte |
+| 55 | 21 déc. 2026 | Dans la CI, `tests/test_pipeline.py::test_contrat_a_lu_et_exclusion_parties_communes_trouvee` est sauté : il lit le PDF des CG de l'assureur A (`data/contrats/assureur_a_habitation_2025.pdf`), qui n'est pas redistribué et ne peut pas être versionné. La CI compte 1641 réussis et 1 sauté, le poste 1642 et 0 : le découpage de la v4 sur un vrai PDF n'est vérifié que sur le poste de Stéphane, et une régression de ce découpage passerait la CI | basse (code de la v4 ; aucun effet sur une décision de la refonte) | journal de la CI #277 ; `tests/test_pipeline.py:152` | ouverte : limite acceptée par Stéphane (les PDF des assureurs ne sont jamais versionnés) ; la suite complète lancée sur le poste avant chaque commit de code reste le seul contrôle |

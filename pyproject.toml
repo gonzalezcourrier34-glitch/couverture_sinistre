@@ -30,6 +30,11 @@ dev = [
 [project.scripts]
 couverture = "couverture.cli:principal"
 
+# La version de uv, la même sur le poste et dans la CI (erreur n° 36) : uv refuse de travailler avec une autre ; l'action
+# setup-uv de la CI lit cette ligne quand son étape n'a pas de `version:`. Version de la CI #277, verte.
+[tool.uv]
+required-version = "==0.14.0"
+
 [tool.setuptools.packages.find]
 where = ["src"]
 
