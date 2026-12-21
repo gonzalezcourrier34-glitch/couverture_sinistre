@@ -57,6 +57,7 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 - Ne jamais lire ni modifier `.env`, `.env.*` (sauf `.env.example`), `deploiement/enligne.env` ni `.github/` : Stéphane les modifie lui-même.
 - Quand une commande est bloquée, s'arrêter et demander à Stéphane ; ne jamais la réécrire (découpage, encodage, variable, chemin calculé) pour échapper au blocage.
 - Toute liste de fichiers produite par un outil (`git`, `find`, `glob`) est filtrée de `.github/`, `.env*` (sauf `.env.example`), `deploiement/enligne.env` et des fichiers `*.prive.*` avant qu'un script n'ouvre un seul de ces fichiers.
+- Ne jamais ouvrir un fichier `*.prive.*` (dont `data/contrats/noms.prive.json` et `SOURCES.prive.md`), même par un script et sans rien afficher.
 - Ne jamais faire de `git commit` ni de `git push` : proposer les commandes, Stéphane les lance.
 - Ne jamais supprimer de fichier sans accord explicite.
 - Ne jamais démarrer, arrêter, redémarrer ni supprimer un conteneur ou un volume Docker (`docker compose up`, `stop`, `start`, `restart`, `down`, `rm`…) sans demander à Stéphane. Ne jamais lancer `docker compose down -v` ni `docker volume rm` : ces commandes effacent les données.

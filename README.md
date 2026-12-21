@@ -19,7 +19,10 @@ jusqu'à sa place dans la page.
   migrations (`couverture pg --comparer`). Aucune donnée réelle n'y est encore entrée : c'est le moment le moins cher
   pour corriger une règle, et j'en ai profité (voir l'exemple de la migration 014 plus bas).
 - **Le plan** ([feuille de route](docs/FEUILLE_DE_ROUTE.md)) a trois parties. La Partie 1, persistance et structure,
-  est close depuis le 16 déc. 2026. La Partie 2, outils et évaluation de l'extraction, commence par ses prérequis.
+  est close depuis le 16 déc. 2026. La Partie 2, outils et évaluation de l'extraction, commence par ses prérequis :
+  - deux jeux de pages : un jeu de mise au point, sur lequel tout se règle, et un jeu de test scellé avant tout réglage ;
+  - une cascade d'outils, du gratuit au payant sur les seuls échecs, chaque lecture gardée dans la base ;
+  - une mesure finale avec une grille de gravité écrite avant, où un montant mal lu est une erreur critique.
 
 | Étage | Ce que c'est | Où on en est |
 |---|---|---|
@@ -28,6 +31,9 @@ jusqu'à sa place dans la page.
 | 3. La situation | Contrats clients fictifs et sinistres | jeux de cas de la v4, partagés (`data/jeux_cas/`) |
 | 4. La lecture | Des vues au-dessus des couches (éditions qui changent dans le temps) | à faire |
 | 5. Le mouvement | Les trajets d'expert, enregistrés et rejouables | à définir |
+
+Le but final, à l'étage 5, est de garder le chemin de raisonnement de l'expert, pour le rejouer et le comparer, et pas
+seulement sa décision.
 
 ## Pourquoi une refonte
 
