@@ -12,7 +12,7 @@ renvoie aux documents qui les gardent.
 | `bdd/SCHEMA.md` | La base en quatre couches et ses décisions (dont la 28 : lire tous les types de PDF) |
 | `essais/` | Les critères, scripts et notes de chaque mesure de la refonte |
 
-Mis à jour le 9 déc. 2026.
+Mis à jour le 21 déc. 2026.
 
 ## 1. La question et la posture
 
@@ -134,7 +134,7 @@ Deux jeux de pages : un **jeu de mise au point** (les 21 pages de la v3, déjà 
 
 | Phase | Contenu |
 |---|---|
-| **0. Prérequis** | Vérification légère de la migration 008 avec l'erreur n° 41 ; un critère et un témoin « jamais deux appels payés pour la même réussite », vérifié par le code avant l'appel (la base garde la trace, elle n'empêche pas de payer) ; version de uv fixée (erreur n° 36) ; erreur n° 37 triée ; le coût de chaque appel gardé dès le premier (erreur n° 9) ; décisions de Stéphane : base jetable ou vraie base pour les mesures, budget, nouveaux PDF et droit de les utiliser, définition de « jamais vu » ; critères de sortie écrits par Stéphane |
+| **0. Prérequis** | Vérification légère de la migration 008 avec l'erreur n° 41 ; un critère et un témoin « jamais deux appels payés pour la même réussite », vérifié par le code avant l'appel (la base garde la trace, elle n'empêche pas de payer) ; version de uv fixée (erreur n° 36) ; erreur n° 37 triée ; le coût de chaque appel gardé dès le premier (erreur n° 9) ; décisions de Stéphane : base jetable ou vraie base pour les mesures, budget, nouveaux PDF et droit de les utiliser, définition de « jamais vu » ; critères de sortie écrits par Stéphane (faites le 21 déc. 2026, voir plus bas) |
 | **1. Les deux jeux** | Définition écrite de « jamais vu » (non annoté, jamais utilisé pour régler un outil d'extraction) ; jeu de test : réserve C si elle remplit la définition, nouvelles conditions générales, au moins un scanné, tirage au sort avec une graine notée. **Inventaire léger, après le tirage et avant le scellé** : à l'œil, sans lancer aucun outil, le type de chaque page (natif, malformé, scanné) et le nombre de tableaux et de cases ; si le compte est insuffisant, le jeu est complété tout de suite. Puis scellé : fichiers rangés à part, empreintes et comptage notés. Jeu de mise au point : les 21 pages de la v3, avec une **copie corrigée de leur vérité, à faire** : les 31 fautes de saisie et la fusion F-13 omise (erreur n° 11), comparées au texte natif et tranchées sur l'image ; la vérité verrouillée de la v3 reste telle quelle |
 | **2. Présélection sur le papier** | Contraintes d'abord : licence (usage commercial), carte graphique de 6 Go, coût par page ; bancs publics ensuite, en sachant qu'un outil a pu les voir à l'entraînement ; versions et licences vérifiées, sources à l'appui ; ligne de base : PyMuPDF, et Tesseract (à installer et régler) |
 | **3. Banc d'essai, décidé avant tout outil** | Grain du fait : la ligne pour la prose, la cellule pour les tableaux, traités séparément ; règle d'alignement entre deux lectures du même endroit (chevauchement des boîtes, avec un seuil) ; grille de gravité des erreurs (critique, majeure, mineure, sans effet), un montant, un plafond, une franchise, une exclusion ou un renvoi mal lus étant critiques ; tout écrit avant de mesurer. Chaque passage écrit une lecture dans la base dès le premier ; la mesure se calcule depuis la base, selon quatre axes : position (document > page > bloc > ligne > cellule), lecture (outil, version, règle d'aiguillage), type de région, famille d'erreur. Calcul essayé puis gelé sur le jeu de mise au point |
@@ -145,6 +145,130 @@ Deux jeux de pages : un **jeu de mise au point** (les 21 pages de la v3, déjà 
 | **8. Mesure finale** (étape 10) | Un seul passage : justesse des cellules et des lignes, erreur d'aiguillage, provenance, coût par page, temps, et le désaccord comme prédicteur d'erreur ; seuil de l'étape 2 : zéro erreur silencieuse sur les familles coûteuses, le doute parti en relecture ; mesure vérifiée de façon indépendante ; coût de toute la Partie 2 gardé |
 
 L'erreur n° 8 (réponses du golden set non relues par le métier) relève de la couche métier, pas de la Partie 2.
+
+#### Phase 0 : mes décisions (21 déc. 2026)
+
+- Budget : Claude par l'API sur mes crédits mensuels du plan Max (100 $), rien de plus ; Mistral : 0 € sauf décision
+  écrite ; au total, 0 € en plus de mon abonnement. Vérifié dans l'aide d'Anthropic : le plan Max 5x inclut 100 $ de
+  crédits API par mois, à réclamer en reliant une organisation de la Console, et l'API s'arrête à leur épuisement.
+  **Condition** : je confirme la liaison de l'organisation avant la phase 5.
+- Base des mesures : la vraie base (les réponses payées doivent être gardées, critère C12 ; les lectures restent
+  rejouables).
+- Erreur n° 8 : couche métier (déjà notée).
+- Nouveaux PDF et « jamais vu » : je les donnerai en phase 1.
+- **Décision ouverte, avant la phase 3** : quel rôle écrit les lectures des mesures dans la vraie base, et avec quel
+  accord (aujourd'hui, seul `--migrer` y écrit, comme `couverture` ; tout le reste la lit comme `lecteur`).
+
+#### Mes critères de sortie (21 déc. 2026, à geler avant toute mesure)
+
+Ces critères sont écrits avant toute mesure, et ils ne changent plus ensuite. Les valeurs ont été fixées le 21 déc.
+2026. Pour chacun : le critère, la preuve ou le test, et le témoin qui doit échouer.
+
+##### A. La mesure est valable
+
+**C1. Un jeu de test scellé avant tout réglage**
+- Critère : au moins 30 tableaux et 300 cases, dont au moins 100 cases critiques (montants, plafonds, franchises,
+  exclusions, renvois), au moins 10 tableaux par niveau de complexité (simple, moyen, complexe), et au moins un PDF
+  scanné avec au moins 5 tableaux ; le tout tiré au sort avec une graine notée, et scellé (empreintes et date) avant le
+  premier réglage d'un outil.
+- Preuve : le fichier des empreintes, inscrit au registre avec sa date.
+- Contrôle : on recalcule les empreintes au moment de la mesure finale ; elles doivent être identiques.
+- Témoin : un fichier modifié d'un octet fait échouer le contrôle.
+
+**C2. Une vérité verrouillée et vérifiée**
+- Critère : la vérité du jeu de test est annotée selon mon guide d'annotation version 1, verrouillée par son empreinte,
+  puis vérifiée de façon indépendante.
+- Preuve : une vérification inscrite au registre.
+- Contrôle : l'empreinte de la vérité au moment de la mesure est celle du verrou.
+- Témoin : une cellule de la vérité changée fait échouer le contrôle.
+
+**C3. Une grille de gravité et des critères de mesure gelés**
+- Critère : la grille (critique, majeure, mineure, sans effet) et la requête de mesure sont écrites et gelées par leur
+  empreinte avant le premier passage sur le jeu de test.
+- Preuve : les fichiers, leur empreinte et leur date au registre.
+- Contrôle : la date du gel est antérieure à celle du premier passage enregistré dans la base.
+- Témoin : un passage daté avant le gel est signalé.
+
+##### B. Le résultat
+
+**C4. Un outil choisi pour chaque type**
+- Critère : pour chaque type de page (natif, malformé, scanné) et de région (prose, tableau), un outil ou une
+  combinaison est retenu, avec la raison écrite.
+- Preuve : le tableau des choix dans METRIQUES.md.
+- Contrôle : chaque type présent dans le jeu de test a une ligne, sans case vide.
+
+**C5. Zéro erreur critique silencieuse**
+- Critère : sur le jeu de test, chaque valeur critique (montant, plafond, franchise, exclusion, renvoi) est soit juste,
+  soit marquée « à relire ». Aucune n'est fausse sans alerte.
+- Test : une requête compare la lecture retenue à la vérité, cellule par cellule, et compte les cas « faux et non
+  signalés » sur les familles critiques ; elle exige 0.
+- Témoin : un montant faussé exprès, non marqué, fait échouer le test, qui nomme la cellule.
+
+**C6. Des mesures standard, par niveau de complexité**
+- Critère : F1 par cellule et GriTS, rapportés séparément pour les tableaux simples, moyens et complexes, à côté de la
+  grille de gravité (d'après Ahmad).
+- Test : le calcul est d'abord essayé sur des tableaux dont le score est connu à l'avance.
+- Témoin : deux tableaux identiques donnent F1 = 1 ; un tableau avec une case changée donne le score attendu, plus bas.
+
+**C7. La question du désaccord tranchée**
+- Critère : je sais si le désaccord entre deux lectures du même endroit prédit l'erreur, avec les chiffres (un tableau
+  à quatre cases : d'accord ou non, juste ou faux).
+- Test : une requête croise désaccord et erreur sur le jeu de test.
+- Témoin : sur des données fabriquées où le désaccord est tiré au hasard, la requête conclut « pas de lien ».
+
+##### C. La traçabilité
+
+**C8. La mesure se recalcule depuis la base**
+- Critère : chaque passage est enregistré comme une lecture dans la base, et la mesure finale est le résultat de la
+  requête gelée (C3).
+- Test : on relance la requête ; elle redonne exactement les chiffres du rapport.
+- Témoin : dans une copie de la base, une lecture supprimée change le chiffre et fait échouer la comparaison.
+
+**C9. L'audit démontré**
+- Critère : sur un tirage de 20 valeurs du jeu de test (graine notée), 10 parmi les cases critiques et 10 au hasard,
+  chacune remonte à son document, sa page, sa zone (x, y), son outil, sa version et ses réglages, par une requête dans
+  la base (d'après Shi : un système que l'expert ne peut pas auditer ne sera pas utilisé).
+- Test : la requête rend ces six informations pour chaque valeur tirée, sans trou.
+- Témoin : une valeur dont la lecture manque est signalée, pas ignorée.
+
+**C10. La rejouabilité**
+- Critère : un étage gratuit relancé donne exactement la même lecture ; un étage payant se rejoue depuis la réponse
+  gardée, sans nouvel appel (d'après Shi, et ma décision 31).
+- Test : deux passages gratuits sur la même page, puis comparaison des empreintes des blocs ; pour l'étage payant, on
+  rejoue avec une doublure d'outil qui échoue si elle est appelée.
+- Témoin : un étage auquel on ajoute exprès un élément aléatoire fait échouer la comparaison.
+
+**C11. La mesure vérifiée de façon indépendante**
+- Critère : une vérification indépendante de la mesure finale, avec un tirage, est inscrite au registre et close.
+- Preuve : le registre.
+
+##### D. Le coût
+
+**C12. Un coût tenu, et jamais payé deux fois**
+- Critère : le coût et le temps par page sont connus pour la chaîne retenue ; le coût de chaque appel payant est
+  enregistré ; la somme de la Partie 2 est connue et reste dans mon budget (Claude par l'API : mes crédits mensuels du
+  plan Max, 100 $, rien de plus ; Mistral : 0 €, sauf décision écrite de ma part ; au total, 0 € en plus de mon
+  abonnement) ; aucun appel déjà réussi n'est rappelé.
+- Test 1 : un appel fait avec une doublure qui annonce un coût retrouve ce coût dans la base.
+- Test 2 : demander deux fois la même lecture donne 0 nouvel appel la seconde fois.
+- Témoins : un appel enregistré sans coût est refusé ; un code qui ne regarde pas la table avant d'appeler fait passer
+  le compteur à 1, et le test échoue.
+- Détail des tests et des témoins : `docs/APPELS_PAYANTS.md` (J1 à J5, K1 à K4), qui en est la seule source.
+
+##### E. Les erreurs connues
+
+- Les erreurs n° 9, 10, 11 et 54 sont fermées, ou reportées par écrit avec leur raison, dans ERREURS_CONNUES.md.
+
+##### Valeurs fixées (21 déc. 2026)
+
+- Taille du jeu de test : au moins 30 tableaux (un tableau pèse environ 3 points, contre 7 dans la v3), 300 cases dont
+  100 critiques (pour que « zéro erreur critique silencieuse » ait un sens), 10 tableaux par niveau de complexité, un
+  PDF scanné avec au moins 5 tableaux. Coût : deux à trois fois le temps d'annotation de la v3, sur plusieurs jours.
+- Guide d'annotation : version 1, le premier guide écrit ; s'il change, il passe en version 2.
+- Audit : 20 valeurs, 10 parmi les cases critiques et 10 au hasard.
+- Budget : Claude par l'API sur mes crédits mensuels (100 $, l'API s'arrête seule quand ils sont épuisés) ; Mistral à
+  0 € sauf décision écrite ; rien en plus de l'abonnement.
+- Ce que j'enlève : rien pour l'instant.
 
 **Avant l'ingestion de vraies données** (11 déc. 2026, Stéphane ; tant que la base est vide, c'est le moment le moins cher) :
 
