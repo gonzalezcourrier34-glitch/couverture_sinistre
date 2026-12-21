@@ -23,7 +23,7 @@ dependencies = [
 word = ["python-docx>=1"]
 dev = [
     "pytest>=8",
-    "httpx>=0.28",
+    "httpx2>=2.18",          # le client de test de FastAPI (starlette.testclient), successeur de httpx
     "pytest-cov>=7.1.0",
 ]
 

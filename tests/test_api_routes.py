@@ -4,11 +4,7 @@ fausse chaîne d'analyse), sur le modèle des tests de SortirIA (`tests/test_api
 from __future__ import annotations
 
 import pytest
-
-pytest.importorskip("fastapi")
-pytest.importorskip("httpx")
-
-from fastapi.testclient import TestClient
+from fastapi.testclient import TestClient  # fastapi et httpx2 (extra dev) sont exigés : une absence échoue, sans saut
 
 from couverture.api import config, dependances, lecture_clauses, service
 from couverture.api.main import app
