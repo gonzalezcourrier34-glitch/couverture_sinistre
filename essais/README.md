@@ -4,8 +4,8 @@ Les scripts jetables, les critères et les tirages de chaque essai de la refonte
 n'est réécrit après coup). Ce ne sont pas du code du projet : ruff les ignore (`pyproject.toml`), et aucun test ne les
 lance. Les résultats chiffrés sont dans `docs/METRIQUES.md` ; ce dossier dit **comment** ils ont été obtenus.
 
-- **Versionné ici** : scripts, critères, tirages (numéros de pages seulement). Vérifiés sans vrai nom d'assureur ni
-  texte des CG (`outils/verif_noms.py`).
+- **Versionné ici** : scripts, critères, tirages (numéros de pages seulement). Vérifiés sans vrai nom d'assureur par
+  `couverture noms` le 21 déc. 2026 (l'ancien `outils/verif_noms.py` ne prouvait rien, erreur n° 57).
 - **Privé, non versionné** : les sorties de chaque essai (blocs lus, images de pages, vérités, journaux) sont dans
   `data/essais/<même nom de dossier>/`, ignoré par git : elles contiennent du texte et des images des CG. Les vérités
   annotées par Stéphane restent dans `data/lecture/*.prive.*`.
