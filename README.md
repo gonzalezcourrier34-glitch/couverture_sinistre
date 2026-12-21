@@ -71,8 +71,7 @@ codées, et un test compare ce texte à la base migrée.
 [tableau de bord](docs/TABLEAU_DE_BORD.md) du 18 déc. 2026.
 
 **Ce qui n'est pas vérifié** est écrit aussi, dans la partie « Sans vérification » du registre : les règles
-d'architecture (`docs/ARCHITECTURE.md`), toutes les mesures antérieures au 10 déc. 2026, et la correction de l'erreur
-n° 37 (alertes de sécurité des dépendances npm de la v4).
+d'architecture (`docs/ARCHITECTURE.md`) et toutes les mesures antérieures au 10 déc. 2026.
 
 ## Les limites connues
 

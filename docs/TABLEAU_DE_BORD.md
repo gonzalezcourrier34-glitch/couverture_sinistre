@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-21 11:35, code `7eb83ab + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-21 12:09, code `18e9e65 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -42,14 +42,13 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 | Rubrique | Ouvertes | dont haute | dont moyenne | dont basse | Corrigées |
 |---|---|---|---|---|---|
-| Refonte | 32 | 1 | 2 | 29 | 12 |
+| Refonte | 31 | 1 | 2 | 28 | 13 |
 | Mesure | 3 | 2 | 1 | 0 | 0 |
 | v4 | 7 | 5 | 1 | 1 | 0 |
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 15 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **3 à vérifier**, 1 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 15 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **2 à vérifier**, 1 exempté(s).
 
-- Erreur n° 37 : correction pour `refonte` : les 26 alertes Dependabot viennent toutes de `frontend/package-lock.json` ; frontend retiré de `refonte` (commit `ac80f4c`, gardé sous `v4-archive`) ; `uv.lock` de `refonte` sans vulnérabilité connue (`pip-audit` 2.10.1, base OSV, 18 déc. 2026)
 - `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4)
 - Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1)
