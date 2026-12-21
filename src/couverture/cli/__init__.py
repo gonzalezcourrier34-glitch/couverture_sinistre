@@ -17,6 +17,7 @@
   couverture cascade  --paire RAPIDE.json LENT.json         # modèle rapide puis grand modèle, sans appel (7.262)
   couverture sens     --indexer | --mesurer --jeu huit      # garanties par embeddings, mesure de la désignation (7.270)
   couverture pg       [--etat | --migrer]          # base PostgreSQL + pgvector : connexion, migrations (bdd/SCHEMA.md)
+  couverture noms     FICHIER…                     # vrais noms d'assureurs laissés dans des fichiers, sans les afficher
 """
 
 from __future__ import annotations
@@ -27,11 +28,11 @@ from pathlib import Path
 
 from ..config import charger_env
 from ..contrat.base import Base
-from . import (analyser, api, banc, cascade, clauses, contrats, exemples, formules, ingerer, journal, juger, modele, pg,
-               rediger, regles, sens, tableau, versions)
+from . import (analyser, api, banc, cascade, clauses, contrats, exemples, formules, ingerer, journal, juger, modele, noms,
+               pg, rediger, regles, sens, tableau, versions)
 
 COMMANDES = (ingerer, contrats, clauses, regles, formules, rediger, analyser, juger, banc, exemples, api, versions, modele,
-             journal, cascade, sens, pg, tableau)
+             journal, cascade, sens, pg, tableau, noms)
 
 
 def main(argv: list[str] | None = None) -> int:

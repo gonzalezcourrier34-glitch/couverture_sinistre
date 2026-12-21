@@ -17,6 +17,7 @@ cherche. Elle retire les noms, elle ne rend pas le texte publiable.
 
 from __future__ import annotations
 
+import bisect
 import hashlib
 import json
 import os
@@ -45,18 +46,80 @@ def charger_noms(dossier_contrats: Path) -> dict:
     return json.loads(f.read_text(encoding="utf-8")) if f.exists() else {}
 
 
+def _compiler(entree: dict, options: int = 0) -> re.Pattern:
+    """Un motif de la liste, compilé. « regex » : tel quel ; sinon mot pour mot, et chaque espace accepte tout blanc
+    (un nom coupé par une fin de ligne est le même nom)."""
+    motif = entree["motif"]
+    if not entree.get("regex"):
+        motif = r"\s+".join(re.escape(m) for m in motif.split())
+    return re.compile(motif, options)
+
+
 def motifs(noms: dict, contrat_id: str) -> list[tuple[re.Pattern, str]]:
     """Les remplacements d'un contrat ; vide s'il n'est pas dans la liste. Un motif littéral accepte tout
     blanc là où il a une espace : un nom coupé par une fin de ligne est le même nom."""
     entrees = list(noms.get(contrat_id) or [])
     if not entrees:
         return []
-    regles = []
-    for e in entrees + list(noms.get("*") or []):
-        motif = e["motif"] if e.get("regex") else r"\s+".join(re.escape(m) for m in e["motif"].split())
-        regles.append((re.compile(motif), e["par"]))
+    regles = [(_compiler(e), e["par"]) for e in entrees + list(noms.get("*") or [])]
     # Les courriels et les sites d'abord : ils contiennent les noms, et un nom masqué au milieu les couperait.
     return GENERIQUES + regles
+
+
+# --- Détection : retrouver un vrai nom laissé dans un fichier, sans jamais l'afficher (erreur n° 57) ------------------
+
+DETECTER = "detecter"  # clé de la liste privée : des formes simples par contrat, cherchées en plus des motifs
+
+
+class ListeInvalide(ValueError):
+    """La liste privée ne permet pas de conclure. Le message ne cite jamais un motif : seulement un contrat et un rang."""
+
+
+def detecteurs(noms: dict) -> list[tuple[str, re.Pattern]]:
+    """Ce que cherche un contrôle : chaque motif propre à un contrat (noms, adresses, immatriculations : ils identifient
+    l'assureur), plus les formes de « detecter », cherchées comme mots entiers. Sans tenir compte de la casse. Ne sont
+    pas cherchés : les motifs communs à tous (« * ») et les motifs génériques du code (courriels, sites, téléphones).
+    Rend (contrat, motif compilé) : jamais le texte d'un motif."""
+    sortie = []
+    for contrat, entrees in noms.items():
+        if contrat in ("*", DETECTER) or contrat.startswith("_"):
+            continue
+        if not isinstance(entrees, list):
+            raise ListeInvalide(f"{contrat} : une liste de motifs est attendue")
+        for rang, e in enumerate(entrees, 1):
+            try:
+                sortie.append((contrat, _compiler(e, re.IGNORECASE)))
+            except (KeyError, TypeError, AttributeError, re.error):
+                raise ListeInvalide(f"{contrat}, motif n° {rang} : illisible") from None
+    formes = noms.get(DETECTER) or {}
+    if not isinstance(formes, dict):
+        raise ListeInvalide(f"« {DETECTER} » : un objet (contrat → liste de formes) est attendu")
+    for contrat, liste in formes.items():
+        if not isinstance(liste, list):
+            raise ListeInvalide(f"{DETECTER}, {contrat} : une liste de formes est attendue")
+        for rang, forme in enumerate(liste, 1):
+            if not isinstance(forme, str) or not forme.strip():
+                raise ListeInvalide(f"{DETECTER}, {contrat}, forme n° {rang} : vide ou illisible")
+            mot = r"\s+".join(re.escape(m) for m in forme.split())
+            sortie.append((contrat, re.compile(rf"(?<!\w){mot}(?!\w)", re.IGNORECASE)))
+    if not sortie:
+        raise ListeInvalide("aucun motif à chercher : la liste est vide")
+    return sortie
+
+
+def chercher(texte: str, dets: list[tuple[str, re.Pattern]]) -> dict[str, list[int]]:
+    """Par contrat, les numéros des lignes (à partir de 1) où un motif est trouvé ; vide si rien. Jamais le texte."""
+    debuts = [0] + [i + 1 for i, c in enumerate(texte) if c == "\n"]
+    trouve: dict[str, set[int]] = {}
+    for contrat, motif in dets:
+        for m in motif.finditer(texte):
+            ligne = _ligne(debuts, m.start())
+            trouve.setdefault(contrat, set()).add(ligne)
+    return {c: sorted(lignes) for c, lignes in sorted(trouve.items())}
+
+
+def _ligne(debuts: list[int], position: int) -> int:
+    return bisect.bisect_right(debuts, position)
 
 
 def empreinte(noms: dict, contrat_id: str) -> str:

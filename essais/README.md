@@ -27,7 +27,7 @@ lance. Les résultats chiffrés sont dans `docs/METRIQUES.md` ; ce dossier dit *
 | `2026-12-04-causes-structure` | Recherche des causes, étapes 1 à 3 (inventaire, tableaux de M1, tableaux de M2) ; corrections après coup de D-20 et H-59 | — | « Correction après coup » dans l'entrée de structure |
 | `2026-12-05-extraction-v3` | Mesure par niveau de difficulté, inspirée d'Ahmad (2026) | `criteres_extraction_v3.md` (validés le 5 déc. 2026, SHA-256 `a8dae6e2e835630e062b644063b8b7407b843acaf7760abd923fde53048c96ec`), M3 : `m3.md` (gelée) | — (pas encore mesurée) |
 | `divers-modifications` | Pas des mesures : scripts qui ont modifié `bdd/SCHEMA.md` et les tests (décision 28, migrations 007 et 008) | — | — |
-| `outils` | `ranger_essais.py` (ce rangement) ; `verif_noms.py` (cherche les vrais noms sans les afficher) | — | — |
+| `outils` | `ranger_essais.py` (ce rangement) ; `verif_noms.py` (cherche les vrais noms sans les afficher ; **ne trouve pas les motifs en expressions régulières, remplacé par `couverture noms`**, erreur n° 57, 21 déc. 2026 : gardé comme trace) | — | — |
 
 ## Ordre de lancement (essais principaux)
 - **Structure** : `tirage_structure.py` → `structure_methodes.py` (m1, puis m2, jamais en même temps) →
