@@ -22,7 +22,7 @@ Les commandes `banc`, `juger`, `sens --mesurer --appeler`, `rediger`, `analyser`
 
 ## Architecture
 
-Le système dit si un sinistre est couvert par un contrat habitation (couvert / non couvert / à préciser), en citant le contrat mot pour mot. Deux méthodes coexistent (README, `docs/COMPRENDRE.md`) :
+Le système dit si un sinistre est couvert par un contrat habitation (couvert / non couvert / à préciser), en citant le contrat mot pour mot. Deux méthodes coexistent (`docs/v4/README.md`, `docs/COMPRENDRE.md`) :
 
 1. **Chaîne de règles** (rapide, ~5 s) : `analyse/lecture.py` (Mistral Medium traduit la déclaration en faits d'un vocabulaire fermé) → vérification des faits par un autre modèle (Mistral Small) → `analyse/prolog.py` appelle le moteur `regles/moteur.pl` (logique à trois valeurs) avec les règles du contrat `regles/<contrat>.pl` → `analyse/chaine.py` compose la réponse et l'arbre de preuve.
 2. **Lecture des clauses** (méthode par défaut, 2-3 min) : `analyse/clauses.py` (Mistral Large désigne les chapitres, puis juge chaque clause) ; `dossier.py` compose le dossier ; `attendu.py` liste les clauses qu'un gestionnaire doit relire et le code vérifie qu'elles ont été jugées ; `jugement.py` contrôle les citations et **calcule** la décision par une logique fixe ; la chaîne de règles **contresigne** tout « couvert ». Le modèle ne répond jamais lui-même « est-ce couvert ? ». `brut.py` est la référence « tout le contrat en un appel ».
