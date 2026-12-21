@@ -23,9 +23,13 @@ LISTE = {
         {"motif": r"Zorg(?:lub)?\s+(?=Assurances)", "par": "Assureur Z ", "regex": True},
         {"motif": r"12, rue Quiproquo - \d{5} Nulleville", "par": "[adresse]", "regex": True},
         {"motif": r"R\.C\.S\. Nulleville B ?\d+", "par": "R.C.S. [numéro]", "regex": True},
+        {"motif": r"(?i)Zorg Assistance", "par": "l'assisteur", "regex": True},   # écrit sans tenir compte de la casse
     ],
+    # un faux assureur dont le nom est aussi un mot courant des contrats d'habitation (le pignon d'une maison)
+    "assureur-w-habitation-2023": [{"motif": r"Pignon(?=\s+Assurances)", "par": "Assureur W", "regex": True}],
     "*": [{"motif": "Conditions générales", "par": "Conditions générales"}],
-    "detecter": {"assureur-z-habitation-2025": ["Zorglub"], "assureur-y-habitation-2015": ["Groupe Plouf"]},
+    "detecter": {"assureur-z-habitation-2025": ["Zorglub"], "assureur-y-habitation-2015": ["Groupe Plouf"],
+                 "assureur-w-habitation-2023": [{"forme": "Pignon", "casse": True}]},
 }
 
 
@@ -53,7 +57,10 @@ def lancer(tmp_path, *fichiers) -> int:
     ("ZORGLUB en capitales\n", "assureur-z-habitation-2025", [1]),                        # casse ignorée
     ("Signé : Zorg\nAssurances, le 3 mai.\n", "assureur-z-habitation-2025", [1]),         # regex, coupé par la ligne
     ("Siège : 12, rue Quiproquo - 99999 Nulleville\n", "assureur-z-habitation-2025", [1]),  # une adresse identifie
-    ("r.c.s. nulleville b 123\n", "assureur-z-habitation-2025", [1]),                     # une immatriculation aussi
+    ("R.C.S. Nulleville B 123\n", "assureur-z-habitation-2025", [1]),                     # une immatriculation aussi
+    ("Appeler ZORG ASSISTANCE.\n", "assureur-z-habitation-2025", [1]),                     # motif écrit avec (?i)
+    ("Le contrat\nPignon Assurances\n", "assureur-w-habitation-2023", [2]),                # nom-mot courant, majuscule
+    ("Chez Pignon, on assure.\n", "assureur-w-habitation-2023", [1]),                      # forme « casse »
     ("Le groupe\nplouf rachète.\n", "assureur-y-habitation-2015", [1]),                    # contrat sans motif (E à J)
 ])
 def test_un_faux_nom_est_trouve(liste, tmp_path, capsys, texte, contrat, lignes):
@@ -69,6 +76,9 @@ def test_un_faux_nom_est_trouve(liste, tmp_path, capsys, texte, contrat, lignes)
     "Les Zorglubiens votent.\n",                # une forme de « detecter » dans un autre mot
     "Conditions générales du contrat.\n",       # un motif commun à tous (« * ») n'est pas cherché
     "Écrire à info@exemple.lu ou au 01 23 45 67 89.\n",   # les motifs génériques du code non plus
+    "Le mur pignon est fissuré ; le pignon nord aussi.\n",  # le mot courant, en minuscules, ne sonne pas
+    "pignon assurances\n",                                  # le motif de W garde sa casse d'origine
+    "r.c.s. nulleville b 123\n",                            # un motif sans (?i) garde sa casse, comme au masquage
 ])
 def test_rien_n_est_trouve(liste, tmp_path, capsys, texte):
     assert lancer(tmp_path, liste("a.txt", texte)) == 0
@@ -76,10 +86,10 @@ def test_rien_n_est_trouve(liste, tmp_path, capsys, texte):
 
 
 def test_la_sortie_n_affiche_jamais_un_nom_ni_un_motif(liste, tmp_path, capsys):
-    f = liste("a.txt", "Mutuelle Zorglub S.A., 12, rue Quiproquo - 99999 Nulleville, Groupe Plouf.\n")
+    f = liste("a.txt", "Mutuelle Zorglub S.A., 12, rue Quiproquo - 99999 Nulleville, Groupe Plouf, Pignon.\n")
     assert lancer(tmp_path, f) == 1
     sortie = capsys.readouterr()
-    for interdit in ("zorg", "plouf", "quiproquo", "nulleville", "mutuelle"):
+    for interdit in ("zorg", "plouf", "quiproquo", "nulleville", "mutuelle", "pignon"):
         assert interdit not in (sortie.out + sortie.err).replace(str(f).lower(), "").lower(), interdit
 
 
@@ -90,6 +100,8 @@ def test_la_sortie_n_affiche_jamais_un_nom_ni_un_motif(liste, tmp_path, capsys):
     ({"assureur-z-habitation-2025": [{"par": "Z"}]}, "motif n° 1 : illisible"),
     ({"assureur-z-habitation-2025": "Zorglub"}, "une liste de motifs est attendue"),
     ({"detecter": {"assureur-z-habitation-2025": [""]}}, "forme n° 1 : vide ou illisible"),
+    ({"detecter": {"assureur-z-habitation-2025": [{"forme": "Zorglub", "casse": "oui"}]}}, "forme n° 1 : vide ou"),
+    ({"detecter": {"assureur-z-habitation-2025": [{"nom": "Zorglub"}]}}, "forme n° 1 : vide ou illisible"),
 ])
 def test_impossible_de_conclure(tmp_path, monkeypatch, capsys, liste_privee, message):
     f = tmp_path / "noms.faux.json"
@@ -123,7 +135,7 @@ def test_la_cle_detecter_ne_change_pas_l_anonymisation():
 
 
 def test_le_masquage_reste_sensible_a_la_casse():
-    """La détection ignore la casse ; le masquage, lui, ne change pas (même règle qu'avant la n° 57)."""
+    """Le masquage ne change pas (même règle qu'avant la n° 57) ; la détection suit la même casse pour les motifs."""
     regles = anonymisation.motifs(LISTE, "assureur-z-habitation-2025")
     assert anonymisation.masquer("mutuelle zorglub s.a.", regles) == ("mutuelle zorglub s.a.", 0)
     assert anonymisation.masquer("Mutuelle Zorglub\nS.A.", regles) == ("Assureur Z", 1)

@@ -77,9 +77,14 @@ class ListeInvalide(ValueError):
 
 def detecteurs(noms: dict) -> list[tuple[str, re.Pattern]]:
     """Ce que cherche un contrôle : chaque motif propre à un contrat (noms, adresses, immatriculations : ils identifient
-    l'assureur), plus les formes de « detecter », cherchées comme mots entiers. Sans tenir compte de la casse. Ne sont
-    pas cherchés : les motifs communs à tous (« * ») et les motifs génériques du code (courriels, sites, téléphones).
-    Rend (contrat, motif compilé) : jamais le texte d'un motif."""
+    l'assureur), plus les formes de « detecter », cherchées comme mots entiers. Ne sont pas cherchés : les motifs
+    communs à tous (« * ») et les motifs génériques du code (courriels, sites, téléphones).
+
+    La casse : un motif de contrat est compilé comme pour le masquage, avec la casse telle qu'il l'écrit (un `(?i)` dans
+    le motif le rend insensible) : la détection voit ce que le masquage voit. Une forme de « detecter » est cherchée
+    sans tenir compte de la casse, sauf si elle est marquée `{"forme": "…", "casse": true}` : c'est le cas d'un nom qui
+    est aussi un mot courant, que seule sa majuscule distingue. Rend (contrat, motif compilé) : jamais le texte d'un
+    motif."""
     sortie = []
     for contrat, entrees in noms.items():
         if contrat in ("*", DETECTER) or contrat.startswith("_"):
@@ -88,7 +93,7 @@ def detecteurs(noms: dict) -> list[tuple[str, re.Pattern]]:
             raise ListeInvalide(f"{contrat} : une liste de motifs est attendue")
         for rang, e in enumerate(entrees, 1):
             try:
-                sortie.append((contrat, _compiler(e, re.IGNORECASE)))
+                sortie.append((contrat, _compiler(e)))
             except (KeyError, TypeError, AttributeError, re.error):
                 raise ListeInvalide(f"{contrat}, motif n° {rang} : illisible") from None
     formes = noms.get(DETECTER) or {}
@@ -98,13 +103,25 @@ def detecteurs(noms: dict) -> list[tuple[str, re.Pattern]]:
         if not isinstance(liste, list):
             raise ListeInvalide(f"{DETECTER}, {contrat} : une liste de formes est attendue")
         for rang, forme in enumerate(liste, 1):
-            if not isinstance(forme, str) or not forme.strip():
+            texte, casse = _forme(forme)
+            if texte is None:
                 raise ListeInvalide(f"{DETECTER}, {contrat}, forme n° {rang} : vide ou illisible")
-            mot = r"\s+".join(re.escape(m) for m in forme.split())
-            sortie.append((contrat, re.compile(rf"(?<!\w){mot}(?!\w)", re.IGNORECASE)))
+            mot = r"\s+".join(re.escape(m) for m in texte.split())
+            sortie.append((contrat, re.compile(rf"(?<!\w){mot}(?!\w)", 0 if casse else re.IGNORECASE)))
     if not sortie:
         raise ListeInvalide("aucun motif à chercher : la liste est vide")
     return sortie
+
+
+def _forme(forme) -> tuple[str | None, bool]:
+    """Une forme de « detecter » : une chaîne (casse ignorée) ou {"forme": "…", "casse": true|false}. (None, …) si
+    elle est vide ou mal écrite."""
+    if isinstance(forme, str):
+        return (forme if forme.strip() else None), False
+    if isinstance(forme, dict) and set(forme) <= {"forme", "casse"} and isinstance(forme.get("forme"), str) \
+            and forme["forme"].strip() and isinstance(forme.get("casse", False), bool):
+        return forme["forme"], forme.get("casse", False)
+    return None, False
 
 
 def chercher(texte: str, dets: list[tuple[str, re.Pattern]]) -> dict[str, list[int]]:
