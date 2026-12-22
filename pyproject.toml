@@ -45,6 +45,13 @@ testpaths = ["tests"]
 # opentelemetry-api 1.46, erreur n° 58) se voit au lieu de passer inaperçue. Une exception s'écrit ici, nommée, avec sa raison.
 filterwarnings = ["error"]
 
+# La couverture se mesure avec sys.monitoring (Python 3.12 et plus) : pour les lignes, même résultat que le traceur
+# classique, en 12 min 30 s au lieu de 20 min 32 s pour la suite (mesuré le 22 déc. 2026). En 3.12, sysmon ne mesure
+# pas les branches : si `branch` est activé un jour, coverage le signale par un avertissement, que le garde-fou ci-dessus
+# change en échec (vérifié dans une copie jetable) : il faudra alors choisir entre les branches et la vitesse.
+[tool.coverage.run]
+core = "sysmon"
+
 # Le style vérifié par `uvx ruff check` (en local et dans la CI). Écartées, avec leur raison :
 # E501 : des descriptions en français, longues par nature ; E741 : `l` pour « ligne », l'usage du projet ;
 # E731 : des petites fonctions locales d'une ligne ; B023 : ces fonctions ne servent que dans le tour de boucle
