@@ -23,6 +23,7 @@ import shutil
 import subprocess
 import tempfile
 import threading
+import warnings
 from pathlib import Path
 
 
@@ -336,7 +337,8 @@ class MoteurPermanent:
                                    "-t", "halt"], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   stderr=self.journal)
         self.lignes: queue.Queue = queue.Queue()
-        threading.Thread(target=self._lire, daemon=True).start()
+        self.lecteur = threading.Thread(target=self._lire, daemon=True)   # attendu par fermer() avant de fermer le tuyau
+        self.lecteur.start()
         if self._demander("pret.").get("pret") is not True:
             self.fermer()
             raise ErreurRegles("SWI-Prolog ne s'est pas mis en service.")
@@ -389,12 +391,23 @@ class MoteurPermanent:
         return self.p.poll() is None and self.empreinte == self.empreinte_fichiers(self.regles)
 
     def fermer(self) -> None:
-        """Arrête le processus, de force s'il ne répond pas."""
+        """Arrête le processus, de force s'il ne répond pas, puis ferme ses fichiers : le tuyau des réponses et le journal
+        (erreur n° 59). Le tuyau n'est fermé qu'une fois son fil de lecture fini : le fermer sous un fil qui le lit
+        pourrait bloquer ou casser ce fil ; s'il tourne encore, le tuyau reste ouvert et un avertissement le dit."""
         try:
             self.p.stdin.close()
             self.p.wait(timeout=2)
         except Exception:  # noqa: BLE001
             self.p.kill()
+            self.p.wait()
+        finally:
+            self.lecteur.join(timeout=2)
+            if self.lecteur.is_alive():
+                warnings.warn(f"SWI-Prolog ({self.contrat_id}) : le fil de lecture tourne encore après l'arrêt ; "
+                              "tuyau des réponses laissé ouvert", RuntimeWarning, stacklevel=2)
+            else:
+                self.p.stdout.close()
+            self.journal.close()
 
 
 _MOTEURS: dict[str, MoteurPermanent] = {}

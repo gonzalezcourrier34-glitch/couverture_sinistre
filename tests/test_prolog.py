@@ -936,6 +936,38 @@ def test_moteur_permanent_protocole(tmp_path, monkeypatch):
     prolog._MOTEURS.clear()
 
 
+def test_moteur_permanent_ferme_ses_fichiers(tmp_path, monkeypatch):
+    """Erreur n° 59 : arrêter le processus ferme aussi le tuyau des réponses et le journal (avant, ils restaient
+    ouverts jusqu'au ramasse-miettes, et le garde-fou des avertissements les signalait). Fermer deux fois ne casse rien."""
+    monkeypatch.setenv("COUVERTURE_SWIPL", faux_swipl(tmp_path))
+    m = prolog.MoteurPermanent(CONTRAT, prolog.fichier_regles(CONTRAT))
+    m.fermer()
+    assert m.p.stdout.closed and m.journal.closed and not m.lecteur.is_alive()
+    m.fermer()
+
+
+def test_moteur_permanent_ne_ferme_pas_un_tuyau_encore_lu(tmp_path, monkeypatch):
+    """Si le fil de lecture tourne encore après l'arrêt, le tuyau n'est pas fermé sous lui (cela pourrait bloquer ou
+    casser le fil) : il reste ouvert, et un avertissement le dit."""
+    monkeypatch.setenv("COUVERTURE_SWIPL", faux_swipl(tmp_path))
+    m = prolog.MoteurPermanent(CONTRAT, prolog.fichier_regles(CONTRAT))
+    vrai = m.lecteur
+
+    class FilBloque:
+        def join(self, timeout=None):
+            pass
+
+        def is_alive(self):
+            return True
+
+    m.lecteur = FilBloque()
+    with pytest.warns(RuntimeWarning, match="fil de lecture tourne encore"):
+        m.fermer()
+    assert not m.p.stdout.closed and m.journal.closed
+    vrai.join(timeout=5)                 # le vrai fil a fini avec le processus : on range le tuyau à la main
+    m.p.stdout.close()
+
+
 @avec_swipl
 def test_moteur_permanent_decide_comme_un_processus_par_decision(cas):
     """Le moteur chargé une fois rend exactement ce que rend un SWI-Prolog lancé pour chaque décision."""
