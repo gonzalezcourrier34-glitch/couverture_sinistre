@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-22 13:28, code `d74da3b + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-22 14:52, code `ad4b73c + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -48,8 +48,7 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 15 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **3 à vérifier**, 1 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 15 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **2 à vérifier**, 1 exempté(s).
 
-- Erreur n° 60 corrigée : les connexions SQLite se ferment (`ouvrir()` du socle), les moteurs Prolog ne se perdent plus, seules les commandes qui s'en servent ouvrent la base de la v4, coût inconnu affiché comme tel ; garde par le comportement dans `tests/conftest.py`
 - `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4)
 - Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1)
