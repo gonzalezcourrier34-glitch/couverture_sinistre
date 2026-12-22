@@ -7,6 +7,7 @@ seul modifie ce document (`CLAUDE.md`, « Règles de travail »). Le schéma de 
 
 - **La v4** reste telle quelle : c'est la version ancienne, archivée sous l'étiquette Git `v4-archive`. On ne réaligne
   pas son code sur les couches de la refonte ; ses écarts aux règles ci-dessous sont notés comme exceptions connues.
+  - Exception décidée le 22 déc. 2026 (erreur n° 60) : les connexions SQLite de la v4 sont fermées, et sa base n'est plus ouverte par les commandes qui ne s'en servent pas, parce que les commandes de la refonte l'ouvraient et y laissaient une connexion ; ce que fait la v4 ne change pas.
 - **La refonte** est une nouvelle façon de voir le problème, un nouveau produit, comme si c'était un nouveau projet.
   Elle travaille sur le fond : comment penser un PDF, comment l'ingérer comme support de vérité destiné à un expert.
   Son code est pensé à part ; il ne s'appuie pas sur celui de la v4.

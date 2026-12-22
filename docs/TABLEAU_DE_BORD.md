@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-21 19:59, code `f2363a3 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-22 10:02, code `047180a + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -48,9 +48,7 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 
 ## Vérifications indépendantes
 
-Dans `docs/VERIFICATIONS.md` : 15 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **4 à vérifier**, 1 exempté(s).
+Dans `docs/VERIFICATIONS.md` : 15 close(s), 0 en cours, 0 ouverte(s). Résultats importants sans vérification : **2 à vérifier**, 1 exempté(s).
 
-- Erreur n° 58 corrigée : garde-fou `filterwarnings = ["error"]` de pytest (tout avertissement fait échouer la suite et la CI) ; constat corrigé (opentelemetry-api 1.46 ne lève rien avec fastapi 0.168.4)
-- Erreur n° 59 corrigée : `MoteurPermanent.fermer()` ferme le tuyau des réponses et le journal, sans fermer un tuyau encore lu
 - `docs/ARCHITECTURE.md` et son garde-fou `tests/test_architecture.py` (couches, cinq interdits, six exceptions de la v4)
 - Mesures de `docs/METRIQUES.md` antérieures au 10 déc. (sauf la mesure v3, n° 1)
