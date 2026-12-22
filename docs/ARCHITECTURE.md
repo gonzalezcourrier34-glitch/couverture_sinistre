@@ -47,7 +47,8 @@ seul modifie ce document (`CLAUDE.md`, « Règles de travail »). Le schéma de 
 - `models` : les données partagées par la v4 ;
 - `config` : la lecture de `.env` ;
 - `texte` : la normalisation du français ;
-- `progression` : la barre de progression.
+- `progression` : la barre de progression ;
+- `sqlite` : la base SQLite locale, une seule façon d'ouvrir une connexion, qui la ferme toujours (erreur n° 60) ; utilisée par la v4 et par le tableau de bord.
 
 ## Les couches du code
 
@@ -59,7 +60,7 @@ schéma de la base.
  3   redaction   mesure                       tableau
  2   analyse          document   schema_base
  1   contrat          migrations   pg
- 0   config  texte  models  llm  consignes  progression      le socle
+ 0   config  texte  models  llm  consignes  progression  sqlite      le socle
      └──── v4 ────┘   └─ refonte ─┘
 ```
 

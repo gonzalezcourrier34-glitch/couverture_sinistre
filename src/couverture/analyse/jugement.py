@@ -20,9 +20,9 @@ du code.
 from __future__ import annotations
 
 import re
-import sqlite3
 from dataclasses import dataclass, field
 
+from ..sqlite import ouvrir
 from ..models import DECISION_DITE, Clause, Decision
 from ..texte import normaliser
 from . import attendu
@@ -198,7 +198,7 @@ CREATE TABLE IF NOT EXISTS jugements (
 def garder(base, contrat_id: str, declaration: str, jugements: list[Jugement], etat: Etat, decision: Decision) -> int:
     """Écrit une analyse et ses jugements en table, une ligne par clause : ce qui a été « arrivé », à côté de ce
     qui était attendu. Rend le numéro de l'analyse. La décision gardée est celle d'après la contresignature."""
-    with sqlite3.connect(base.chemin) as cx:
+    with ouvrir(base.chemin) as cx:
         cx.executescript(SCHEMA_GARDES)
         numero = cx.execute("INSERT INTO analyses_clauses (contrat_id, declaration, decision, motif) VALUES (?, ?, ?, ?)",
                             (contrat_id, declaration, decision.value, etat.motif)).lastrowid
@@ -212,7 +212,7 @@ def joindre(base, contrat_id: str, designees: list[str], jugements: list[Jugemen
     """La jointure de complétude : pour les garanties désignées, chaque clause attendue avec son jugement, ou sans.
     Rend aussi les clauses jugées qui n'étaient attendues pour aucune de ces garanties (signalées, pas jetées)."""
     par_id = {j.clause_id: j for j in jugements}
-    with sqlite3.connect(base.chemin) as cx:
+    with ouvrir(base.chemin) as cx:
         cx.executescript(attendu.SCHEMA)
         cx.execute("CREATE TEMP TABLE juges (clause_id TEXT PRIMARY KEY)")
         cx.executemany("INSERT INTO juges VALUES (?)", [(i,) for i in par_id])

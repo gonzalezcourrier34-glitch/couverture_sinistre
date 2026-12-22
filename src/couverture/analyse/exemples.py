@@ -29,8 +29,11 @@ import math
 import os
 import sqlite3
 from array import array
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
+from ..sqlite import ouvrir
 from ..mesure.evaluation import JEUX_FERMES, dossier_jeux, lire_jsonl
 from . import prolog
 
@@ -265,10 +268,12 @@ class EmbeddingsMistral:
         return sortie
 
 
-def _cx(chemin_base: str | Path) -> sqlite3.Connection:
-    cx = sqlite3.connect(str(chemin_base))
-    cx.executescript(SCHEMA)
-    return cx
+@contextmanager
+def _cx(chemin_base: str | Path) -> Iterator[sqlite3.Connection]:
+    """La base, sa table créée au besoin ; la connexion est fermée à la sortie du bloc (erreur n° 60)."""
+    with ouvrir(chemin_base) as cx:
+        cx.executescript(SCHEMA)
+        yield cx
 
 
 def indexer(chemin_base: str | Path, donnees: Path, embed, modele: str = MODELE) -> dict:

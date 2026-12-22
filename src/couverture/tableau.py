@@ -34,6 +34,7 @@ from pathlib import Path, PureWindowsPath
 import psycopg
 
 from . import consignes, pg, schema_base
+from .sqlite import ouvrir
 from . import migrations as mg
 from .document.regles import versionnage
 
@@ -185,15 +186,18 @@ def dernier_releve_console(chemin: Path = COUTS) -> list[str] | None:
     return rangees[-1] if rangees else None
 
 
-def cout_du_journal(chemin_base: Path) -> tuple[int, float]:
-    """(analyses, coût en dollars) du journal des analyses, lu en lecture seule ; (0, 0) sans base ni journal."""
+def cout_du_journal(chemin_base: Path) -> tuple[int, float] | str:
+    """(analyses, coût en dollars) du journal des analyses, lu en lecture seule, sans rien créer. Sans journal, la raison
+    pour laquelle le coût est inconnu : 0 voudrait dire « rien dépensé »."""
     if not chemin_base.exists():
-        return 0, 0.0
+        return "pas de journal"
     try:
-        with sqlite3.connect(f"file:{chemin_base.as_posix()}?mode=ro", uri=True) as cx:
+        with ouvrir(chemin_base, lecture_seule=True) as cx:
+            if cx.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'analyses'").fetchone() is None:
+                return "pas de journal"
             n, cout = cx.execute("SELECT count(*), coalesce(sum(cout_usd), 0) FROM analyses").fetchone()
-    except sqlite3.Error:
-        return 0, 0.0
+    except sqlite3.Error as e:
+        return f"journal illisible : {e}"
     return n, float(cout)
 
 
@@ -275,7 +279,7 @@ def lire_releve_tests(chemin: Path = RELEVE_TESTS) -> dict | None:
 
 
 def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str] | None, console: list[str] | None,
-            journal: tuple[int, float], erreurs_connues: list[dict[str, str]], code: str, date: str,
+            journal: tuple[int, float] | str, erreurs_connues: list[dict[str, str]], code: str, date: str,
             verifs: dict | None = None) -> str:
     """Le texte du tableau de bord."""
     l = ["# Tableau de bord", "",
@@ -303,8 +307,8 @@ def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str] | Non
         l += [f"- **Console Mistral** (relevé par Stéphane, `docs/couts_mistral.md`) : {' ; '.join(console)}."]
     else:
         l += ["- **Console Mistral** : aucun relevé noté dans `docs/couts_mistral.md`."]
-    l += [f"- **Journal des analyses** : {journal[0]} analyses, {journal[1]:.2f} $ (ne compte ni les bancs ni les "
-          "passes `juger`).", ""]
+    lu = f"coût inconnu ({journal})" if isinstance(journal, str) else f"{journal[0]} analyses, {journal[1]:.2f} $"
+    l += [f"- **Journal des analyses** : {lu} (ne compte ni les bancs ni les passes `juger`).", ""]
     l += ["## Erreurs connues", ""]
     if erreurs_connues:
         l += ["Dans `docs/ERREURS_CONNUES.md`, par rubrique :", "",

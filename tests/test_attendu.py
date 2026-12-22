@@ -1,9 +1,9 @@
 """Les clauses attendues par garantie (7.189) : écrites du seul découpage, avant tout sinistre."""
 
-import sqlite3
 
 from couverture.analyse import attendu
 from couverture.contrat.base import Base, Contrat
+from couverture.sqlite import ouvrir
 from test_dossier import BASE, CONTRAT, clause
 
 
@@ -42,7 +42,7 @@ def test_les_tables_s_enregistrent_et_se_relisent_par_une_requete(tmp_path):
     n_garanties, n_lignes = attendu.enregistrer(base, "c1")
     assert n_garanties == len(attendu.garanties(base, "c1")) > 0 and n_lignes == len(attendu.attendues(base, "c1"))
     vol = next(g for g in attendu.garanties(base, "c1") if g.titre == "3.1.6 Vol")
-    with sqlite3.connect(base.chemin) as cx:
+    with ouvrir(base.chemin) as cx:
         exclusions = [l[0] for l in cx.execute(
             "SELECT clause_id FROM clauses_attendues WHERE contrat_id = 'c1' AND garantie = ? AND bloque = 1 "
             "AND role IN ('exclusion', 'exclusion_generale') ORDER BY clause_id", (vol.repere,))]

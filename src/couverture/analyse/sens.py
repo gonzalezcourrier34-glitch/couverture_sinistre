@@ -36,9 +36,12 @@ import re
 import sqlite3
 import threading
 from array import array
+from collections.abc import Iterator
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..sqlite import ouvrir
 from ..models import Clause, TypeClause
 from . import attendu, dossier
 
@@ -119,10 +122,12 @@ class Embeddings:
         return self.tokens * PRIX_PAR_MILLION / 1e6
 
 
-def _cx(chemin_base) -> sqlite3.Connection:
-    cx = sqlite3.connect(str(chemin_base))
-    cx.executescript(SCHEMA)
-    return cx
+@contextmanager
+def _cx(chemin_base: str | Path) -> Iterator[sqlite3.Connection]:
+    """La base, sa table créée au besoin ; la connexion est fermée à la sortie du bloc (erreur n° 60)."""
+    with ouvrir(chemin_base) as cx:
+        cx.executescript(SCHEMA)
+        yield cx
 
 
 def indexer(base, contrat_id: str, embed, variantes=VARIANTES, modele: str = MODELE) -> dict:

@@ -15,13 +15,13 @@ retirées : elles ne sont plus lues.
 from __future__ import annotations
 
 import json
-import sqlite3
 from datetime import datetime, UTC
 from pathlib import Path
 
 from pydantic import BaseModel
 
 from ..models import Clause, TypeClause
+from ..sqlite import ouvrir
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS contrats (
@@ -62,19 +62,22 @@ class Contrat(BaseModel):
 
 
 class Base:
-    """La base SQLite : contrats, clauses et renvois. Les tables sont créées à l'ouverture ; chaque opération ouvre sa
-    connexion."""
+    """La base SQLite : contrats, clauses et renvois. Chaque opération ouvre sa connexion et la ferme.
+
+    Créer une `Base` ne touche pas au disque : le fichier et ses tables ne sont créés qu'à la première opération. Une
+    commande qui ne s'en sert pas (`pg`, `noms`, `versions`…) n'ouvre donc pas la base de la v4 (erreur n° 60)."""
 
     def __init__(self, chemin: str | Path):
         self.chemin = str(chemin)
-        Path(self.chemin).parent.mkdir(parents=True, exist_ok=True)
-        with self._cx() as cx:
-            cx.executescript(SCHEMA)
+        self._prete = False
 
-    def _cx(self) -> sqlite3.Connection:
-        cx = sqlite3.connect(self.chemin)
-        cx.execute("PRAGMA foreign_keys = ON")
-        return cx
+    def _cx(self):
+        if not self._prete:
+            Path(self.chemin).parent.mkdir(parents=True, exist_ok=True)
+            with ouvrir(self.chemin, cles_etrangeres=True) as cx:
+                cx.executescript(SCHEMA)
+            self._prete = True
+        return ouvrir(self.chemin, cles_etrangeres=True)
 
     def enregistrer(self, contrat: Contrat, clauses: list[Clause], texte_brut: str) -> None:
         """Remplace entièrement le contrat (ré-ingestion idempotente)."""

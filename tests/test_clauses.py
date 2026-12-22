@@ -118,10 +118,10 @@ def test_une_clause_oubliee_est_redemandee_une_fois(base):
 
 def test_les_jugements_d_une_analyse_sont_gardes_en_table(base):
     """Sur demande, l'analyse et ses jugements s'écrivent : on peut relire après coup ce que chaque clause a reçu."""
-    import sqlite3
+    from couverture.sqlite import ouvrir
     modele = Modele({"chapitres": ["3.1.2"], "motif": ""}, jugements(**{"3_1_2_1": "couvre", "3_1_2_2": "exclut"}))
     clauses.lire(base, "c1", modele, DECLARATION, garder=True)
-    with sqlite3.connect(base.chemin) as cx:
+    with ouvrir(base.chemin) as cx:
         assert cx.execute("SELECT contrat_id, decision FROM analyses_clauses").fetchall() == [("c1", "NON_COUVERT")]
         assert cx.execute("SELECT clause_id, extrait_declaration FROM jugements WHERE effet = 'exclut'").fetchall() \
             == [("3.1.2.2", "Rien n'était fixé")]

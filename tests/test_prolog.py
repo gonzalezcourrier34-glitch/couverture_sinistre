@@ -920,7 +920,7 @@ def test_moteur_permanent_protocole(tmp_path, monkeypatch):
     qu'un seul processus sert toutes les décisions, et qu'un processus arrêté est relancé."""
     monkeypatch.setenv("COUVERTURE_SWIPL", faux_swipl(tmp_path))
     monkeypatch.delenv("COUVERTURE_PROLOG_PERMANENT", raising=False)
-    prolog._MOTEURS.clear()
+    prolog._fermer_moteurs()                 # arrêter les moteurs des tests d'avant, pas seulement les oublier
     d = prolog.decider(CONTRAT, {"evenement": ["vol"], "bien": ["velo"], "fermeture": "cadenas"})
     assert d["demande"] == "faits([evenement-vol, bien-velo, fermeture-cadenas])."
     m = prolog._MOTEURS[CONTRAT]
@@ -933,7 +933,6 @@ def test_moteur_permanent_protocole(tmp_path, monkeypatch):
     with pytest.raises(prolog.ErreurRegles):
         prolog.decider(CONTRAT, {"evenement": ["vol); halt"]})
     prolog._fermer_moteurs()
-    prolog._MOTEURS.clear()
 
 
 def test_moteur_permanent_ferme_ses_fichiers(tmp_path, monkeypatch):
@@ -971,11 +970,10 @@ def test_moteur_permanent_ne_ferme_pas_un_tuyau_encore_lu(tmp_path, monkeypatch)
 @avec_swipl
 def test_moteur_permanent_decide_comme_un_processus_par_decision(cas):
     """Le moteur chargé une fois rend exactement ce que rend un SWI-Prolog lancé pour chaque décision."""
-    prolog._MOTEURS.clear()
+    prolog._fermer_moteurs()                 # arrêter les moteurs des tests d'avant, pas seulement les oublier
     for i, faits, _ in cas:
         assert prolog.moteur_permanent(CONTRAT).decider(faits) == prolog.executer(CONTRAT, "decider_json", faits), i
     prolog._fermer_moteurs()
-    prolog._MOTEURS.clear()
 
 
 def test_je_ne_sais_pas_plutot_qu_une_reponse_fausse(contrat):

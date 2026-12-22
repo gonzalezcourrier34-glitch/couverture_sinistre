@@ -341,10 +341,10 @@ def test_en_ligne_le_journal_sort_aussi_sur_la_sortie_standard(tmp_path, monkeyp
 
 def test_le_journal_garde_les_tokens_et_le_cout_et_complete_une_ancienne_base(tmp_path):
     """7.219 : les tokens et le coût estimé d'une lecture des clauses ; une base d'avant reçoit les colonnes."""
-    import sqlite3
+    from couverture.sqlite import ouvrir
 
     chemin = str(tmp_path / "b.sqlite")
-    with sqlite3.connect(chemin) as cx:                  # un journal d'avant : sans les consignes ni les tokens
+    with ouvrir(chemin) as cx:                         # un journal d'avant : sans les consignes ni les tokens
         cx.execute("CREATE TABLE analyses (date TEXT, contrat_id TEXT, methode TEXT, juge TEXT, decision TEXT, "
                    "decision_initiale TEXT, decision_avant_relecture TEXT, confiance REAL, longueur INTEGER, "
                    "evenement TEXT, bien TEXT, lieu TEXT, citations_rejetees INTEGER, conditions_ecartees INTEGER, "
@@ -400,7 +400,7 @@ def test_garde_fou_texte_change_sans_version():
 
 # --- Tableaux Grafana : à jour, et chaque requête s'exécute -----------------------------------------
 
-import sqlite3  # noqa: E402
+from couverture.sqlite import ouvrir  # noqa: E402
 
 from monitoring.grafana import construire_tableaux as grafana  # noqa: E402
 
@@ -423,7 +423,7 @@ def test_requetes_grafana_sur_une_vraie_base(tmp_path):
 
     attendu = {"Analyses": [(8,)], "Erreurs du modèle": [(1,)], "Contrats": [(1,)],
                "Questions à poser à l'assuré les plus fréquentes": [("L'option est-elle souscrite ?", 5)]}
-    with sqlite3.connect(base.chemin) as cx:
+    with ouvrir(base.chemin) as cx:
         for fabrique in grafana.TABLEAUX.values():
             for p in fabrique()["panels"]:
                 if p["type"] == "row":
@@ -512,7 +512,7 @@ def test_ingestion_ignore_la_documentation_et_retire_les_contrats_disparus(tmp_p
     (d / "b.md").unlink()
     ingerer_dossier(d, base)
     assert [c.id for c in base.contrats()] == ["a"]
-    with sqlite3.connect(base.chemin) as cx:
+    with ouvrir(base.chemin) as cx:
         cx.execute("PRAGMA foreign_keys = ON")
         assert cx.execute("SELECT COUNT(*) FROM clauses WHERE contrat_id = 'b'").fetchone()[0] == 0
 

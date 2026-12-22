@@ -36,7 +36,8 @@ COMMANDES = (ingerer, contrats, clauses, regles, formules, rediger, analyser, ju
 
 
 def main(argv: list[str] | None = None) -> int:
-    """Lit la ligne de commande, charge `.env`, ouvre la base et lance la commande demandée ; rend son code de sortie."""
+    """Lit la ligne de commande, charge `.env` et lance la commande demandée ; rend son code de sortie. La base SQLite
+    de la v4 n'est ouverte que si la commande s'en sert (`Base` ne touche pas au disque avant)."""
     p = argparse.ArgumentParser(prog="couverture", description="Le sinistre est-il couvert par les conditions générales ?")
     p.add_argument("--donnees", default="data", help="Dossier des données (défaut : data)")
     p.add_argument("--base", default=None, help="Base SQLite (défaut : <donnees>/base.sqlite)")

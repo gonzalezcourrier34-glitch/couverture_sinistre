@@ -430,7 +430,12 @@ def moteur_permanent(contrat_id: str) -> MoteurPermanent:
 
 @atexit.register
 def _fermer_moteurs() -> None:
-    for m in _MOTEURS.values():
+    """Arrête tous les processus gardés ouverts et les retire de la liste : un moteur retiré sans être arrêté resterait en
+    vie, ses tuyaux ouverts, sans plus personne pour le fermer (erreur n° 60)."""
+    with _MOTEURS_VERROU:
+        moteurs = list(_MOTEURS.values())
+        _MOTEURS.clear()
+    for m in moteurs:
         m.fermer()
 
 

@@ -24,6 +24,7 @@ from datetime import datetime, UTC
 from statistics import median
 
 from ..consignes import versions_courtes
+from ..sqlite import ouvrir
 from ..models import Resultat
 
 SCHEMA_JOURNAL = """
@@ -59,7 +60,7 @@ class Journal:
 
     def __init__(self, chemin_base: str):
         self.chemin = chemin_base
-        with sqlite3.connect(self.chemin) as cx:
+        with ouvrir(self.chemin) as cx:
             cx.executescript(SCHEMA_JOURNAL)
             colonnes = {r[1] for r in cx.execute("PRAGMA table_info(analyses)")}
             for nom, genre in AJOUTEES.items():   # journal créé avant ces colonnes (les consignes, puis les tokens : 7.219)
@@ -86,20 +87,20 @@ class Journal:
             # Les tokens et le coût estimé du modèle de la lecture des clauses (7.219) ; vides pour la chaîne de règles.
             r.tokens.get("envoyes"), r.tokens.get("recus"), r.tokens.get("cache"), r.cout_usd,
         )
-        with sqlite3.connect(self.chemin) as cx:
+        with ouvrir(self.chemin) as cx:
             cx.execute(f"INSERT INTO analyses ({','.join(COLONNES)}) VALUES ({','.join('?' * len(COLONNES))})", ligne)
         sortie(dict(zip(COLONNES, ligne, strict=True)))
 
     def noter_erreur(self, contrat_id: str, methode: str, erreur: str, date: datetime | None = None) -> None:
         """Note une analyse qui a échoué, avec le début du message d'erreur."""
         ligne = ((date or datetime.now(UTC)).isoformat(timespec="seconds"), contrat_id, methode, erreur[:300])
-        with sqlite3.connect(self.chemin) as cx:
+        with ouvrir(self.chemin) as cx:
             cx.execute("INSERT INTO analyses (date, contrat_id, methode, erreur) VALUES (?,?,?,?)", ligne)
         sortie(dict(zip(("date", "contrat_id", "methode", "erreur"), ligne, strict=True)))
 
     def lignes(self, depuis: datetime, jusqua: datetime) -> list[dict]:
         """Les analyses notées entre deux dates."""
-        with sqlite3.connect(self.chemin) as cx:
+        with ouvrir(self.chemin) as cx:
             cx.row_factory = sqlite3.Row
             rows = cx.execute(
                 "SELECT * FROM analyses WHERE date >= ? AND date < ? ORDER BY date",

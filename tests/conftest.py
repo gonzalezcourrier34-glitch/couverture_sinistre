@@ -1,7 +1,107 @@
 """Réglages communs aux tests."""
+import os
+import sqlite3
+import subprocess
+import traceback
+from pathlib import Path
+
 import pytest
 
 from couverture.analyse import prolog
+
+# --- Garde des ressources (erreur n° 60) -----------------------------------------------------------------------------
+# On vérifie ce que le code fait, pas comment il est écrit : chaque connexion SQLite ouverte pendant un test doit être
+# fermée à la fin du test ; chaque processus lancé pendant la suite doit être fini, ses tuyaux fermés, à la fin de la
+# suite. Limite : seul le code exécuté par les tests est vu.
+
+_RACINE = Path(__file__).resolve().parents[1]
+_DOSSIERS_DU_PROJET = tuple(os.path.normcase(str(_RACINE / d)) + os.sep for d in ("src", "tests"))
+
+
+def _lieu() -> str:
+    """Les deux appels du projet (code ou test) les plus proches dans la pile, hors de ce fichier : « où, appelé par quoi »."""
+    lieux = []
+    for f in reversed(traceback.extract_stack()):
+        nom = os.path.normcase(f.filename)
+        if nom.startswith(_DOSSIERS_DU_PROJET) and not nom.endswith(os.path.normcase("conftest.py")):
+            lieux.append(f"{Path(f.filename).resolve().relative_to(_RACINE).as_posix()}:{f.lineno}")
+            if len(lieux) == 2:
+                break
+    return " appelé par ".join(lieux) or "?"
+
+
+class _ConnexionSuivie(sqlite3.Connection):
+    """Une connexion qui retient si elle a été fermée. Le drapeau évite d'interroger la connexion, ce qui échouerait
+    depuis un autre fil que le sien."""
+
+    fermee = False
+
+    def close(self) -> None:
+        super().close()
+        self.fermee = True
+
+
+@pytest.fixture(autouse=True)
+def connexions_sqlite_fermees(monkeypatch):
+    """Toute connexion SQLite ouverte pendant le test est fermée à sa fin ; sinon le test échoue en nommant où elle a
+    été ouverte. (`with sqlite3.connect(...)` valide ou annule la transaction mais ne ferme pas la connexion.)"""
+    ouvertes: list[tuple[_ConnexionSuivie, str]] = []
+    vraie = sqlite3.connect
+
+    def connect(*args, **kwargs):
+        kwargs.setdefault("factory", _ConnexionSuivie)
+        cx = vraie(*args, **kwargs)
+        ouvertes.append((cx, _lieu()))
+        return cx
+
+    monkeypatch.setattr(sqlite3, "connect", connect)
+    yield
+    restees = [lieu for cx, lieu in ouvertes if not getattr(cx, "fermee", True)]
+    for cx, _ in ouvertes:
+        try:
+            cx.close()
+        except sqlite3.Error:
+            pass
+    if restees:
+        lignes = "\n".join(f"  {n} fois : {lieu}" for lieu, n in sorted({x: restees.count(x) for x in restees}.items()))
+        pytest.fail(f"{len(restees)} connexion(s) SQLite laissée(s) ouverte(s) (erreur n° 60) :\n{lignes}",
+                    pytrace=False)
+
+
+_PROCESSUS: list[tuple[subprocess.Popen, str]] = []
+_VRAI_POPEN_INIT = subprocess.Popen.__init__
+
+
+def _popen_suivi(self, *args, **kwargs):
+    _VRAI_POPEN_INIT(self, *args, **kwargs)
+    _PROCESSUS.append((self, _lieu()))
+
+
+def pytest_configure(config):
+    subprocess.Popen.__init__ = _popen_suivi
+
+
+def pytest_unconfigure(config):
+    subprocess.Popen.__init__ = _VRAI_POPEN_INIT
+
+
+def pytest_sessionfinish(session, exitstatus):
+    """À la fin de la suite, une fois les moteurs Prolog arrêtés : chaque processus lancé est fini et ses tuyaux sont
+    fermés ; sinon la suite échoue en nommant où il a été lancé (erreur n° 59)."""
+    prolog._fermer_moteurs()
+    fautes = []
+    for p, lieu in _PROCESSUS:
+        ouverts = [nom for nom in ("stdin", "stdout", "stderr")
+                   if getattr(p, nom) is not None and not getattr(p, nom).closed]
+        if p.poll() is None or ouverts:
+            fautes.append(f"  {lieu} : {'encore en vie' if p.poll() is None else 'fini'}"
+                          + (f", tuyau(x) ouvert(s) : {', '.join(ouverts)}" if ouverts else ""))
+    if fautes:
+        rapport = session.config.pluginmanager.get_plugin("terminalreporter")
+        texte = f"{len(fautes)} processus mal fermé(s) (erreur n° 59) :\n" + "\n".join(fautes)
+        if rapport is not None:
+            rapport.write_line(texte, red=True)
+        session.exitstatus = pytest.ExitCode.TESTS_FAILED
 
 
 @pytest.fixture(autouse=True)

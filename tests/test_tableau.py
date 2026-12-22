@@ -1,10 +1,10 @@
 """Le tableau de bord (`couverture tableau`) : chaque lecture sur des fichiers d'essai, puis la rédaction."""
 
 import json
-import sqlite3
 from pathlib import Path
 
 from couverture import tableau as tb
+from couverture.sqlite import ouvrir
 
 JUNIT = """<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="1" failures="2"
  skipped="3" tests="20" time="125.4"></testsuite></testsuites>"""
@@ -95,16 +95,27 @@ def test_erreurs_du_projet_lues():
 
 
 def test_cout_du_journal_en_lecture_seule(tmp_path):
+    """Sans base ni journal, le coût est inconnu, pas nul : 0 voudrait dire « rien dépensé » (erreur n° 60). Rien n'est
+    créé ni modifié."""
     base = tmp_path / "base.sqlite"
-    assert tb.cout_du_journal(base) == (0, 0.0) and not base.exists()
-    with sqlite3.connect(base) as cx:
+    assert tb.cout_du_journal(base) == "pas de journal" and not base.exists()
+    with ouvrir(base) as cx:
         cx.execute("CREATE TABLE autre (x)")
-    assert tb.cout_du_journal(base) == (0, 0.0)            # pas de journal : rien n'est créé
-    with sqlite3.connect(base) as cx:
+    assert tb.cout_du_journal(base) == "pas de journal"
+    with ouvrir(base, lecture_seule=True) as cx:
+        assert [r[0] for r in cx.execute("SELECT name FROM sqlite_master")] == ["autre"]   # rien n'a été créé
+    with ouvrir(base) as cx:
         cx.execute("CREATE TABLE analyses (cout_usd REAL)")
         cx.executemany("INSERT INTO analyses VALUES (?)", [(0.08,), (None,), (0.09,)])
     n, cout = tb.cout_du_journal(base)
     assert n == 3 and round(cout, 2) == 0.17
+
+
+def test_cout_inconnu_s_affiche_comme_inconnu():
+    texte = tb.rediger(None, [], None, None, "pas de journal", [], "abc1234", "2026-12-22 10:00")
+    assert "**Journal des analyses** : coût inconnu (pas de journal)" in texte and "0.00 $" not in texte
+    texte = tb.rediger(None, [], None, None, (3, 0.17), [], "abc1234", "2026-12-22 10:00")
+    assert "**Journal des analyses** : 3 analyses, 0.17 $" in texte
 
 
 def test_rediger_sans_releve():

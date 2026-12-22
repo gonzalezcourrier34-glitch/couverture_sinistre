@@ -1,18 +1,18 @@
 {
-  "date": "2026-12-21T19:27",
-  "code": "f2363a3 + modifications",
+  "date": "2026-12-22T13:28",
+  "code": "d74da3b + modifications",
   "tests": {
-    "reussis": 1673,
+    "reussis": 1681,
     "echoues": 0,
     "sautes": 0,
-    "duree_s": 1178
+    "duree_s": 1172
   },
   "couverture": {
-    "total": 88.1,
+    "total": 88.2,
     "paquets": {
       "analyse": 95.8,
       "api": 91.9,
-      "cli": 56.4,
+      "cli": 57.3,
       "config": 100.0,
       "consignes": 68.4,
       "contrat": 91.4,
@@ -25,7 +25,8 @@
       "progression": 51.0,
       "redaction": 91.8,
       "schema_base": 98.1,
-      "tableau": 93.1,
+      "sqlite": 100.0,
+      "tableau": 92.3,
       "texte": 100.0
     }
   }

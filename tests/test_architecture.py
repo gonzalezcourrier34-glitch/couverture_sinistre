@@ -13,7 +13,7 @@ RACINE = Path(__file__).resolve().parents[1] / "src" / "couverture"
 
 # Les couches du code, du bas vers le haut (docs/ARCHITECTURE.md). Un paquet n'importe que des couches plus basses.
 COUCHES = {
-    "config": 0, "texte": 0, "models": 0, "llm": 0, "consignes": 0, "progression": 0,   # le socle
+    "config": 0, "texte": 0, "models": 0, "llm": 0, "consignes": 0, "progression": 0, "sqlite": 0,   # le socle
     "migrations": 1, "pg": 1, "contrat": 1,
     "document": 2, "schema_base": 2, "analyse": 2,
     "redaction": 3, "mesure": 3, "tableau": 3,

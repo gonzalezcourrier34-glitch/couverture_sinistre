@@ -18,9 +18,9 @@ from __future__ import annotations
 
 import json
 import re
-import sqlite3
 from dataclasses import dataclass
 
+from ..sqlite import ouvrir
 from ..models import Clause, TypeClause
 from ..texte import normaliser
 from . import dossier
@@ -129,7 +129,7 @@ def enregistrer(base, contrat_id: str) -> tuple[int, int]:
     """Calcule et enregistre les deux tables d'un contrat (en remplaçant ce qui s'y trouvait). Rend le nombre de
     garanties et de lignes attendues."""
     garanties, attendues = calculer(base.clauses(contrat_id))
-    with sqlite3.connect(base.chemin) as cx:
+    with ouvrir(base.chemin) as cx:
         cx.executescript(SCHEMA)
         cx.execute("DELETE FROM garanties WHERE contrat_id = ?", (contrat_id,))
         cx.execute("DELETE FROM clauses_attendues WHERE contrat_id = ?", (contrat_id,))
@@ -143,7 +143,7 @@ def enregistrer(base, contrat_id: str) -> tuple[int, int]:
 
 def garanties(base, contrat_id: str) -> list[Garantie]:
     """Les garanties enregistrées d'un contrat, dans l'ordre du contrat ; vide si la table n'a pas été calculée."""
-    with sqlite3.connect(base.chemin) as cx:
+    with ouvrir(base.chemin) as cx:
         cx.executescript(SCHEMA)
         lignes = cx.execute("SELECT repere, titre, chemin, optionnelle, mots, porte_garantie FROM garanties "
                             "WHERE contrat_id = ? ORDER BY rowid", (contrat_id,)).fetchall()
@@ -156,7 +156,7 @@ def attendues(base, contrat_id: str, garantie: str | None = None) -> list[Attend
     parametres: tuple = (contrat_id,)
     if garantie is not None:
         requete, parametres = requete + " AND garantie = ?", (contrat_id, garantie)
-    with sqlite3.connect(base.chemin) as cx:
+    with ouvrir(base.chemin) as cx:
         cx.executescript(SCHEMA)
         lignes = cx.execute(requete + " ORDER BY rowid", parametres).fetchall()
     return [Attendue(l[0], l[1], l[2], bool(l[3])) for l in lignes]
