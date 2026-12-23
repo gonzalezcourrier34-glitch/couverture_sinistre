@@ -1,7 +1,8 @@
 # Carte des usages des dix CG (relevé du 21 déc. 2026)
 
 Demandée par Stéphane pour la phase 1 de la Partie 2. Cette carte relève les traces ; elle ne dit pas ce qui est
-« jamais vu » (c'est à Stéphane de l'écrire).
+« jamais vu ». Stéphane l'a écrit le 23 déc. 2026 (`docs/FEUILLE_DE_ROUTE.md`, « Phase 0 : mes décisions ») : d'après
+sa définition, aucune des dix CG n'est jamais vue, car toutes ont été lues par un outil (point 1 de la partie 4).
 
 **Méthode.** Seules les traces du dépôt ont été lues : `essais/` (scripts, critères, tirages, numéros de pages),
 `docs/METRIQUES.md`, `docs/v4/README.md`, `data/contrats/catalogue.json`, `data/jeux_cas/` (noms et nombre de lignes),
@@ -175,8 +176,8 @@ H 86, I 50, J 76) ; pour C, 7 pages sur 53.
    la mise au point de M3, sans dire lesquelles ont réellement changé une règle de M3 (`m3_mise_au_point.md` non
    relu ici).
 6. **Les pages « montrées au classement »** (453 pages en tout, plus les 21 retenues : les 474 pages tirées) : Stéphane a vu leur image pour leur donner un niveau ;
-   rien n'a été réglé d'après elles selon le protocole. C'est à la définition de « jamais vu » de dire si elles
-   comptent.
+   rien n'a été réglé d'après elles selon le protocole. La définition du 23 déc. 2026 le dit : Stéphane peut ouvrir
+   un document, mais ces pages ont aussi été lues par la première passe ; elles sont donc vues.
 
 ## 5. Deux constats hors de la carte
 

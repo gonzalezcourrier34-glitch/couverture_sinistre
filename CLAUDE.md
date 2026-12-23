@@ -13,7 +13,7 @@ docker compose --profile essais up -d base_essais   # serveur de test séparé (
 uv run pytest tests/test_document_controle.py -q -k <motif>   # un seul fichier / un seul test
 uvx ruff check                            # style (règles et exclusions dans pyproject.toml)
 uv run couverture versions                # garde-fou des règles de lecture versionnées (fait aussi par la CI)
-uv run couverture <commande> --help       # pg, noms, tableau, versions
+uv run couverture <commande> --help       # pg, noms, scelle, tableau, versions
 ```
 
 La CI (`.github/workflows/`) fait : `uv sync --extra dev --locked`, `uvx ruff@0.16.9 check`, `uv run couverture versions`, `uv run pytest -q` ; son service PostgreSQL porte la marque `couverture-essais` et les variables `COUVERTURE_PG_ESSAIS_*`.
@@ -56,8 +56,9 @@ Données (classement : `data/README.md`) : jeux de cas, hérités de la v4 et ga
 - Ne jamais lire ni modifier `.env`, `.env.*` (sauf `.env.example`), `deploiement/enligne.env` ni `.github/` : Stéphane les modifie lui-même.
 - Aucune commande qui lit `.env`, même sans rien afficher (par exemple `docker compose config`), sans l'accord de Stéphane.
 - Quand une commande est bloquée, s'arrêter et demander à Stéphane ; ne jamais la réécrire (découpage, encodage, variable, chemin calculé) pour échapper au blocage.
-- Toute liste de fichiers produite par un outil (`git`, `find`, `glob`) est filtrée de `.github/`, `.env*` (sauf `.env.example`), `deploiement/enligne.env` et des fichiers `*.prive.*` avant qu'un script n'ouvre un seul de ces fichiers.
+- Toute liste de fichiers produite par un outil (`git`, `find`, `glob`) est filtrée de `.github/`, `.env*` (sauf `.env.example`), `deploiement/enligne.env`, des fichiers `*.prive.*` et du dossier scellé (`C:\Users\gonza\Foyer\scelle\`) avant qu'un script n'ouvre un seul de ces fichiers.
 - Ne jamais ouvrir un fichier `*.prive.*` (dont `data/contrats/noms.prive.json` et `SOURCES.prive.md`), même par un script et sans rien afficher.
+- Le dossier scellé du jeu de test (`C:\Users\gonza\Foyer\scelle\`) n'est jamais ouvert, listé ni lu par Claude, même par un script et sans rien afficher, et Claude n'y lance aucune commande, pas même `couverture scelle`. Seul Stéphane l'ouvre, pour l'annoter et calculer les empreintes, jusqu'à la mesure finale. Aucun de ses fichiers n'entre dans le projet ni dans un envoi à un vérificateur avant cette mesure (définition de « jamais vu » : `docs/FEUILLE_DE_ROUTE.md`). Second garde-fou : lecture et écriture de ce chemin refusées dans `.claude/settings.json` (il arrête les outils de fichiers, pas un script).
 - Ne jamais faire de `git commit` ni de `git push` : proposer les commandes, Stéphane les lance.
 - Ne jamais supprimer de fichier sans accord explicite.
 - Ne jamais démarrer, arrêter, redémarrer ni supprimer un conteneur ou un volume Docker (`docker compose up`, `stop`, `start`, `restart`, `down`, `rm`…) sans demander à Stéphane. Ne jamais lancer `docker compose down -v` ni `docker volume rm` : ces commandes effacent les données.

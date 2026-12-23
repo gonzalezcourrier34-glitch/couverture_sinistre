@@ -2,6 +2,7 @@
 
   couverture pg       [--etat | --comparer | --migrer]   # base PostgreSQL + pgvector : connexion, migrations (bdd/SCHEMA.md)
   couverture noms     FICHIER…                     # vrais noms d'assureurs laissés dans des fichiers, sans les afficher
+  couverture scelle   --empreintes|--verifier DOSSIER --manifeste FICHIER   # jeu de test scellé (lancé par Stéphane)
   couverture tableau  [--tests] [--sans-base]      # le tableau de bord (docs/TABLEAU_DE_BORD.md)
   couverture versions [--manifeste]                # règles de lecture versionnées
 """
@@ -12,9 +13,9 @@ import argparse
 from pathlib import Path
 
 from ..config import charger_env
-from . import noms, pg, tableau, versions
+from . import noms, pg, scelle, tableau, versions
 
-COMMANDES = (pg, noms, tableau, versions)
+COMMANDES = (pg, noms, scelle, tableau, versions)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -1,16 +1,16 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-23 13:18, code `b10dd68 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-23 16:09, code `25533c1 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
-Relevé du 2026-12-23T11:18, code `1b688a8 + modifications`.
+Relevé du 2026-12-23T16:09, code `25533c1 + modifications`.
 
 | Réussis | Échoués | Sautés | Durée | Couverture des lignes |
 |---|---|---|---|---|
-| 1265 | 0 | 0 | 9 min 55 s | 93.3 % |
+| 1290 | 0 | 0 | 8 min 30 s | 93.3 % |
 
-Couverture par paquet : `anonymisation` 84.4 %, `cli` 68.8 %, `config` 82.8 %, `document` 99.3 %, `migrations` 100.0 %, `pg` 99.4 %, `schema_base` 98.1 %, `tableau` 92.3 %.
+Couverture par paquet : `anonymisation` 84.4 %, `cli` 77.6 %, `config` 82.8 %, `document` 99.3 %, `migrations` 100.0 %, `pg` 99.4 %, `schema_base` 98.1 %, `tableau` 92.3 %.
 
 ## Garde-fous
 

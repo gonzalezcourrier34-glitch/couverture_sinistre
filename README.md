@@ -147,6 +147,7 @@ uv run couverture pg --migrer     # applique les migrations en attente
 uv run couverture pg --etat       # migrations appliquées et en attente (ne modifie rien)
 uv run couverture pg --comparer   # la structure de la base comparée à celle de ses migrations (ne modifie rien)
 uv run couverture tableau         # le tableau de bord (--tests : relance la suite et mesure la couverture)
+uv run couverture scelle --empreintes DOSSIER --manifeste FICHIER   # jeu de test scellé : lancé par Stéphane seul
 uv run pytest -q                  # la suite
 uvx ruff check                    # le style
 ```
