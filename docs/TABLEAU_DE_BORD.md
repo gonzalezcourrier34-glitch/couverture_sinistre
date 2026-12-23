@@ -1,6 +1,6 @@
 # Tableau de bord
 
-Généré par `couverture tableau` le 2026-12-23 11:18, code `1b688a8 + modifications`. **Ne pas modifier à la main** : régénérer.
+Généré par `couverture tableau` le 2026-12-23 12:05, code `ce2f5f0 + modifications`. **Ne pas modifier à la main** : régénérer.
 
 ## Tests et couverture
 
@@ -32,7 +32,7 @@ Dans `docs/ERREURS_CONNUES.md`, par rubrique :
 |---|---|---|---|---|---|
 | Refonte | 31 | 1 | 2 | 28 | 18 |
 | Mesure | 3 | 2 | 1 | 0 | 0 |
-| v4 | 8 | 5 | 1 | 2 | 0 |
+| v4 | 7 | 5 | 1 | 1 | 1 |
 
 ## Vérifications indépendantes
 

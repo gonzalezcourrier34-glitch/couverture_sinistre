@@ -1,10 +1,15 @@
 # Fiche métriques — comment on évalue le projet
 
+> **Depuis le 23 déc. 2026, le code de la v4 n'est plus dans la branche `refonte`** (étiquette Git `v4-finale`). Les parties
+> 1 à 4, 6 à 8 et les mesures de la partie 5 antérieures au 2 déc. 2026 portent sur la v4 : leurs commandes (`banc`, `juger`)
+> n'existent plus ici. Les mesures de la refonte (couche document, du 2 au 9 déc. 2026, en tête de la partie 5) et les
+> suivantes restent dans ce fichier.
+
 Ce qu'on mesure, sur quels cas, avec quels seuils, et ce que valent les chiffres.
 Deux méthodes, deux commandes : `uv run couverture banc --contrat …` pour la chaîne de règles (trois passages, rapports
 dans `data/bancs/`), `uv run couverture juger --contrat … --jeu … --regles` pour la lecture des clauses (une passe,
 bilan dans `data/debug/`). Le raisonnement qui a conduit à cette méthode d'évaluation est raconté dans
-[COMPRENDRE, section 3](COMPRENDRE.md). Démarche et historique des mesures : [DEMARCHE.md](DEMARCHE.md), parties 7.21 et
+[COMPRENDRE, section 3](v4/COMPRENDRE.md). Démarche et historique des mesures : [DEMARCHE.md](DEMARCHE.md), parties 7.21 et
 suivantes. Mis à jour le 28 nov. 2026 : les mesures sont en tête de la section 5 ; ce qu'elles valent (marges, passes, coût, apport
 des règles, comparaison à un seul appel) en section 6.
 

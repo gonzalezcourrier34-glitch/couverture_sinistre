@@ -7,38 +7,37 @@ Tout le projet (code, identifiants, docs, messages de commit) est en **français
 ## Commandes
 
 ```bash
-uv sync --extra dev                       # installation (Python 3.12, fixé par .python-version : la suite échoue avec une autre version) ; .env depuis .env.example (MISTRAL_API_KEY…)
+uv sync --extra dev                       # installation (Python 3.12, fixé par .python-version : la suite échoue avec une autre version) ; .env depuis .env.example (mots de passe des bases)
 uv run pytest -q                          # tests : sans clé ni réseau ; ceux de base sur le serveur de test, jamais sur la vraie base
 docker compose --profile essais up -d base_essais   # serveur de test séparé (port 5434, données en mémoire) : lancé par Stéphane
-uv run pytest tests/test_jugement.py -q -k <motif>   # un seul fichier / un seul test
+uv run pytest tests/test_document_controle.py -q -k <motif>   # un seul fichier / un seul test
 uvx ruff check                            # style (règles et exclusions dans pyproject.toml)
-uv run couverture versions                # garde-fou des consignes (fait aussi par la CI)
-uv run couverture <commande> --help       # ingerer, analyser, regles, rediger, banc, juger, sens, api, journal…
+uv run couverture versions                # garde-fou des règles de lecture versionnées (fait aussi par la CI)
+uv run couverture <commande> --help       # pg, noms, tableau, versions
 ```
 
-La CI (`.github/workflows/`) fait : `uv sync --extra dev --locked`, `uvx ruff@0.16.9 check`, `uv run couverture versions`, `uv run pytest -q` ; son service PostgreSQL porte la marque `couverture-essais` et les variables `COUVERTURE_PG_ESSAIS_*`. Les tests qui comparent le moteur Prolog à l'oracle Python (`tests/moteur_reference.py`) sont sautés sans SWI-Prolog (`swipl`) ; ceux qui lisent les PDF de CG sont sautés si les PDF (non versionnés) manquent.
-
-Les commandes `banc`, `juger`, `sens --mesurer --appeler`, `rediger`, `analyser` appellent Mistral et **coûtent** (une passe `juger` : 8 à 9 centimes par cas) : ne pas les lancer sans accord. `juger --rejouer` ne paie que les appels nouveaux. Lancer les bancs l'un après l'autre, jamais en parallèle (les temps mesurés sont faussés).
+La CI (`.github/workflows/`) fait : `uv sync --extra dev --locked`, `uvx ruff@0.16.9 check`, `uv run couverture versions`, `uv run pytest -q` ; son service PostgreSQL porte la marque `couverture-essais` et les variables `COUVERTURE_PG_ESSAIS_*`.
 
 ## Architecture
 
-Le système dit si un sinistre est couvert par un contrat habitation (couvert / non couvert / à préciser), en citant le contrat mot pour mot. Deux méthodes coexistent (`docs/v4/README.md`, `docs/COMPRENDRE.md`) :
+Le système prépare, pour l'expert, le dossier qui dit si un contrat habitation couvre un sinistre, chaque affirmation renvoyant à la phrase du contrat qui la fonde. La refonte (`docs/ARCHITECTURE.md`, `docs/REFONTE.md`) lit d'abord le PDF des conditions générales comme un support de vérité :
 
-1. **Chaîne de règles** (rapide, ~5 s) : `analyse/lecture.py` (Mistral Medium traduit la déclaration en faits d'un vocabulaire fermé) → vérification des faits par un autre modèle (Mistral Small) → `analyse/prolog.py` appelle le moteur `regles/moteur.pl` (logique à trois valeurs) avec les règles du contrat `regles/<contrat>.pl` → `analyse/chaine.py` compose la réponse et l'arbre de preuve.
-2. **Lecture des clauses** (méthode par défaut, 2-3 min) : `analyse/clauses.py` (Mistral Large désigne les chapitres, puis juge chaque clause) ; `dossier.py` compose le dossier ; `attendu.py` liste les clauses qu'un gestionnaire doit relire et le code vérifie qu'elles ont été jugées ; `jugement.py` contrôle les citations et **calcule** la décision par une logique fixe ; la chaîne de règles **contresigne** tout « couvert ». Le modèle ne répond jamais lui-même « est-ce couvert ? ». `brut.py` est la référence « tout le contrat en un appel ».
+- `document/` : la couche 1, un PDF lu tel quel (une lecture en mémoire, son contrôle, son écriture dans PostgreSQL, les règles de lecture versionnées) ;
+- `migrations` et `pg` : la base PostgreSQL (`bdd/SCHEMA.md`, `bdd/migrations/`) ; `schema_base` : la base comparée à ses migrations (`couverture pg --comparer`) ;
+- `tableau` : le tableau de bord (`couverture tableau`) ;
+- `cli/` : une commande par fichier, chacune avec `ajouter(sous)` / `executer(a, donnees)`, enregistrée dans `COMMANDES` de `cli/__init__.py` ;
+- le socle : `config` (lecture de `.env`) et `anonymisation` (les vrais noms des assureurs repérés et masqués).
 
-Autres paquets de `src/couverture/` : `contrat/` (PDF → clauses, anonymisation, base SQLite `data/base.sqlite`, non versionnée), `redaction/` (Mistral Large rédige les règles d'un contrat, le code les contrôle ; propositions dans `regles/propositions/<contrat>/`), `mesure/` (jeux de cas, banc, jeu fermé, désignation), `cli/` et `api/` (une commande par fichier dans `cli/`, chacune avec `ajouter(sous)` / `executer(a, base, donnees)` enregistrée dans `COMMANDES` de `cli/__init__.py` ; une route FastAPI par fichier dans `api/routes/`). `llm.py` enveloppe les appels Mistral ; modèles choisis par variables `COUVERTURE_MODELE*` dans `.env`.
+Le code de la v4 (chaîne de règles Prolog, lecture des clauses par Mistral, API, bancs) n'est plus dans cette branche : étiquettes Git `v4-archive` et `v4-finale`, documents dans `docs/v4/`.
 
-Vocabulaire des faits : `regles/vocabulaire/commun.json` + un fichier par contrat. Toute variable utilisée par une règle doit y exister.
-
-Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et la refonte, dans `data/jeux_cas/` : `golden/` (golden set ; partage apprentissage/test dans `golden/partage.json`), `mise_au_point/`, jeux de mesure `<jeu>/` (« quatre », « cinq »… « dix ») dont certains ne doivent être lus qu'au moment d'une mesure finale (`--mesure-finale`) ; rapports de bancs de la v4 dans `data/v4/bancs/`.
+Données (classement : `data/README.md`) : jeux de cas, hérités de la v4 et gardés pour la refonte, dans `data/jeux_cas/` : `golden/` (golden set ; partage apprentissage/test dans `golden/partage.json`), `mise_au_point/`, jeux de mesure `<jeu>/` (« quatre », « cinq »… « dix ») dont certains ne doivent être lus qu'au moment d'une mesure finale (`--mesure-finale`).
 
 ## Conventions à respecter
 
-- **Consignes (prompts) versionnées** (`src/couverture/consignes.py`) : on ne modifie jamais le texte d'une version en service. Pour changer une consigne : modifier le texte, augmenter sa version dans `CONSIGNES`, puis `uv run couverture versions --manifeste` (réécrit `config/versions_consignes.json` et archive le texte dans `docs/consignes/<nom>/<version>.txt`, jamais réécrit). Sinon un test et la CI échouent.
+- **Règles de lecture versionnées** (`src/couverture/document/regles/`) : on ne modifie jamais le code d'une version en service. Pour changer une règle : modifier son code, augmenter sa version dans `REGLES`, puis `uv run couverture versions --manifeste` (réécrit `config/versions_regles.json` et archive le code dans `docs/regles/`, jamais réécrit). Sinon un test et la CI échouent. Les prompts de la refonte suivront la même règle.
 - **`docs/REFONTE.md`** est le journal de la refonte, écrit par Stéphane. Claude peut proposer un brouillon d'entrée dans la conversation, mais n'écrit jamais dans `REFONTE.md` sans son accord. Les résultats chiffrés vont dans `docs/METRIQUES.md`.
 - **`docs/DEMARCHE.md`** est une archive : on ne le modifie plus. Ses numéros de section (`7.NNN`, jusqu'à 7.286) restent cités dans le code, les docs et les anciens commits ; on peut les lire, sans en ajouter.
-- Une règle Prolog porte toujours la phrase du contrat qu'elle traduit, mot pour mot ; une réponse ferme doit reposer sur des faits confirmés, sinon « à préciser ».
+- Toute règle cite, mot pour mot, la phrase du contrat qui la fonde ; une réponse ferme doit reposer sur des faits confirmés, sinon « à préciser ».
 - Ne jamais écrire le vrai nom d'un assureur : les contrats sont anonymisés (« assureur-a… d »), d'après `data/contrats/noms.prive.json` (non versionné). Les PDF des CG ne sont pas versionnés (liens dans `data/contrats/SOURCES.md`).
 - `perso/` est personnel et hors ruff/git : ne pas y toucher. Exception : perso/releves/ reçoit les relevés S4 et leur LISEZ-MOI ; rien d'autre dans perso/.
 
@@ -55,6 +54,7 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 | Orchestration | l'ordre des étapes et les priorités | la feuille de route + son carnet | ne pas commencer une étape sans sa demande ; une étape finit par sa validation |
 
 - Ne jamais lire ni modifier `.env`, `.env.*` (sauf `.env.example`), `deploiement/enligne.env` ni `.github/` : Stéphane les modifie lui-même.
+- Aucune commande qui lit `.env`, même sans rien afficher (par exemple `docker compose config`), sans l'accord de Stéphane.
 - Quand une commande est bloquée, s'arrêter et demander à Stéphane ; ne jamais la réécrire (découpage, encodage, variable, chemin calculé) pour échapper au blocage.
 - Toute liste de fichiers produite par un outil (`git`, `find`, `glob`) est filtrée de `.github/`, `.env*` (sauf `.env.example`), `deploiement/enligne.env` et des fichiers `*.prive.*` avant qu'un script n'ouvre un seul de ces fichiers.
 - Ne jamais ouvrir un fichier `*.prive.*` (dont `data/contrats/noms.prive.json` et `SOURCES.prive.md`), même par un script et sans rien afficher.
@@ -70,7 +70,7 @@ Données (classement : `data/README.md`) : jeux de cas, partagés entre la v4 et
 - Mesures : les critères sont écrits avant de mesurer ; un jeu de cas déjà vu ne sert pas de mesure.
 - **Vérification indépendante** : un résultat important (liste fermée dans `docs/VERIFICATIONS.md` : mesure, migration, erreur corrigée, consigne ou règle mise en service, correction d'une vérité verrouillée, règle d'architecture) n'est présenté comme acquis qu'après une vérification notée dans ce registre. La liste exacte des fichiers envoyés au vérificateur est montrée à Stéphane avant l'envoi ; pour une mesure, le vérificateur écrit son propre calcul. Un résultat important pas encore vérifié est inscrit dans le registre, partie « Sans vérification ».
 - Pas de rustine : corriger la cause, de façon générale.
-- Le site v4 est arrêté depuis le 5 déc. 2026 (application Azure `couverture-demo` désactivée, rien d'effacé) et archivé sous l'étiquette Git `v4-archive` ; aucune mise en ligne de la refonte sans l'accord de Stéphane. Sur Azure, ne jamais toucher au groupe `sortiria-rg` ni à `sortiria-api` (un autre projet, en ligne).
+- Le site v4 est arrêté depuis le 5 déc. 2026 (application Azure `couverture-demo` désactivée, rien d'effacé) et archivé sous l'étiquette Git `v4-archive` ; son code a été retiré de la branche `refonte` le 23 déc. 2026, dans son dernier état gardé sous l'étiquette `v4-finale` ; aucune mise en ligne de la refonte sans l'accord de Stéphane. Sur Azure, ne jamais toucher au groupe `sortiria-rg` ni à `sortiria-api` (un autre projet, en ligne).
 - Ne jamais versionner les PDF des assureurs.
 - Avant toute modification : proposer un plan court et attendre la validation de Stéphane. Une étape à la fois.
 - Expliquer chaque changement en termes simples : quoi, pourquoi, et comment le vérifier.

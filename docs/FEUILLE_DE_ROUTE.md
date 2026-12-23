@@ -5,7 +5,7 @@ renvoie aux documents qui les gardent.
 
 | Document | Ce qu'on y trouve |
 |---|---|
-| `docs/COMPRENDRE.md` | L'histoire de la v4 racontée : la question, les deux méthodes, ce que j'ai appris |
+| `docs/v4/COMPRENDRE.md` | L'histoire de la v4 racontée : la question, les deux méthodes, ce que j'ai appris |
 | `docs/DEMARCHE.md` | Le journal détaillé de la v4 (sections 7.001 à 7.286), archivé |
 | `docs/REFONTE.md` | Le journal de la refonte, à la première personne |
 | `docs/METRIQUES.md` | Toutes les mesures, avec leurs chiffres et leurs limites |
@@ -16,7 +16,7 @@ Mis à jour le 21 déc. 2026.
 
 ## 1. La question et la posture
 
-**La question** (`COMPRENDRE.md` § 1) : un système peut-il dire, avec le gestionnaire et de façon vérifiable, si le
+**La question** (`v4/COMPRENDRE.md` § 1) : un système peut-il dire, avec le gestionnaire et de façon vérifiable, si le
 contrat couvre un sinistre ? Il rend la réponse (couvert, non couvert, à préciser), la preuve (la phrase exacte du
 contrat, avec son article) et la question à poser quand la déclaration ne dit pas tout.
 
@@ -57,7 +57,7 @@ Détail : `DEMARCHE.md` §§ 1 à 6.
 
 ### La v4 (17 nov. → 5 déc. 2026)
 
-Détail : `COMPRENDRE.md`, `DEMARCHE.md` (les « quatorze tournants » en tête, puis les parties I à X du journal),
+Détail : `v4/COMPRENDRE.md`, `DEMARCHE.md` (les « quatorze tournants » en tête, puis les parties I à X du journal),
 `METRIQUES.md` § 5.
 
 | Période | Pourquoi | Fait | Mesuré | Décidé |
@@ -76,8 +76,9 @@ Détail : `COMPRENDRE.md`, `DEMARCHE.md` (les « quatorze tournants » en tête,
 | 30 nov. | Aller plus vite et moins cher | Moteur hybride, cascade Medium puis Large | « huit » : la cascade égale la v4 sans la dépasser | Non retenues (7.258, 7.268) |
 | 1er déc. | Désigner les chapitres plus vite | Désignation par le sens (embeddings) | « dix » : aussi juste, 30 % plus rapide, un couvert à tort de plus | Branchée ; aucun couvert à tort de « dix » ne vient d'elle (7.282) |
 | 5 déc. | Repartir sur une base explicable | Site v4 arrêté et archivé (`v4-archive`) | — | La refonte commence |
+| 23 déc. | Ne plus entretenir la v4 | Code de la v4 retiré de `refonte` (gardé sous `v4-finale`) ; 1265 tests, CI en 3 min 30 s | — | La refonte seule dans la branche |
 
-**Ce que la v4 laisse ouvert** (`COMPRENDRE.md` § 10) : les bonnes réponses n'ont pas été relues par un juriste ; les
+**Ce que la v4 laisse ouvert** (`v4/COMPRENDRE.md` § 10) : les bonnes réponses n'ont pas été relues par un juriste ; les
 jeux sont petits ; on ne dit rien du montant.
 
 ### La refonte (2 déc. 2026 → aujourd'hui)

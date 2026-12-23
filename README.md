@@ -7,7 +7,8 @@ la décision revient à l'expert.
 > Une réponse assurée sans justification vaut moins qu'un « je ne sais pas » étayé.
 
 Ce dépôt contient deux produits. **La v4**, mon premier jet, rendait un verdict ; elle est arrêtée depuis le 5 déc. 2026
-et gardée sous l'étiquette Git `v4-archive` ([son README](docs/v4/README.md)). **La refonte**, décrite ici, reprend le
+et gardée sous l'étiquette Git `v4-archive` ([son README](docs/v4/README.md)) ; son code a été retiré de cette branche
+le 23 déc. 2026, dans son dernier état gardé sous l'étiquette `v4-finale`. **La refonte**, décrite ici, reprend le
 problème par le fond : comment lire un PDF de conditions générales pour qu'il devienne un support de vérité, traçable
 jusqu'à sa place dans la page.
 
@@ -42,7 +43,7 @@ par Mistral Large, citations vérifiées mot pour mot et décision calculée par
 écrites par d'autres que moi et jamais vues, la seconde répondait juste 53 fois, sans aucun couvert à tort, contre 40
 et 4,7 couverts à tort pour la première ; 51 en moyenne sur quatre passes. **Ces chiffres sont antérieurs à la règle de
 vérification du 10 déc. 2026 : ils n'ont pas été vérifiés de façon indépendante**, et les bonnes réponses n'ont pas été
-relues par quelqu'un du métier (erreur connue n° 8). Le détail est dans [`docs/COMPRENDRE.md`](docs/COMPRENDRE.md) et
+relues par quelqu'un du métier (erreur connue n° 8). Le détail est dans [`docs/v4/COMPRENDRE.md`](docs/v4/COMPRENDRE.md) et
 [`docs/METRIQUES.md`](docs/METRIQUES.md).
 
 Mais quand le verdict était faux, je ne savais pas où chercher, et quand il était juste, je ne savais pas toujours dire
@@ -150,8 +151,8 @@ uv run pytest -q                  # la suite
 uvx ruff check                    # le style
 ```
 
-Les commandes de la v4 (`analyser`, `banc`, `juger`…) sont décrites dans [son README](docs/v4/README.md) ; certaines
-appellent Mistral et coûtent.
+Les commandes de la v4 (`analyser`, `banc`, `juger`…) sont décrites dans [son README](docs/v4/README.md) ; elles ne
+sont plus dans cette branche (étiquette `v4-finale`).
 
 ## Arborescence
 
@@ -170,7 +171,7 @@ data/                jeux de cas (partagés), données de la v4 ; classement dan
 regles/              règles Prolog et vocabulaire de la v4
 config/              manifestes des versions des consignes (prompts) et des règles de lecture, contrôlés par les tests
 monitoring/          suivi de la v4 : bancs, journal et Grafana
-docs/                feuille de route, journal, registres, tableau de bord ; docs/v4/ : le README de la v4
+docs/                feuille de route, journal, registres, tableau de bord ; docs/v4/ : les documents de la v4
 deploiement/         l'image de la démonstration v4 en ligne, arrêtée (l'API seule)
 ```
 
@@ -186,7 +187,7 @@ deploiement/         l'image de la démonstration v4 en ligne, arrêtée (l'API 
 | [`docs/ERREURS_CONNUES.md`](docs/ERREURS_CONNUES.md) | Toutes les erreurs trouvées, avec leur état |
 | [`docs/METRIQUES.md`](docs/METRIQUES.md) | Toutes les mesures, avec leurs chiffres et leurs limites |
 | [`docs/TABLEAU_DE_BORD.md`](docs/TABLEAU_DE_BORD.md) | Tests, couverture, mesures, coût, erreurs, vérifications |
-| [`docs/COMPRENDRE.md`](docs/COMPRENDRE.md) | L'histoire de la v4 racontée sans jargon |
+| [`docs/v4/COMPRENDRE.md`](docs/v4/COMPRENDRE.md) | L'histoire de la v4 racontée sans jargon |
 | [`docs/v4/README.md`](docs/v4/README.md) | L'ancien README : la v4, ses méthodes, ses chiffres, sa démonstration |
 
 Les documents de la v4 qui renvoient à « README, section N » visent [`docs/v4/README.md`](docs/v4/README.md).

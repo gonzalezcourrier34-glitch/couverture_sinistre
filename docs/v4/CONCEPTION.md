@@ -1,8 +1,8 @@
 # Document de conception
 
 *Couverture sinistre : dire si un sinistre est couvert par un contrat d'assurance habitation, pourquoi, et sur quelles
-clauses. Synthèse en dix minutes de lecture, au 28 novembre 2026. Le détail est dans le [README](../README.md), le
-raisonnement pas à pas dans [la démarche](DEMARCHE.md), les mesures dans [la fiche métriques](METRIQUES.md).*
+clauses. Synthèse en dix minutes de lecture, au 28 novembre 2026. Le détail est dans le [README](../../README.md), le
+raisonnement pas à pas dans [la démarche](../DEMARCHE.md), les mesures dans [la fiche métriques](../METRIQUES.md).*
 
 ---
 
@@ -140,7 +140,7 @@ coûte en retour quatre fois plus cher et six fois plus de temps.
 - **Des jeux qui ne ressemblent pas aux sinistres réels.** Les dégâts des eaux font 40 % des sinistres habitation et 13 %
   de nos cas ; les vols, les incendies et les catastrophes naturelles sont deux à six fois trop représentés. Pondérée
   par la fréquence réelle, la justesse change peu (83 % → 81 % environ), mais elle repose sur des catégories peu testées
-  ([la comparaison](METRIQUES.md#6-ce-que-valent-les-chiffres)).
+  ([la comparaison](../METRIQUES.md#6-ce-que-valent-les-chiffres)).
 
 ## 5. Ce qu'il faudrait pour la production
 

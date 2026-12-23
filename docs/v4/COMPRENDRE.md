@@ -6,9 +6,9 @@ les difficultés rencontrées en chemin, et ce que j'en ai appris. Il ne demande
 assurance ni en intelligence artificielle. Je ne viens pas de l'assurance moi non plus : j'ai appris le sujet en le
 construisant.
 
-Pour aller plus loin : [les explications](EXPLICATIONS.md) décrivent chaque fichier ; [la démarche](DEMARCHE.md) garde
+Pour aller plus loin : [les explications](EXPLICATIONS.md) décrivent chaque fichier ; [la démarche](../DEMARCHE.md) garde
 chaque essai et sa mesure, dans l'ordre où je les ai faits, y compris les fois où la mesure m'a donné tort ;
-[la fiche métriques](METRIQUES.md) détaille chaque mesure et ses seuils.
+[la fiche métriques](../METRIQUES.md) détaille chaque mesure et ses seuils.
 
 **En bref.** J'ai d'abord traduit les contrats en règles et laissé un programme décider : rapide, transparent, mais
 faux dès que la traduction l'était, et sur des cas jamais vus il lui arrivait de promettre à tort. J'ai alors fait

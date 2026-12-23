@@ -2,19 +2,19 @@
 
 > **Ancien README du dépôt, déplacé ici le 18 déc. 2026, tel quel** : les renvois « README, section N » des documents de la v4 visent ce texte ; le [README du dépôt](../../README.md) présente désormais la refonte.
 
-> **Ce README décrit la v4, archivée.** La démonstration en ligne est arrêtée depuis le 5 décembre 2026 ; le code de la v4 est gardé comme premier jet sous l'étiquette Git `v4-archive`. Une refonte est en cours (PostgreSQL et pgvector) : voir [`docs/REFONTE.md`](../REFONTE.md). Les écrans, commandes et chiffres ci-dessous sont ceux de la v4.
+> **Ce README décrit la v4, archivée.** La démonstration en ligne est arrêtée depuis le 5 décembre 2026 ; le code de la v4 est gardé comme premier jet sous l'étiquette Git `v4-archive`, et dans son dernier état sous `v4-finale` (retiré de la branche `refonte` le 23 déc. 2026). Une refonte est en cours (PostgreSQL et pgvector) : voir [`docs/REFONTE.md`](../REFONTE.md). Les écrans, commandes et chiffres ci-dessous sont ceux de la v4.
 
 Dit si un sinistre est couvert par un contrat d'assurance habitation, **pourquoi**, et **sur quelles clauses**. Quand le contrat ne permet pas de trancher, la réponse est **« à préciser »**, avec la question à poser.
 
 > Une réponse assurée sans justification vaut moins qu'un « je ne sais pas » étayé.
 
-**L'histoire en bref.** Ce projet est une petite recherche, menée comme une expérience. Ma question : un système peut-il dire si un sinistre est couvert, en le prouvant par le contrat lui-même, sans jamais promettre à tort ? Ma première hypothèse a été de traduire chaque contrat en règles (Prolog) et de laisser un moteur décider, en quelques secondes. Elle marchait très bien sur les cas qui m'avaient servi à la régler, et beaucoup moins bien sur des cas que je n'avais jamais vus : il lui arrivait de couvrir à tort, parce qu'une règle peut mal traduire le contrat. Cette découverte m'a conduit à une seconde hypothèse : faire juger par Mistral Large les clauses mêmes du contrat, une à une, vérifier chaque citation mot pour mot, calculer la décision dans le code, et faire contresigner chaque « couvert » par la première méthode. Je les ai comparées deux fois, code figé, sur des déclarations écrites par d'autres que moi et jamais vues. À la dernière mesure, **la seconde répond juste 53 fois sur 60 contre 40, sans aucun couvert à tort, contre 4,7** (51 en moyenne sur quatre passes, toujours sans couvert à tort). Sur un septième jeu, réparti comme les vrais sinistres, elle ne répondait juste que 38,5 fois sur 60 en moyenne et couvrait à tort 10 fois sur 120 analyses, le plus souvent en répondant « à préciser » là où le contrat tranchait ; une consigne corrigée, mise en service le soir même, y fait 42,5 et 3 couverts à tort (chiffres flatteurs, puisqu'elle a été choisie sur ce jeu) ; elle demande en échange deux à trois minutes par analyse. Comparée ensuite à un seul appel avec tout le contrat, elle ne répond pas plus juste : ce qu'elle apporte, c'est la prudence et la preuve ([section 5](#5-ce-que-cela-donne)). Elle est la méthode par défaut depuis le 26 novembre 2026, et les deux restent au choix à l'écran. [Les chiffres](#5-ce-que-cela-donne) ; [l'enquête racontée sans jargon](../COMPRENDRE.md).
+**L'histoire en bref.** Ce projet est une petite recherche, menée comme une expérience. Ma question : un système peut-il dire si un sinistre est couvert, en le prouvant par le contrat lui-même, sans jamais promettre à tort ? Ma première hypothèse a été de traduire chaque contrat en règles (Prolog) et de laisser un moteur décider, en quelques secondes. Elle marchait très bien sur les cas qui m'avaient servi à la régler, et beaucoup moins bien sur des cas que je n'avais jamais vus : il lui arrivait de couvrir à tort, parce qu'une règle peut mal traduire le contrat. Cette découverte m'a conduit à une seconde hypothèse : faire juger par Mistral Large les clauses mêmes du contrat, une à une, vérifier chaque citation mot pour mot, calculer la décision dans le code, et faire contresigner chaque « couvert » par la première méthode. Je les ai comparées deux fois, code figé, sur des déclarations écrites par d'autres que moi et jamais vues. À la dernière mesure, **la seconde répond juste 53 fois sur 60 contre 40, sans aucun couvert à tort, contre 4,7** (51 en moyenne sur quatre passes, toujours sans couvert à tort). Sur un septième jeu, réparti comme les vrais sinistres, elle ne répondait juste que 38,5 fois sur 60 en moyenne et couvrait à tort 10 fois sur 120 analyses, le plus souvent en répondant « à préciser » là où le contrat tranchait ; une consigne corrigée, mise en service le soir même, y fait 42,5 et 3 couverts à tort (chiffres flatteurs, puisqu'elle a été choisie sur ce jeu) ; elle demande en échange deux à trois minutes par analyse. Comparée ensuite à un seul appel avec tout le contrat, elle ne répond pas plus juste : ce qu'elle apporte, c'est la prudence et la preuve ([section 5](#5-ce-que-cela-donne)). Elle est la méthode par défaut depuis le 26 novembre 2026, et les deux restent au choix à l'écran. [Les chiffres](#5-ce-que-cela-donne) ; [l'enquête racontée sans jargon](COMPRENDRE.md).
 
-![La lecture des clauses sur un vol dans un vestiaire de club de tennis : non couvert, l'exclusion du contrat citée mot pour mot](../images/demo-3-clauses.png)
+![La lecture des clauses sur un vol dans un vestiaire de club de tennis : non couvert, l'exclusion du contrat citée mot pour mot](images/demo-3-clauses.png)
 
-*Un vestiaire forcé au club de tennis, chez l'assureur A, sur la démonstration en ligne (26 novembre) : la lecture des clauses trouve l'exclusion des casiers d'association sportive et la cite mot pour mot (un clic sur l'article ouvre le texte entier) ; les règles traduites répondaient « à préciser », et l'écran le dit (« les règles ne concordent pas »). La même déclaration par la chaîne de règles est [plus bas](#démonstration-en-5-minutes). Toute réponse se télécharge en [fiche PDF](../exemple-fiche.pdf), articles cités joints en entier.*
+*Un vestiaire forcé au club de tennis, chez l'assureur A, sur la démonstration en ligne (26 novembre) : la lecture des clauses trouve l'exclusion des casiers d'association sportive et la cite mot pour mot (un clic sur l'article ouvre le texte entier) ; les règles traduites répondaient « à préciser », et l'écran le dit (« les règles ne concordent pas »). La même déclaration par la chaîne de règles est [plus bas](#démonstration-en-5-minutes). Toute réponse se télécharge en [fiche PDF](exemple-fiche.pdf), articles cités joints en entier.*
 
-![L'analyse suivie étape par étape](../images/ecran-suivi.png)
+![L'analyse suivie étape par étape](images/ecran-suivi.png)
 
 *L'analyse suivie étape par étape, ici par la chaîne de règles (4 à 5 secondes : lire, vérifier chaque fait, appliquer les règles, confirmer). Par la lecture des clauses, l'écran annonce deux à trois minutes et suit quatre étapes : trouver les chapitres, juger chaque clause, faire contresigner par les règles, décider.*
 
@@ -22,13 +22,13 @@ Dit si un sinistre est couvert par un contrat d'assurance habitation, **pourquoi
 
 **Comment ce projet a été fait.** Avec un assistant de code (Claude) : sa part est visible dans chaque commit. Le cadrage, les arbitrages et les décisions sont les miens ; [la démarche](../DEMARCHE.md) les garde dans l'ordre, y compris les fois où une mesure m'a donné tort.
 
-- **[Le document de conception](../CONCEPTION.md)**, en dix minutes : le problème, l'architecture, les choix et les alternatives écartées, les chiffres avec leurs marges, ce qu'il faudrait pour la production, la suite dans l'ordre
+- **[Le document de conception](CONCEPTION.md)**, en dix minutes : le problème, l'architecture, les choix et les alternatives écartées, les chiffres avec leurs marges, ce qu'il faudrait pour la production, la suite dans l'ordre
 - [Ce que j'ai déjà mis en production](#ce-que-jai-déjà-mis-en-production-et-ce-que-ça-a-donné) : SortirIA, et ce que j'en ai repris ici
 - [Note de conception](#note-de-conception) : la question, les deux hypothèses, la méthode d'évaluation, les résultats, ce qui a été essayé, les limites
 - [Démonstration en 5 minutes](#démonstration-en-5-minutes)
 - [Installation](#installation) et [utilisation](#utilisation)
-- **Pour comprendre sans rien connaître au sujet** : [l'enquête racontée](../COMPRENDRE.md) : la question et ses enjeux, ce qui la rend difficile, ma méthode d'évaluation, les deux hypothèses (leur structure, leurs forces, leurs faiblesses), ce que les mesures ont révélé, les difficultés et leurs solutions, ce que j'en ai appris
-- Pour aller plus loin : [la démarche](../DEMARCHE.md) (le raisonnement en quatorze tournants, puis chaque essai et sa mesure, échecs compris), [les explications](../EXPLICATIONS.md) (chaque fichier, un lexique), [les mesures](../METRIQUES.md), [les consignes versionnées](../consignes/README.md), [le suivi](../../monitoring/README.md)
+- **Pour comprendre sans rien connaître au sujet** : [l'enquête racontée](COMPRENDRE.md) : la question et ses enjeux, ce qui la rend difficile, ma méthode d'évaluation, les deux hypothèses (leur structure, leurs forces, leurs faiblesses), ce que les mesures ont révélé, les difficultés et leurs solutions, ce que j'en ai appris
+- Pour aller plus loin : [la démarche](../DEMARCHE.md) (le raisonnement en quatorze tournants, puis chaque essai et sa mesure, échecs compris), [les explications](EXPLICATIONS.md) (chaque fichier, un lexique), [les mesures](../METRIQUES.md), les consignes versionnées (`docs/consignes/`) et le suivi (`monitoring/`), retirés de la branche `refonte` le 23 déc. 2026 avec le code de la v4 (étiquette Git `v4-finale`)
 
 ## Ce que j'ai déjà mis en production, et ce que ça a donné
 
@@ -111,7 +111,7 @@ Le moteur reprend le raisonnement d'un gestionnaire : un périmètre contraire �
 | Ses forces | Quelques secondes, presque rien par analyse ; reproductible ; un arbre de preuve condition par condition | Lit le texte même : une clause oubliée par la traduction est encore vue ; aucun couvert à tort au jeu « cinq », un au jeu « six » |
 | Ses faiblesses | Ne vaut que ce que vaut sa traduction ; le vocabulaire est un goulot ; chaque contrat demande traduction et relecture | Deux à trois minutes et 8 à 9 centimes ; moins stable ; une citation exacte peut être hors de propos ; dépend encore des règles pour couvrir |
 
-Les deux restent dans le produit : à l'écran, une liste « Méthode » sur la ligne de la déclaration (lecture des clauses par défaut, ou chaîne de règles) ; côté serveur, `COUVERTURE_METHODE=regles` fait de la chaîne la méthode par défaut. [Les deux méthodes racontées, avec leurs schémas](../COMPRENDRE.md).
+Les deux restent dans le produit : à l'écran, une liste « Méthode » sur la ligne de la déclaration (lecture des clauses par défaut, ou chaîne de règles) ; côté serveur, `COUVERTURE_METHODE=regles` fait de la chaîne la méthode par défaut. [Les deux méthodes racontées, avec leurs schémas](COMPRENDRE.md).
 
 ### 3. Comment j'évalue
 
@@ -123,7 +123,7 @@ La méthode d'évaluation est la partie qui a le plus changé mes conclusions. E
 
 **Une mesure, une seule fois.** Le code est figé avant ; le jeu est passé une fois (trois pour la chaîne de règles, rapide et un peu variable) ; les chiffres s'écrivent tels quels ; le jeu devient alors « vu », et un nouveau tour de corrections en demande un neuf. Et pour chaque règle que j'essaie, le critère qui la fera garder ou retirer est écrit avant de la mesurer.
 
-Ce que cette méthode ne garantit pas : les réponses attendues viennent d'annotateurs automatiques qui s'accordent, pas d'un juriste ; et vingt cas par contrat ne distinguent pas un écart de deux ou trois réponses ; enfin, les jeux ne suivent pas la répartition réelle des sinistres : 13 % de dégâts des eaux, contre 40 % dans la réalité ([la comparaison](../METRIQUES.md#6-ce-que-valent-les-chiffres)). Un [dossier de relecture](../relecture/DOSSIER_RELECTURE.md) attend un gestionnaire : trente cas, une case à cocher chacun. Détail des métriques et des seuils : [la fiche métriques](../METRIQUES.md) ; le raisonnement : [COMPRENDRE, section 3](../COMPRENDRE.md#3-comment-je-juge--la-méthode-et-les-métriques-dévaluation).
+Ce que cette méthode ne garantit pas : les réponses attendues viennent d'annotateurs automatiques qui s'accordent, pas d'un juriste ; et vingt cas par contrat ne distinguent pas un écart de deux ou trois réponses ; enfin, les jeux ne suivent pas la répartition réelle des sinistres : 13 % de dégâts des eaux, contre 40 % dans la réalité ([la comparaison](../METRIQUES.md#6-ce-que-valent-les-chiffres)). Un [dossier de relecture](relecture/DOSSIER_RELECTURE.md) attend un gestionnaire : trente cas, une case à cocher chacun. Détail des métriques et des seuils : [la fiche métriques](../METRIQUES.md) ; le raisonnement : [COMPRENDRE, section 3](COMPRENDRE.md#3-comment-je-juge--la-méthode-et-les-métriques-dévaluation).
 
 ### 4. Les deux questions de l'énoncé
 
@@ -368,7 +368,7 @@ Les deux questions de l'énoncé (section 4) se montrent en cinq secondes chacun
 
 | 1. L'accueil | 2. Chaîne de règles, 5 s | 3. Lecture des clauses, 2-3 min |
 |---|---|---|
-| ![L'accueil et le choix de la méthode](../images/demo-1-accueil.png) | ![La chaîne de règles : à préciser](../images/demo-2-regles.png) | ![La lecture des clauses : non couvert, la clause citée](../images/demo-3-clauses.png) |
+| ![L'accueil et le choix de la méthode](images/demo-1-accueil.png) | ![La chaîne de règles : à préciser](images/demo-2-regles.png) | ![La lecture des clauses : non couvert, la clause citée](images/demo-3-clauses.png) |
 
 ## Installation
 
