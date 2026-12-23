@@ -30,7 +30,7 @@ Le système prépare, pour l'expert, le dossier qui dit si un contrat habitation
 
 Le code de la v4 (chaîne de règles Prolog, lecture des clauses par Mistral, API, bancs) n'est plus dans cette branche : étiquettes Git `v4-archive` et `v4-finale`, documents dans `docs/v4/`.
 
-Données (classement : `data/README.md`) : jeux de cas, hérités de la v4 et gardés pour la refonte, dans `data/jeux_cas/` : `golden/` (golden set ; partage apprentissage/test dans `golden/partage.json`), `mise_au_point/`, jeux de mesure `<jeu>/` (« quatre », « cinq »… « dix ») dont certains ne doivent être lus qu'au moment d'une mesure finale (`--mesure-finale`).
+Données (classement : `data/README.md`) : jeux de cas, hérités de la v4 et gardés pour la refonte, dans `data/jeux_cas/` : `golden/` (golden set ; partage apprentissage/test dans `golden/partage.json`), `mise_au_point/`, jeux de mesure `<jeu>/` (« quatre », « cinq »… « dix ») ; les jeux de mesure ne se lisent qu'au moment d'une mesure finale, annoncée à l'avance.
 
 ## Conventions à respecter
 
@@ -74,4 +74,5 @@ Données (classement : `data/README.md`) : jeux de cas, hérités de la v4 et ga
 - Ne jamais versionner les PDF des assureurs.
 - Avant toute modification : proposer un plan court et attendre la validation de Stéphane. Une étape à la fois.
 - Expliquer chaque changement en termes simples : quoi, pourquoi, et comment le vérifier.
+- Tests sur le poste : pendant une étape, seulement les fichiers de tests concernés, sans couverture (choisis à la main, et nommés : ceux des modules touchés et de leurs appelants, plus `tests/test_architecture.py`) ; un changement de `tests/conftest.py`, `pyproject.toml` ou `uv.lock` demande la suite complète. En fin d'étape : la suite complète avec couverture (`uv run couverture tableau --tests`). La CI lance toujours tout.
 - À la fin de chaque étape : régénérer le tableau de bord (`uv run couverture tableau`, `--tests` après un changement de code) et le joindre au commit.
