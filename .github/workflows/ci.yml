@@ -18,8 +18,6 @@ jobs:
       COUVERTURE_PG_ESSAIS_LECTEUR_MOT_DE_PASSE: jetable-ci-essais-lecteur
     steps:
       - uses: actions/checkout@v7
-      # SWI-Prolog : sans lui, les tests qui comparent le moteur Prolog à l'oracle Python sont sautés.
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends swi-prolog-nox
       # La version de Python vient de .python-version, la seule source (erreur n° 35)
       - uses: astral-sh/setup-uv@v7
       - run: uv sync --extra dev --locked
