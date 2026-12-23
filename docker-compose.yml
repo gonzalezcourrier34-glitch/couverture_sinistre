@@ -1,42 +1,9 @@
-# L'API et les tableaux Grafana, sur le modèle de SortirIA.
-#   docker compose up -d --build
-#   API     : http://localhost:8021/docs   (clé COUVERTURE_API_KEY, en-tête x-api-key)
-#   Grafana : http://localhost:3011        (admin / GRAFANA_ADMIN_PASSWORD)
+# Les bases PostgreSQL de la refonte (l'API et Grafana de la v4 sont partis avec elle : étiquette `v4-finale`).
 #   Base    : 127.0.0.1:5433               (PostgreSQL + pgvector, utilisateur et base « couverture »)
 #   Essais  : 127.0.0.1:5434               (serveur de test séparé, profil « essais », données en mémoire)
-# Ports choisis pour ne pas gêner SortirIA (3001, 8010) s'il tourne en même temps ;
-# 5433 pour ne pas gêner un PostgreSQL local sur 5432.
-# Les clés (MISTRAL_API_KEY, COUVERTURE_API_KEY), GRAFANA_ADMIN_PASSWORD et COUVERTURE_PG_MOT_DE_PASSE
-# viennent du fichier .env.
+# 5433 pour ne pas gêner un PostgreSQL local sur 5432. Les mots de passe viennent du fichier .env.
 
 services:
-  app:
-    build:
-      context: .
-    container_name: couverture_app
-    env_file: .env
-    # Lit les contrats déposés dans data/contrats, indexe la banque d'exemples (sans clé : lecture sans exemples),
-    # puis sert l'API. La base data/base.sqlite est partagée avec Grafana.
-    command: sh -c "couverture ingerer && (couverture exemples --indexer || true) && couverture api --hote 0.0.0.0 --port 8001"
-    ports:
-      - "8021:8001"
-    volumes:
-      - ./data:/app/data
-
-  grafana:
-    image: grafana/grafana:11.3.0
-    container_name: couverture_grafana
-    environment:
-      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
-      GF_USERS_ALLOW_SIGN_UP: "false"
-      GF_INSTALL_PLUGINS: frser-sqlite-datasource
-    ports:
-      - "3011:3000"
-    volumes:
-      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
-      - ./data:/donnees:ro       # la base SQLite, en lecture seule
-      - grafanadata:/var/lib/grafana
-
   base:
     image: pgvector/pgvector:0.8.7-pg18-trixie
     container_name: couverture_base
@@ -83,5 +50,4 @@ services:
       retries: 5
 
 volumes:
-  grafanadata:
   pgdata:

@@ -331,7 +331,7 @@ def test_r2_la_commande_ne_devine_pas(monkeypatch, capsys, options):
     monkeypatch.setenv("COUVERTURE_PG_LECTEUR_MOT_DE_PASSE", "secret-lu-r2")
     _echec_a_la_connexion(monkeypatch)
     a = argparse.Namespace(etat="--etat" in options, comparer=False, migrer="--migrer" in options)
-    assert cli_pg.executer(a, None, None) == 1
+    assert cli_pg.executer(a, None) == 1
     sortie = capsys.readouterr()
     assert "connection failed: panne simulée par le test" in sortie.err
     assert "tourne-t-elle" not in sortie.out + sortie.err

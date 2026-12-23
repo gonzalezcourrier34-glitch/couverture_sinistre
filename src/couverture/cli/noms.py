@@ -10,8 +10,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from ..contrat import anonymisation
-from ..contrat.base import Base
+from .. import anonymisation
 
 
 def ajouter(sous) -> None:
@@ -21,7 +20,7 @@ def ajouter(sous) -> None:
     p.set_defaults(executer=executer)
 
 
-def executer(a, base: Base, donnees: Path) -> int:
+def executer(a, donnees: Path) -> int:
     """Compile la liste privée, examine chaque fichier, affiche les contrats et les lignes touchés."""
     chemin = anonymisation.chemin_noms(donnees / "contrats")
     if not chemin.exists():

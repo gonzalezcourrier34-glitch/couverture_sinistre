@@ -2,16 +2,14 @@
 
 `.python-version` est la seule source de la version : uv la lit sur ce poste, chez les vérificateurs
 et dans la CI. Les autres endroits qui la nomment doivent dire la même chose, et la suite refuse de
-tourner avec une autre version.
+tourner avec une autre version. (Les deux Dockerfile, qui la nommaient aussi, sont partis avec la v4.)
 """
 
-import re
 import sys
 import tomllib
 from pathlib import Path
 
 RACINE = Path(__file__).resolve().parents[1]
-DOCKERFILES = (RACINE / "Dockerfile", RACINE / "deploiement" / "Dockerfile")
 
 
 def version_figee() -> str:
@@ -30,14 +28,6 @@ def test_p2_pyproject_concorde():
     version = version_figee()
     assert projet["project"]["requires-python"] == f">={version}"
     assert projet["tool"]["ruff"]["target-version"] == "py" + version.replace(".", "")
-
-
-def test_p2_dockerfiles_concordent():
-    version = version_figee()
-    for chemin in DOCKERFILES:
-        images = re.findall(r"^FROM\s+python:(\d+\.\d+)\S*", chemin.read_text(encoding="utf-8"), re.MULTILINE)
-        assert images, f"aucune image python dans {chemin.relative_to(RACINE)}"
-        assert set(images) == {version}, f"{chemin.relative_to(RACINE)} : {images}"
 
 
 def test_p5_la_suite_tourne_avec_la_version_figee():

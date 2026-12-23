@@ -12,7 +12,7 @@ import json
 import pytest
 
 from couverture import cli
-from couverture.contrat import anonymisation
+from couverture import anonymisation
 
 FAUX_NOM = "Zorglub"
 LISTE = {
@@ -49,7 +49,7 @@ def liste(tmp_path, monkeypatch):
 
 
 def lancer(tmp_path, *fichiers) -> int:
-    return cli.main(["--donnees", str(tmp_path), "--base", str(tmp_path / "b.sqlite"), "noms", *map(str, fichiers)])
+    return cli.main(["--donnees", str(tmp_path), "noms", *map(str, fichiers)])
 
 
 @pytest.mark.parametrize("texte, contrat, lignes", [

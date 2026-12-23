@@ -1,33 +1,23 @@
 {
-  "date": "2026-12-22T17:48",
-  "code": "a86242c + modifications",
+  "date": "2026-12-23T11:18",
+  "code": "1b688a8 + modifications",
   "tests": {
-    "reussis": 1681,
+    "reussis": 1265,
     "echoues": 0,
     "sautes": 0,
-    "duree_s": 718
+    "duree_s": 595
   },
   "couverture": {
-    "total": 88.2,
+    "total": 93.3,
     "paquets": {
-      "analyse": 95.8,
-      "api": 91.9,
-      "cli": 57.3,
-      "config": 100.0,
-      "consignes": 68.4,
-      "contrat": 91.4,
+      "anonymisation": 84.4,
+      "cli": 68.8,
+      "config": 82.8,
       "document": 99.3,
-      "llm": 86.0,
-      "mesure": 91.9,
       "migrations": 100.0,
-      "models": 100.0,
       "pg": 99.4,
-      "progression": 51.0,
-      "redaction": 91.8,
       "schema_base": 98.1,
-      "sqlite": 100.0,
-      "tableau": 92.3,
-      "texte": 100.0
+      "tableau": 92.3
     }
   }
 }

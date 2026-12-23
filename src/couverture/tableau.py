@@ -7,11 +7,9 @@ commite (Git montre son évolution d'une étape à l'autre). Aucun appel payant 
 - **Tests et couverture** : relevés par `couverture tableau --tests`, qui lance toute la suite avec la couverture
   (plusieurs minutes) et garde le résultat dans `docs/tableau/tests.json`. Sans `--tests`, le tableau reprend le
   dernier relevé et dit de quand il date.
-- **Garde-fous** : versions des consignes et des règles de lecture, architecture (test des imports), base PostgreSQL
-  comparée à ses migrations (`pg --comparer`, en lecture seule ; « non vérifiée » si la base ne répond pas).
-- **Mesures** : le titre daté de chaque mesure de `docs/METRIQUES.md` (partie 5), repris mot pour mot.
-- **Coût Mistral** : le dernier relevé de la console noté par Stéphane dans `docs/couts_mistral.md`, et le total du
-  journal des analyses (qui ne compte ni les bancs ni les passes `juger`).
+- **Garde-fous** : versions des règles de lecture, architecture (test des imports), base PostgreSQL comparée à ses
+  migrations (`pg --comparer`, en lecture seule ; « non vérifiée » si la base ne répond pas).
+- **Coût Mistral** : le dernier relevé de la console noté par Stéphane dans `docs/couts_mistral.md`.
 - **Erreurs connues** : comptées dans `docs/ERREURS_CONNUES.md`, liste validée par Stéphane.
 - **Vérifications indépendantes** : le registre de `docs/VERIFICATIONS.md` (closes, en cours) et sa partie « Sans
   vérification » (résultats importants à vérifier, exemptés).
@@ -22,7 +20,6 @@ from __future__ import annotations
 import json
 import os
 import re
-import sqlite3
 import subprocess
 import sys
 import tempfile
@@ -33,8 +30,7 @@ from pathlib import Path, PureWindowsPath
 
 import psycopg
 
-from . import consignes, pg, schema_base
-from .sqlite import ouvrir
+from . import pg, schema_base
 from . import migrations as mg
 from .document.regles import versionnage
 
@@ -44,7 +40,6 @@ TABLEAU = DOCS / "TABLEAU_DE_BORD.md"
 RELEVE_TESTS = DOCS / "tableau" / "tests.json"
 COUTS = DOCS / "couts_mistral.md"
 ERREURS = DOCS / "ERREURS_CONNUES.md"
-METRIQUES = DOCS / "METRIQUES.md"
 VERIFICATIONS = DOCS / "VERIFICATIONS.md"
 
 
@@ -117,10 +112,8 @@ class GardeFou:
 def garde_fous(avec_base: bool = True) -> list[GardeFou]:
     """L'état de chaque garde-fou, vérifié maintenant. Ne fait que lire."""
     resultat = []
-    for nom, verifier in (("Versions des consignes", consignes.verifier),
-                          ("Versions des règles de lecture", versionnage.verifier)):
-        problemes = verifier()
-        resultat.append(GardeFou(nom, "problème" if problemes else "ok", " ; ".join(problemes)))
+    problemes = versionnage.verifier()
+    resultat.append(GardeFou("Versions des règles de lecture", "problème" if problemes else "ok", " ; ".join(problemes)))
     archi = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "tests/test_architecture.py"],
                            cwd=RACINE, capture_output=True, text=True)
     resultat.append(GardeFou("Architecture (imports)", "ok" if archi.returncode == 0 else "problème",
@@ -151,16 +144,7 @@ def garde_fous(avec_base: bool = True) -> list[GardeFou]:
     return resultat
 
 
-# --- mesures, coûts, erreurs -----------------------------------------------------------------------------------------
-
-def mesures(chemin: Path = METRIQUES) -> list[str] | None:
-    """Les titres datés des mesures de METRIQUES.md, partie 5, du plus récent au plus ancien, mot pour mot. None si
-    le fichier manque."""
-    if not chemin.exists():
-        return None
-    texte = chemin.read_text(encoding="utf-8")
-    partie = texte.split("\n## 5.", 1)[1].split("\n## 6.", 1)[0]
-    return [" ".join(t.split()) for t in re.findall(r"^\*\*(\d[^*]*)\*\*", partie, re.MULTILINE)]
+# --- coûts, erreurs ---------------------------------------------------------------------------------------------------
 
 
 def lignes_de_tableau(chemin: Path) -> list[list[str]]:
@@ -184,21 +168,6 @@ def dernier_releve_console(chemin: Path = COUTS) -> list[str] | None:
     """La dernière rangée de `docs/couts_mistral.md` (date, montant, remarque), ou None s'il n'y en a pas."""
     rangees = lignes_de_tableau(chemin)
     return rangees[-1] if rangees else None
-
-
-def cout_du_journal(chemin_base: Path) -> tuple[int, float] | str:
-    """(analyses, coût en dollars) du journal des analyses, lu en lecture seule, sans rien créer. Sans journal, la raison
-    pour laquelle le coût est inconnu : 0 voudrait dire « rien dépensé »."""
-    if not chemin_base.exists():
-        return "pas de journal"
-    try:
-        with ouvrir(chemin_base, lecture_seule=True) as cx:
-            if cx.execute("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'analyses'").fetchone() is None:
-                return "pas de journal"
-            n, cout = cx.execute("SELECT count(*), coalesce(sum(cout_usd), 0) FROM analyses").fetchone()
-    except sqlite3.Error as e:
-        return f"journal illisible : {e}"
-    return n, float(cout)
 
 
 def erreurs(chemin: Path = ERREURS) -> list[dict[str, str]]:
@@ -278,9 +247,8 @@ def lire_releve_tests(chemin: Path = RELEVE_TESTS) -> dict | None:
     return json.loads(chemin.read_text(encoding="utf-8")) if chemin.exists() else None
 
 
-def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str] | None, console: list[str] | None,
-            journal: tuple[int, float] | str, erreurs_connues: list[dict[str, str]], code: str, date: str,
-            verifs: dict | None = None) -> str:
+def rediger(releve: dict | None, gardes: list[GardeFou], console: list[str] | None,
+            erreurs_connues: list[dict[str, str]], code: str, date: str, verifs: dict | None = None) -> str:
     """Le texte du tableau de bord."""
     l = ["# Tableau de bord", "",
          f"Généré par `couverture tableau` le {date}, code `{code}`. **Ne pas modifier à la main** : régénérer.", ""]
@@ -296,19 +264,12 @@ def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str] | Non
               "Couverture par paquet : " + ", ".join(f"`{p}` {v} %" for p, v in c["paquets"].items()) + ".", ""]
     l += ["## Garde-fous", "", "| Garde-fou | État | Détail |", "|---|---|---|"]
     l += [f"| {g.nom} | {g.etat} | {g.detail} |" for g in gardes]
-    l += ["", "## Mesures", ""]
-    if titres is None:
-        l += ["`docs/METRIQUES.md` absent."]
-    else:
-        l += [f"{len(titres)} mesures dans `docs/METRIQUES.md` (partie 5). Les cinq dernières :", ""]
-        l += [f"- {titre}" for titre in titres[:5]]
     l += ["", "## Coût Mistral", ""]
     if console:
         l += [f"- **Console Mistral** (relevé par Stéphane, `docs/couts_mistral.md`) : {' ; '.join(console)}."]
     else:
         l += ["- **Console Mistral** : aucun relevé noté dans `docs/couts_mistral.md`."]
-    lu = f"coût inconnu ({journal})" if isinstance(journal, str) else f"{journal[0]} analyses, {journal[1]:.2f} $"
-    l += [f"- **Journal des analyses** : {lu} (ne compte ni les bancs ni les passes `juger`).", ""]
+    l += [""]
     l += ["## Erreurs connues", ""]
     if erreurs_connues:
         l += ["Dans `docs/ERREURS_CONNUES.md`, par rubrique :", "",
@@ -344,10 +305,9 @@ def rediger(releve: dict | None, gardes: list[GardeFou], titres: list[str] | Non
     return "\n".join(l) + "\n"
 
 
-def ecrire(chemin_base: Path, avec_base: bool = True) -> str:
+def ecrire(avec_base: bool = True) -> str:
     """Relève tout ce qui est rapide, écrit `docs/TABLEAU_DE_BORD.md` et rend son texte."""
-    texte = rediger(lire_releve_tests(), garde_fous(avec_base), mesures(), dernier_releve_console(),
-                    cout_du_journal(chemin_base), erreurs(), version_du_code(),
+    texte = rediger(lire_releve_tests(), garde_fous(avec_base), dernier_releve_console(), erreurs(), version_du_code(),
                     datetime.now().isoformat(sep=" ", timespec="minutes"), verifications())
     TABLEAU.parent.mkdir(parents=True, exist_ok=True)
     TABLEAU.write_text(texte, encoding="utf-8", newline="\n")

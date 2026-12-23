@@ -50,7 +50,7 @@ def connexions(monkeypatch):
 
 def lancer(*options):
     a = argparse.Namespace(etat="--etat" in options, comparer="--comparer" in options, migrer="--migrer" in options)
-    return cli_pg.executer(a, None, None)
+    return cli_pg.executer(a, None)
 
 
 @pytest.mark.parametrize("options", [(), ("--etat",)])

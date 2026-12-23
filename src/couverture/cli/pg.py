@@ -22,7 +22,6 @@ import psycopg
 
 from .. import migrations as mg
 from .. import pg, schema_base
-from ..contrat.base import Base
 
 
 def ajouter(sous) -> None:
@@ -37,7 +36,7 @@ def ajouter(sous) -> None:
     p.set_defaults(executer=executer)
 
 
-def executer(a, base: Base, donnees: Path) -> int:
+def executer(a, donnees: Path) -> int:
     """Lance l'action demandée ; rend 1 en cas d'échec ou de problème de migration."""
     try:
         if a.migrer:

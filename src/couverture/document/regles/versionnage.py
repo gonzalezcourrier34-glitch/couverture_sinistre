@@ -1,6 +1,7 @@
 """Versionnage des règles de lecture (bdd/SCHEMA.md, décision 36) : empreinte du code, manifeste, archive, garde-fou.
 
-Sur le modèle des consignes (`couverture/consignes.py`), avec deux différences voulues :
+Sur le modèle des consignes de la v4 (`couverture/consignes.py`, retiré avec elle : étiquette `v4-finale`), avec deux
+différences voulues :
 
 - **le code, pas un texte** : l'empreinte est celle des fichiers Python de la règle (son module et ses `FICHIERS`),
   lus sur le disque, sans BOM et avec des fins de ligne LF, comme les migrations : un fichier réenregistré sous
